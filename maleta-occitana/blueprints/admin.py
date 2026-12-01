@@ -846,47 +846,134 @@ def mediatheque_delete():
 @admin_bp.route("/config")
 @login_required
 def config_home():
-    branding = settings_manager.get_branding()
-    input_bus = current_app.extensions["input_bus"]
-
-    # v0.10 : ce calcul vivait ici avant (duplique a l'identique) -- deplace
-    # dans settings_manager.build_action_control_labels() pour que le kiosque
-    # puisse aussi s'en servir (afficher le VRAI bouton/touche assigne dans
-    # les jeux, au lieu de lettres A/B/X/Y codees en dur, voir
-    # blueprints/kiosk.py). Comportement inchange ici.
-    action_to_label, action_to_key = settings_manager.build_action_control_labels()
-
+    """PIN, apparence, textes. v1.5 : manette, jeux & interface, diaporama
+    sur des pages a part (config_maneta, config_jocs, config_diaporama)."""
     return render_template(
         "admin/config.html",
-        branding=branding,
+        branding=settings_manager.get_branding(),
         templates=settings_manager.TEMPLATES,
+        kiosk_texts=settings_manager.get_kiosk_texts(),
+        kiosk_text_fields=settings_manager.KIOSK_TEXT_FIELDS,
+    )
+
+
+@admin_bp.route("/config/maneta")
+@login_required
+def config_maneta():
+    """v1.5 : Manèta & clavièr, un volet par jeu (avant : carte de config_home)."""
+    input_bus = current_app.extensions["input_bus"]
+    # v0.10 : libelles du controle reel de chaque action (voir
+    # settings_manager.build_action_control_labels), aussi utilises par le kiosque.
+    action_to_label, action_to_key = settings_manager.build_action_control_labels()
+    return render_template(
+        "admin/config_maneta.html",
         gamepad_actions=settings_manager.GAMEPAD_ACTIONS,
         action_to_label=action_to_label,
         action_to_key=action_to_key,
         pygame_available=input_bus.pygame_available,
-        # v0.10 : textes du kiosque personnalisables (voir config_texts()
-        # plus bas) -- valeurs COURANTES (defaut ou deja surchargees) et la
-        # liste des champs editables avec leurs libelles admin.
-        kiosk_texts=settings_manager.get_kiosk_texts(),
-        kiosk_text_fields=settings_manager.KIOSK_TEXT_FIELDS,
-        # v1.01 (signale par Fabien) : texte affiche sur le kiosque, saisi a
-        # la main par action (prioritaire sur le libelle technique
-        # auto-calcule -- voir action_to_label ci-dessus) + les conflits de
-        # controle partage a signaler (voir config_action_labels() plus bas).
+        # v1.01 : texte saisi a la main par action, conflits de controle
+        # partage, libelle technique actuel (indication dans le champ).
         action_label_overrides=settings_manager.get_action_label_overrides(),
         action_conflicts=settings_manager.build_action_conflicts(),
-        # v1.01 : libelle technique auto-calcule ACTUEL de chaque action --
-        # affiche en indication (placeholder) dans le champ de saisie libre,
-        # pour que Fabien voie ce qui s'affiche tant qu'il ne surcharge rien.
         kiosk_action_labels=settings_manager.build_kiosk_action_labels(),
-        # v1.02 : table de Configuration > Manèta & clavièr regroupee par
-        # activite plutot qu'en une seule liste a plat -- voir
-        # settings_manager.ACTIVITY_CONTROL_SECTIONS. `gamepad_actions_by_key`
-        # permet au template de retrouver l'entree GAMEPAD_ACTIONS complete
-        # (libelle...) a partir du nom d'action liste dans chaque section.
         activity_control_sections=settings_manager.ACTIVITY_CONTROL_SECTIONS,
         gamepad_actions_by_key={entry["action"]: entry for entry in settings_manager.GAMEPAD_ACTIONS},
     )
+
+
+# --- v1.5 : Jòcs e interfàcia, Diaporama e velha -----------------------------------
+
+def _game_labels():
+    from managers.game_controller import MENU_ACTIVITIES
+    return {a["id"]: a for a in MENU_ACTIVITIES}
+
+
+@admin_bp.route("/config/jocs", methods=["GET", "POST"])
+@login_required
+def config_jocs():
+    """Jeux proposes (actifs, ordre) et options du menu de la borne."""
+    if request.method == "POST":
+        order = [g for g in request.form.get("order", "").split(",") if g in settings_manager.GAME_IDS]
+        hidden = [g for g in settings_manager.GAME_IDS if not request.form.get(f"show_{g}")]
+        if len(hidden) == len(settings_manager.GAME_IDS):
+            flash("Il faut garder au moins un jeu dans le menu.")
+            return redirect(url_for("admin.config_jocs"))
+        try:
+            return_seconds = int(request.form.get("return_seconds", 20))
+        except ValueError:
+            return_seconds = 20
+        settings_manager.set_ui_settings({
+            "order": order or settings_manager.GAME_IDS,
+            "hidden": hidden,
+            "columns": request.form.get("columns") if request.form.get("columns") in settings_manager.UI_COLUMNS else "auto",
+            "show_pose_banner": bool(request.form.get("show_pose_banner")),
+            "show_diapo_icon": bool(request.form.get("show_diapo_icon")),
+            "show_admin_icon": bool(request.form.get("show_admin_icon")),
+            "show_numbers": bool(request.form.get("show_numbers")),
+            "return_seconds": return_seconds if return_seconds in settings_manager.UI_RETURN_SECONDS else 20,
+        })
+        current_app.extensions["game_controller"].reload_settings()
+        flash("Jeux et interface enregistrés : la borne est à jour.")
+        return redirect(url_for("admin.config_jocs"))
+    return render_template("admin/config_jocs.html", ui=settings_manager.get_ui_settings(), games=_game_labels(),
+                           columns=settings_manager.UI_COLUMNS, return_choices=settings_manager.UI_RETURN_SECONDS)
+
+
+@admin_bp.route("/config/diaporama", methods=["GET", "POST"])
+@login_required
+def config_diaporama():
+    """Ecran de veille automatique, bandeau, animations du diaporama."""
+    sm = settings_manager
+    if request.method == "POST":
+        def number(name, choices, default):
+            try:
+                value = int(request.form.get(name, default))
+            except ValueError:
+                return default
+            return value if value in choices else default
+        hours = []
+        for i in range(2):
+            start, end = request.form.get(f"hour_start_{i}", "").strip(), request.form.get(f"hour_end_{i}", "").strip()
+            if start and end:
+                hours.append([start, end])
+        sm.set_diaporama_settings({
+            "veille_auto": bool(request.form.get("veille_auto")),
+            "veille_seconds": number("veille_seconds", sm.VEILLE_DELAYS, 600),
+            "veille_hours_only": bool(request.form.get("veille_hours_only")),
+            "veille_hours": hours,
+            "banner": bool(request.form.get("banner")),
+            "banner_oc": request.form.get("banner_oc", ""),
+            "banner_fr": request.form.get("banner_fr", ""),
+            "banner_position": request.form.get("banner_position") if request.form.get("banner_position") in ("bottom", "top") else "bottom",
+            "transitions": request.form.getlist("transitions"),
+            "order": "list" if request.form.get("order") == "list" else "random",
+            "seconds": number("seconds", sm.DIAPORAMA_SECONDS, 8),
+        })
+        current_app.extensions["game_controller"].reload_settings()
+        flash("Diaporama et veille enregistrés.")
+        return redirect(url_for("admin.config_diaporama"))
+    return render_template("admin/config_diaporama.html", d=sm.get_diaporama_settings(),
+                           delays=sm.VEILLE_DELAYS, transitions=sm.DIAPORAMA_TRANSITIONS, seconds=sm.DIAPORAMA_SECONDS,
+                           media=media_manager.list_media())
+
+
+@admin_bp.route("/config/diaporama/affiches", methods=["POST"])
+@login_required
+def config_diaporama_posters():
+    """v1.5 : cases « Plein écran (affiche) » de la liste des medias."""
+    ids = [i for i in request.form.getlist("fullscreen") if i.isdigit()]
+    media_manager.set_fullscreen(ids)
+    current_app.extensions["game_controller"].reload_settings()
+    flash("Réglage des photos enregistré.")
+    return redirect(url_for("admin.config_diaporama"))
+
+
+@admin_bp.route("/config/diaporama/voir", methods=["POST"])
+@login_required
+def config_diaporama_preview():
+    current_app.extensions["game_controller"].go_to_veille()
+    flash("Diaporama lancé sur la borne (n'importe quel bouton pour revenir au menu).")
+    return redirect(url_for("admin.config_diaporama"))
 
 
 @admin_bp.route("/config/password", methods=["POST"])
@@ -994,7 +1081,7 @@ def config_action_labels():
     }
     settings_manager.set_action_label_overrides(overrides)
     flash("Textes de bouton mis à jour — recharge l'écran du kiosque pour les voir (touche F5, ou redémarre le service).")
-    return redirect(url_for("admin.config_home"))
+    return redirect(url_for("admin.config_maneta"))
 
 
 # --- Configuration manette (v0.2) ---------------------------------------------
@@ -1059,7 +1146,7 @@ def gamepad_assign():
 
     if captured is None:
         flash("Assignation invalide")
-        return redirect(url_for("admin.config_home"))
+        return redirect(url_for("admin.config_maneta"))
 
     button_map, hat_map, axis_map = settings_manager.assign_gamepad_control(action, captured)
     input_bus = current_app.extensions["input_bus"]
@@ -1067,7 +1154,7 @@ def gamepad_assign():
     input_bus.set_hat_map(hat_map)
     input_bus.set_axis_map(axis_map)
     flash("Contrôle manette assigné")
-    return redirect(url_for("admin.config_home"))
+    return redirect(url_for("admin.config_maneta"))
 
 
 # --- Configuration clavier (v0.8) ----------------------------------------------
@@ -1087,10 +1174,10 @@ def config_keyboard_assign():
     valid_actions = {a["action"] for a in settings_manager.GAMEPAD_ACTIONS}
     if action not in valid_actions or not key:
         flash("Assignation clavier invalide")
-        return redirect(url_for("admin.config_home"))
+        return redirect(url_for("admin.config_maneta"))
     settings_manager.assign_keyboard_key(action, key)
     flash("Touche clavier assignée")
-    return redirect(url_for("admin.config_home"))
+    return redirect(url_for("admin.config_maneta"))
 
 
 @admin_bp.route("/config/keyboard/demo_defaults", methods=["POST"])
@@ -1098,10 +1185,10 @@ def config_keyboard_assign():
 def config_keyboard_demo_defaults():
     """v1.2 (demo) : remet le mapping clavier par defaut de la demo."""
     if not config.DEMO_MODE:
-        return redirect(url_for("admin.config_home"))
+        return redirect(url_for("admin.config_maneta"))
     settings_manager.set_gamepad_key_map(settings_manager.DEMO_KEY_MAP)
     flash("Touches par défaut de la démo rétablies")
-    return redirect(url_for("admin.config_home"))
+    return redirect(url_for("admin.config_maneta"))
 
 
 @admin_bp.route("/config/keyboard/unassign", methods=["POST"])
@@ -1112,7 +1199,7 @@ def config_keyboard_unassign():
     if action in valid_actions:
         settings_manager.unassign_keyboard_key(action)
         flash("Touche clavier retirée")
-    return redirect(url_for("admin.config_home"))
+    return redirect(url_for("admin.config_maneta"))
 
 
 # --- Exportar / Importar (v1.2) ----------------------------------------------

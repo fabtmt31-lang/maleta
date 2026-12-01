@@ -210,7 +210,7 @@ function renderState(payload) {
   if (payload.state === "descoberta" && payload.object) {
     showDescoberta(payload.object);
   } else if (payload.state === "veille") {
-    showVeille(payload.media || []);
+    showVeille(payload.media || [], payload.diaporama || {});
   } else if (payload.state === "menu") {
     showMenu(payload);
   } else if (payload.state === "troba") {
@@ -247,8 +247,14 @@ function renderState(payload) {
 // --- Veille : diaporama si des medias actifs existent, sinon l'ecran
 // "Pausa un objècte" (borne toute neuve, sans contenu photo/video). -------
 
+// v1.5 : diaporama plus vivant (Configuracion > Diaporama e velha) --
+// transitions tirees au hasard parmi celles choisies (fondu, glissement, zoom
+// lent, mosaiques 2 / 4 photos, polaroids), ordre au hasard ou de la liste,
+// photos « affiche » toujours seules et entieres, bandeau « Vèni jogar ».
+// Tout en CSS (aucune bibliotheque) ; une seule « diapo » a la fois a l'ecran.
 let diaporamaMedia = [];
-let diaporamaIndex = 0;
+let diaporamaSettings = {};
+let diaporamaQueue = [];
 let diaporamaTimer = null;
 // v1.03 (revue de code) : "generation" du diaporama, incrementee a chaque
 // arret -- une video dont la lecture echouait APRES l'arret ne relance plus
@@ -256,8 +262,9 @@ let diaporamaTimer = null;
 let diaporamaGeneration = 0;
 let diaporamaKey = null;
 
-function showVeille(media) {
+function showVeille(media, settings) {
   pauseObjectAudio();
+  settings = settings || {};
 
   if (media.length === 0) {
     stopDiaporama();
@@ -267,7 +274,7 @@ function showVeille(media) {
   // v1.03 : le meme etat "veille" arrive deux fois au chargement de la page
   // (etat initial, puis connexion websocket) -- on ne relance pas le
   // diaporama depuis le debut s'il tourne deja avec les memes medias.
-  const key = JSON.stringify(media.map((m) => [m.filename, m.media_type, m.display_seconds, m.caption]));
+  const key = JSON.stringify([media, settings]);
   if (!screens.diaporama.classList.contains("hidden") && key === diaporamaKey) {
     return;
   }
@@ -275,8 +282,20 @@ function showVeille(media) {
   showOnly("diaporama");
   diaporamaKey = key;
   diaporamaMedia = media;
-  diaporamaIndex = 0;
-  playDiaporamaItem();
+  diaporamaSettings = settings;
+  diaporamaQueue = [];
+  renderDiaporamaBanner(settings);
+  nextDiaporamaSlide();
+}
+
+function renderDiaporamaBanner(settings) {
+  const banner = $("diaporama-banner");
+  banner.classList.toggle("hidden", !settings.banner);
+  banner.classList.toggle("is-top", settings.banner_position === "top");
+  $("diaporama-banner-oc").textContent = settings.banner_oc || "";
+  $("diaporama-banner-fr").textContent = settings.banner_fr || "";
+  screens.diaporama.classList.toggle("has-banner", !!settings.banner);
+  screens.diaporama.classList.toggle("banner-top", settings.banner_position === "top");
 }
 
 function stopDiaporama() {
@@ -286,47 +305,131 @@ function stopDiaporama() {
     clearTimeout(diaporamaTimer);
     diaporamaTimer = null;
   }
-  const video = $("diaporama-video");
-  video.pause();
-  video.onended = null;
+  const stage = $("diaporama-stage");
+  stage.querySelectorAll("video").forEach((v) => { v.onended = null; v.pause(); });
+  stage.innerHTML = "";
 }
 
-function playDiaporamaItem() {
-  if (diaporamaMedia.length === 0) return;
-  const generation = diaporamaGeneration;
-  const item = diaporamaMedia[diaporamaIndex % diaporamaMedia.length];
-  const img = $("diaporama-image");
-  const video = $("diaporama-video");
-  const caption = $("diaporama-caption");
+function shuffled(list) {
+  const out = list.slice();
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
 
-  caption.textContent = item.caption || "";
-  caption.classList.toggle("hidden", !item.caption);
+function takeDiaporamaItem() {
+  if (!diaporamaQueue.length) {
+    diaporamaQueue = diaporamaSettings.order === "list" ? diaporamaMedia.slice() : shuffled(diaporamaMedia);
+  }
+  return diaporamaQueue.shift();
+}
+
+// Photos « ordinaires » suivantes (pour une mosaique), sans les retirer si
+// la file n'en contient pas assez.
+function takeMorePhotos(count) {
+  const picked = [];
+  for (let i = 0; i < diaporamaQueue.length && picked.length < count; i++) {
+    const item = diaporamaQueue[i];
+    if (item.media_type === "image" && !item.fullscreen) picked.push(i);
+  }
+  if (picked.length < count) return null;
+  return picked.reverse().map((i) => diaporamaQueue.splice(i, 1)[0]).reverse();
+}
+
+function mediaUrl(item) {
+  return "/media/library/" + encodeURIComponent(item.filename);
+}
+
+function captionNode(text) {
+  const el = document.createElement("div");
+  el.className = "dslide-caption";
+  el.textContent = text;
+  return el;
+}
+
+function nextDiaporamaSlide() {
+  if (!diaporamaMedia.length) return;
+  const generation = diaporamaGeneration;
+  const settings = diaporamaSettings;
+  const seconds = settings.seconds || 8;
+  const transitions = (settings.transitions && settings.transitions.length) ? settings.transitions : ["fade"];
+  const item = takeDiaporamaItem();
+  const slide = document.createElement("div");
+  slide.className = "dslide";
+  let duration = (item.display_seconds || seconds) * 1000;
+  let video = null;
 
   if (item.media_type === "video") {
-    img.classList.add("hidden");
-    video.classList.remove("hidden");
-    video.src = "/media/library/" + encodeURIComponent(item.filename);
-    video.currentTime = 0;
-    video.onended = advanceDiaporama;
+    slide.classList.add("dslide-single", "fx-fade");
+    video = document.createElement("video");
+    video.muted = true;
+    video.playsInline = true;
+    video.src = mediaUrl(item);
+    slide.appendChild(video);
+  } else if (item.fullscreen) {
+    // Affiche : seule, entiere, sans effet ni recadrage, plus longtemps.
+    slide.classList.add("dslide-single", "dslide-poster", "fx-fade");
+    const img = document.createElement("img");
+    img.src = mediaUrl(item);
+    slide.appendChild(img);
+    duration = (item.display_seconds || Math.max(15, seconds)) * 1000;
+  } else {
+    let fx = transitions[Math.floor(Math.random() * transitions.length)];
+    const extra = fx === "mosaic2" ? 1 : fx === "mosaic4" ? 3 : fx === "polaroid" ? 2 : 0;
+    const others = extra ? takeMorePhotos(extra) : [];
+    if (others === null) fx = transitions.find((t) => !t.startsWith("mosaic") && t !== "polaroid") || "fade";
+    const group = [item].concat(others || []);
+    if (fx === "mosaic2" || fx === "mosaic4" || fx === "polaroid") {
+      slide.classList.add(fx === "polaroid" ? "dslide-polaroid" : "dslide-mosaic", fx === "mosaic4" ? "mosaic-4" : "mosaic-2");
+      group.forEach((photo, i) => {
+        const tile = document.createElement("figure");
+        tile.style.animationDelay = (i * 0.35) + "s";
+        const img = document.createElement("img");
+        img.src = mediaUrl(photo);
+        tile.appendChild(img);
+        if (photo.caption) tile.appendChild(captionNode(photo.caption));
+        slide.appendChild(tile);
+      });
+      duration = Math.round(duration * (fx === "mosaic4" ? 1.6 : 1.3));
+    } else {
+      slide.classList.add("dslide-single", "fx-" + fx);
+      slide.style.setProperty("--dslide-duration", (duration / 1000 + 1) + "s");
+      const img = document.createElement("img");
+      img.src = mediaUrl(item);
+      slide.appendChild(img);
+    }
+  }
+  if (item.caption && !slide.classList.contains("dslide-mosaic") && !slide.classList.contains("dslide-polaroid")) {
+    slide.appendChild(captionNode(item.caption));
+  }
+
+  // Sur une affiche, le bandeau se reduit dans un coin pour ne pas la cacher.
+  $("diaporama-banner").classList.toggle("is-compact", slide.classList.contains("dslide-poster"));
+
+  const stage = $("diaporama-stage");
+  const previous = Array.from(stage.children);
+  stage.appendChild(slide);
+  setTimeout(() => previous.forEach((el) => {
+    el.querySelectorAll("video").forEach((v) => { v.onended = null; v.pause(); });
+    el.remove();
+  }), 1200);
+
+  const advance = () => {
+    if (generation !== diaporamaGeneration) return;
+    nextDiaporamaSlide();
+  };
+  if (video) {
+    video.onended = advance;
     video.play().catch(() => {
       // autoplay bloque : on passe au media suivant apres la duree prevue.
-      // v1.03 : ignore si le diaporama a ete arrete entre-temps.
       if (generation !== diaporamaGeneration) return;
-      diaporamaTimer = setTimeout(advanceDiaporama, (item.display_seconds || 6) * 1000);
+      diaporamaTimer = setTimeout(advance, duration);
     });
   } else {
-    video.classList.add("hidden");
-    video.pause();
-    img.classList.remove("hidden");
-    img.src = "/media/library/" + encodeURIComponent(item.filename);
-    diaporamaTimer = setTimeout(advanceDiaporama, (item.display_seconds || 6) * 1000);
+    diaporamaTimer = setTimeout(advance, duration);
   }
-}
-
-function advanceDiaporama() {
-  if (diaporamaMedia.length === 0) return;
-  diaporamaIndex = (diaporamaIndex + 1) % diaporamaMedia.length;
-  playDiaporamaItem();
 }
 
 // --- Descobèrta d'objèctes ---------------------------------------------------
@@ -429,12 +532,40 @@ function showMenu(payload) {
 
   setNotice($("menu-notice"), payload.notice);
 
-  // v0.8 : DEUX icones-slots de navigation virtuels juste apres la derniere
-  // tuile (MENU_EXTRA_ICONS cote serveur) : "Cadre fotó" (index
-  // activities.length) puis Admin (index activities.length + 1).
-  $("menu-diaporama-icon").classList.toggle("selected", payload.selected_index === payload.activities.length);
-  $("menu-admin-icon").classList.toggle("selected", payload.selected_index === payload.activities.length + 1);
+  // v0.8 : icones-slots de navigation virtuels juste apres la derniere tuile
+  // (MENU_EXTRA_ICONS cote serveur) : "Cadre fotó" puis Admin. v1.5 : chacune
+  // peut etre masquee (Configuracion > Jòcs e interfàcia) -- payload.extras.
+  const extras = payload.extras || ["diaporama", "admin"];
+  [["diaporama", "menu-diaporama-icon"], ["admin", "menu-admin-icon"]].forEach(([name, id]) => {
+    const pos = extras.indexOf(name);
+    $(id).classList.toggle("hidden", pos === -1);
+    $(id).classList.toggle("selected", pos !== -1 && payload.selected_index === payload.activities.length + pos);
+  });
+
+  // v1.5 : options d'affichage du menu.
+  const ui = payload.ui || {};
+  const forced = ui.columns && ui.columns !== "auto" ? parseInt(ui.columns, 10) : 0;
+  tiles.style.gridTemplateColumns = forced ? `repeat(${forced}, minmax(0, 1fr))` : "";
+  tiles.classList.toggle("no-numbers", ui.show_numbers === false);
+  const banner = document.querySelector("#screen-menu .nfc-banner");
+  if (banner) banner.classList.toggle("hidden", ui.show_pose_banner === false);
+  requestAnimationFrame(reportMenuColumns);
 }
+
+// v1.5 : nombre de colonnes reellement affichees -> serveur, pour que haut /
+// bas changent de rangee dans le menu (game_controller._move_menu_row).
+let reportedMenuColumns = null;
+function reportMenuColumns() {
+  const list = Array.from(document.querySelectorAll("#menu-tiles > .tile"));
+  if (!list.length || !window.maletaSocket) return;
+  const top = list[0].offsetTop;
+  const columns = list.filter((tile) => Math.abs(tile.offsetTop - top) < 4).length;
+  if (columns && columns !== reportedMenuColumns) {
+    reportedMenuColumns = columns;
+    window.maletaSocket.emit("menu_layout", { columns });
+  }
+}
+window.addEventListener("resize", () => { reportedMenuColumns = null; requestAnimationFrame(reportMenuColumns); });
 
 // --- Tròba l'objècte --------------------------------------------------------
 
@@ -453,6 +584,7 @@ function showTroba(payload) {
   if (payload.feedback === "correct") setFeedback(feedbackEl, "Bravo !", "correct");
   else if (payload.feedback === "wrong") setFeedback(feedbackEl, "Ensaja tornarmai !", "wrong");
   else if (payload.feedback === "timeout") setFeedback(feedbackEl, "Temps acabat !", "wrong");
+  else if (payload.feedback === "skipped") setFeedback(feedbackEl, "Passat !", "wrong");
   else setFeedback(feedbackEl, "", "");
 
   // v0.6 : revele l'image de l'objet uniquement pendant le retour visuel
@@ -499,7 +631,7 @@ function showTrobaFin(payload) {
 
 // --- Ven de l'occitan ? (ex-« Vertadièr o Occitan », v0.2) ------------------
 //
-// Reponse a la manette (answer_1 = « Vertadièr », answer_2 = « Fals ») : le
+// Reponse a la manette (vertadier_yes = « Vertadièr », vertadier_no = « Fals ») : le
 // mot francais est affiche, le serveur revele feedback + explication une fois
 // qu'une reponse a ete donnee (ou le temps ecoule).
 
@@ -1029,6 +1161,8 @@ window.addEventListener("keydown", (event) => {
 // seules les mises a jour temps reel manquent.
 if (typeof io === "function") {
   const socket = io("/kiosk");
+  window.maletaSocket = socket; // v1.5 : utilise par reportMenuColumns
+  socket.on("connect", () => { reportedMenuColumns = null; });
 
   // v1.37 : apres une mise a jour (Admin > Mise a jour), l'appli redemarre
   // avec une nouvelle version : l'ecran se recharge pour en prendre le code.

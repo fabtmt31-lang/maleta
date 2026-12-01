@@ -5,7 +5,7 @@ connaître l'occitan et les écoles Calandreta sur un stand, de façon ludique
 et interactive. Concept complet dans le projet claude.ai « calandreta »,
 fichier `concept-borne-interactive.md`.
 
-**Version de cette archive : v1.41** (voir « Versions » en bas de ce fichier).
+**Version de cette archive : v1.5** (voir « Versions » en bas de ce fichier).
 
 > **Anciennement « La Malissa Occitana »** — l'appli, le dossier, le service
 > systemd, les variables d'environnement (`MALETA_*`) et le nom de la base de
@@ -406,6 +406,44 @@ ponctuel (comme les 5 points de la v0.6) avance seulement le deuxième
 chiffre (`v0.6` → `v0.61`, `v0.62`...). Objectif : que le numéro de version
 donne une idée de l'ampleur du changement sans avoir à ouvrir le changelog.
 
+- **v1.5** (01/12/2026) — diaporama, jeux, interface, manette. Maquettes
+  et choix de Fabien : `docs/cahier-des-charges-v1.5.md`.
+  1. **Écran de veille automatique** : le diaporama démarre seul depuis le
+     menu après un temps d'inactivité (10 min par défaut, de 30 s à 10 min),
+     jamais pendant une partie. On peut le limiter à certaines heures.
+  2. **Bandeau « Vèni jogar amb la Maleta ! »** sur le diaporama, toujours
+     visible. Textes occitan et français modifiables, en bas ou en haut,
+     réduit dans un coin sur une affiche.
+  3. **Diaporama plus vivant** :
+     - transitions tirées au hasard parmi celles cochées : fondu,
+       glissement, zoom lent, mosaïques 2 et 4 photos, polaroïds ;
+     - ordre au hasard ou de la liste ;
+     - durée par défaut réglable ;
+     - photos **« affiche »** (plein écran) toujours seules et entières.
+  4. **Manette** : nouvelle page *Configuracion > Manèta & clavièr* en
+     **volets par jeu** (« ✓ réglé » / « ⚠ action sans bouton »).
+     - **Chaque jeu a ses propres boutons** : le Quiz (A, B, C) et « Ven de
+       l'occitan ? » ne se partagent plus les leurs.
+     - Nouveau bouton **« passer cet objet »** dans Tròba l'objècte (touche P
+       dans la démo).
+     - « Retour au menu » reste commun pour abandonner tous les jeux.
+     - Les anciens réglages sont **recopiés** sur les nouveaux boutons :
+       rien à refaire.
+  5. **Jòcs e interfàcia** (nouvelle page) :
+     - afficher ou masquer chaque jeu, et choisir leur ordre ;
+     - disposition du menu : automatique, 2, 3 ou 4 colonnes ;
+     - bandeau « Pose un objet », icônes Cadre fotó et Admin, numéros des
+       tuiles : affichés ou non ;
+     - délai de retour au menu.
+  6. **Haut / bas dans le menu** changent maintenant de rangée. Avant, ils
+     faisaient comme gauche / droite, car le serveur ne connaissait pas le
+     nombre de colonnes : l'écran de la borne le lui indique désormais.
+     « Haut » depuis la 1re rangée mène aux icônes du haut.
+
+  La page Configuracion garde le code PIN, l'apparence et les textes, avec
+  des liens vers les trois nouvelles pages. Base : colonne `fullscreen`
+  ajoutée à `media_items` (automatiquement, sans rien effacer) ; la colonne
+  « affiche » apparaît dans l'export et les CSV des médias.
 - **v1.41** (27/11/2026) — **le Duèl Occitan utilise les questions du Quiz
   Calandreta** (demandé par Fabien : une seule liste de questions à écrire).
   - Pour chaque question du Duèl, le jeu garde la bonne réponse et **une des

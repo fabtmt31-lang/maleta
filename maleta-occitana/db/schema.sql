@@ -41,7 +41,8 @@ CREATE TABLE IF NOT EXISTS media_items (
     filename        TEXT NOT NULL,              -- nom de fichier dans media/library/
     media_type      TEXT NOT NULL,              -- 'image' ou 'video', deduit de l'extension a l'upload
     caption         TEXT,                       -- legende optionnelle affichee sur le diaporama
-    display_seconds INTEGER,                    -- duree d'affichage (images uniquement) ; NULL = valeur par defaut (config.DIAPORAMA_DEFAULT_IMAGE_SECONDS)
+    display_seconds INTEGER,                    -- duree d'affichage (images uniquement) ; NULL = valeur par defaut (Configuracion > Diaporama)
+    fullscreen      INTEGER NOT NULL DEFAULT 0, -- v1.5 : « affiche » -- toujours seule, entiere, sans effet
     active          INTEGER NOT NULL DEFAULT 1, -- desactivable sans supprimer, meme principe que les objets
     sort_order      INTEGER NOT NULL DEFAULT 0, -- ordre d'affichage dans la boucle (modifiable via les fleches monter/descendre de l'admin)
     created_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP

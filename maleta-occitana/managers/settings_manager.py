@@ -260,8 +260,11 @@ GAMEPAD_ACTIONS = [
     # l'autre, meme raisonnement que "left"/"right" sur l'axe en v0.4).
     {"action": "up", "label": "Haut (menu / croix directionnelle)"},
     {"action": "down", "label": "Bas (menu / croix directionnelle)"},
-    {"action": "answer_1", "label": "Ven de l'occitan ? : réponse 1"},
-    {"action": "answer_2", "label": "Ven de l'occitan ? : réponse 2"},
+    # v1.5 : chaque jeu a ses propres boutons (avant : answer_1/answer_2
+    # partages entre Ven de l'occitan et le Quiz, voir LEGACY_ACTIONS).
+    {"action": "troba_skip", "label": "Tròba l'objècte : passer cet objet"},
+    {"action": "vertadier_yes", "label": "Ven de l'occitan ? : Vertadièr"},
+    {"action": "vertadier_no", "label": "Ven de l'occitan ? : Fals"},
     # v0.7 (15/09/2026) : jeu "Duèl Occitan" -- demande par Fabien comme un
     # jeu a 2 joueurs sur UNE SEULE manette (2 boutons par joueur, ex. A/B
     # pour le joueur 1 et X/Y pour le joueur 2 -- "à configurer" selon ses
@@ -282,8 +285,20 @@ GAMEPAD_ACTIONS = [
     # v0.8 : jeu "Quiz Calandreta" -- 3 reponses possibles (a/b/c) au lieu de
     # 2 pour Vertadièr. Pas de bouton assigne par defaut (meme principe que
     # les actions Duèl ci-dessus).
-    {"action": "answer_3", "label": "Quiz Calandreta : réponse 3"},
+    {"action": "quiz_a", "label": "Quiz Calandreta : réponse A"},
+    {"action": "quiz_b", "label": "Quiz Calandreta : réponse B"},
+    {"action": "quiz_c", "label": "Quiz Calandreta : réponse C"},
 ]
+
+# v1.5 : anciennes actions partagees entre plusieurs jeux -> actions propres a
+# chaque jeu. Un ancien reglage est recopie sur toutes les actions qui le
+# remplacent (rien a refaire apres la mise a jour), puis chacune se change
+# separement.
+LEGACY_ACTIONS = {
+    "answer_1": ["vertadier_yes", "quiz_a"],
+    "answer_2": ["vertadier_no", "quiz_b"],
+    "answer_3": ["quiz_c"],
+}
 
 
 # v1.02 (16/09/2026, demande par Fabien) : la table Configuration > Manèta &
@@ -302,51 +317,45 @@ GAMEPAD_ACTIONS = [
 # mappings, GAMEPAD_ACTIONS).
 ACTIVITY_CONTROL_SECTIONS = [
     {
-        "title": "Général (menu et tous les écrans)",
+        "id": "general", "icon": "grid",
+        "title": "Général — menu et navigation",
         "note": (
-            "Ces contrôles fonctionnent partout : valider/entrer, revenir au "
-            "menu, se déplacer. Le diaporama (écran de veille) se ferme "
-            "aussi avec n'importe lequel de ces contrôles."
+            "Valider, revenir au menu, se déplacer : partout (menu, écrans de "
+            "choix, sortie de la veille). « Retour au menu » sert aussi à "
+            "abandonner n'importe quel jeu en cours."
         ),
         "actions": ["select", "back", "left", "right", "up", "down"],
     },
     {
+        "id": "troba", "icon": "troba_objecte",
         "title": "Tròba l'objècte",
-        "note": (
-            "Aucun bouton dédié : on répond en posant l'objet sur le "
-            "lecteur NFC, pas à la manette. Seuls les contrôles généraux "
-            "ci-dessus s'appliquent (ex. « Retour au menu » pour abandonner "
-            "une manche en cours)."
-        ),
-        "actions": [],
+        "note": "On répond en posant l'objet sur la valise. Bouton facultatif pour passer un objet qu'on ne trouve pas.",
+        "actions": ["troba_skip"],
     },
     {
+        "id": "vertadier", "icon": "vertadier",
         "title": "Ven de l'occitan ?",
-        "note": None,
-        "actions": ["answer_1", "answer_2"],
+        "note": "Propres à ce jeu : changer un bouton ici ne change pas le Quiz.",
+        "actions": ["vertadier_yes", "vertadier_no"],
     },
     {
-        "title": "Duèl Occitan",
-        "note": None,
+        "id": "quiz", "icon": "quiz_calandreta",
+        "title": "Quiz Calandreta",
+        "note": "Propres au Quiz : changer un bouton ici ne change pas le Duèl ni « Ven de l'occitan ? ».",
+        "actions": ["quiz_a", "quiz_b", "quiz_c"],
+    },
+    {
+        "id": "duel", "icon": "duel_occitan",
+        "title": "Duèl Occitan (2 joueurs)",
+        "note": "Deux boutons par joueur, sur une même manette.",
         "actions": ["duel_p1_a", "duel_p1_b", "duel_p2_a", "duel_p2_b"],
     },
     {
-        "title": "Quiz Calandreta",
+        "id": "memoria", "icon": "memoria",
+        "title": "Memòria & Vilatges",
         "note": (
-            "Réponses A et B : mêmes contrôles que « Ven de l'occitan ? » "
-            "ci-dessus (partagés entre les deux jeux, se reconfigurent au "
-            "même endroit) — seule la réponse C ci-dessous est spécifique "
-            "au Quiz Calandreta."
-        ),
-        "actions": ["answer_3"],
-    },
-    {
-        "title": "Memòria & Memòria vilatge",
-        "note": (
-            "Aucun bouton dédié : « Valider / entrer » retourne une carte, "
-            "« Retour au menu » abandonne la partie, les directions "
-            "déplacent le curseur dans la grille — uniquement les contrôles "
-            "généraux ci-dessus."
+            "Pas de bouton à part : « Valider » retourne une carte, les "
+            "directions déplacent le curseur (contrôles généraux)."
         ),
         "actions": [],
     },
@@ -365,8 +374,16 @@ def _normalize_action_list(value):
     if isinstance(value, list):
         # v1.31 : actions retirees (ex. "start_idle", lancement du diaporama
         # a la manette, supprime a la demande de Fabien) : ignorees si elles
-        # sont encore dans un mapping enregistre.
-        return [a for a in value if a not in REMOVED_ACTIONS]
+        # sont encore dans un mapping enregistre. v1.5 : anciennes actions
+        # partagees remplacees par celles de chaque jeu (LEGACY_ACTIONS).
+        out = []
+        for action in value:
+            if action in REMOVED_ACTIONS:
+                continue
+            for new in LEGACY_ACTIONS.get(action, [action]):
+                if new not in out:
+                    out.append(new)
+        return out
     return []
 
 
@@ -572,9 +589,10 @@ DEMO_KEY_MAP = {
     "ArrowDown": ["down"],
     "Enter": ["select"],
     "Escape": ["back"],
-    "1": ["answer_1"],
-    "2": ["answer_2"],
-    "3": ["answer_3"],
+    "1": ["vertadier_yes", "quiz_a"],
+    "2": ["vertadier_no", "quiz_b"],
+    "3": ["quiz_c"],
+    "p": ["troba_skip"],
     "s": ["duel_p1_a"],
     "d": ["duel_p1_b"],
     "k": ["duel_p2_a"],
@@ -836,10 +854,15 @@ def get_action_label_overrides():
         parsed = json.loads(raw)
         if not isinstance(parsed, dict):
             return {}
-        return {
-            k: str(v).strip() for k, v in parsed.items()
-            if k in {entry["action"] for entry in GAMEPAD_ACTIONS} and str(v).strip()
-        }
+        valid = {entry["action"] for entry in GAMEPAD_ACTIONS}
+        out = {}
+        for k, v in parsed.items():
+            # v1.5 : texte saisi pour une ancienne action partagee -> recopie
+            # sur les actions qui la remplacent (sans ecraser un texte propre).
+            for action in LEGACY_ACTIONS.get(k, [k]):
+                if action in valid and str(v).strip() and (action not in out or k == action):
+                    out[action] = str(v).strip()
+        return out
     except (ValueError, TypeError, AttributeError):
         return {}
 
@@ -918,3 +941,123 @@ def _delete(key):
     db = get_db()
     db.execute("DELETE FROM settings WHERE key = ?", (key,))
     db.commit()
+
+
+# --- v1.5 : jeux & interface (Configuracion > Jòcs e interfàcia) ---------------------
+
+KEY_UI = "ui_settings"
+GAME_IDS = ["troba_objecte", "vertadier", "duel_occitan", "memoria", "memoria_vilatge", "quiz_calandreta"]
+UI_COLUMNS = ("auto", "2", "3", "4")
+UI_RETURN_SECONDS = (20, 40, 60, 120)
+UI_DEFAULTS = {
+    "order": list(GAME_IDS),          # ordre des tuiles
+    "hidden": [],                     # jeux masques (contenu garde)
+    "columns": "auto",                # auto = selon le modele d'interface
+    "show_pose_banner": True,         # bandeau « Pose un objet » du menu
+    "show_diapo_icon": True,          # icone « Cadre fotó »
+    "show_admin_icon": True,          # icone Admin
+    "show_numbers": True,             # numeros 01, 02... des tuiles
+    "return_seconds": 20,             # retour au menu apres inactivite
+}
+
+
+def _load_json_setting(key):
+    try:
+        value = json.loads(_get(key, None) or "{}")
+        return value if isinstance(value, dict) else {}
+    except ValueError:
+        return {}
+
+
+def get_ui_settings():
+    stored = _load_json_setting(KEY_UI)
+    ui = dict(UI_DEFAULTS)
+    order = [g for g in stored.get("order") or [] if g in GAME_IDS]
+    ui["order"] = list(dict.fromkeys(order)) + [g for g in GAME_IDS if g not in order]
+    ui["hidden"] = [g for g in stored.get("hidden") or [] if g in GAME_IDS]
+    if str(stored.get("columns")) in UI_COLUMNS:
+        ui["columns"] = str(stored["columns"])
+    for key in ("show_pose_banner", "show_diapo_icon", "show_admin_icon", "show_numbers"):
+        if key in stored:
+            ui[key] = bool(stored[key])
+    if stored.get("return_seconds") in UI_RETURN_SECONDS:
+        ui["return_seconds"] = stored["return_seconds"]
+    return ui
+
+
+def set_ui_settings(ui):
+    current = get_ui_settings()
+    current.update({k: v for k, v in ui.items() if k in UI_DEFAULTS})
+    _set(KEY_UI, json.dumps(current))
+    return get_ui_settings()
+
+
+# --- v1.5 : diaporama et ecran de veille (Configuracion > Diaporama e velha) ----------
+
+KEY_DIAPORAMA = "diaporama_settings"
+VEILLE_DELAYS = (30, 60, 120, 300, 600)
+DIAPORAMA_TRANSITIONS = [
+    ("fade", "Fondu"), ("slide", "Glissement"), ("kenburns", "Zoom lent"),
+    ("mosaic2", "Mosaïque 2 photos"), ("mosaic4", "Mosaïque 4 photos"), ("polaroid", "Polaroïds"),
+]
+DIAPORAMA_SECONDS = (4, 6, 8, 12)
+DIAPORAMA_DEFAULTS = {
+    "veille_auto": True,
+    "veille_seconds": 600,            # 10 min (choix de Fabien)
+    "veille_hours_only": False,
+    "veille_hours": [["12:00", "13:30"], ["17:00", "23:59"]],
+    "banner": True,
+    "banner_oc": "Vèni jogar amb la Maleta !",
+    "banner_fr": "Viens jouer : appuie sur un bouton ou pose un objet sur la valise.",
+    "banner_position": "bottom",      # bottom | top
+    "transitions": ["fade", "kenburns", "mosaic2", "mosaic4"],
+    "order": "random",                # random | list
+    "seconds": 8,                     # duree par defaut d'une photo
+}
+_HOUR_RE = r"^([01]\d|2[0-3]):[0-5]\d$"
+
+
+def get_diaporama_settings():
+    import re
+    stored = _load_json_setting(KEY_DIAPORAMA)
+    d = dict(DIAPORAMA_DEFAULTS)
+    for key in ("veille_auto", "veille_hours_only", "banner"):
+        if key in stored:
+            d[key] = bool(stored[key])
+    if stored.get("veille_seconds") in VEILLE_DELAYS:
+        d["veille_seconds"] = stored["veille_seconds"]
+    hours = stored.get("veille_hours")
+    if isinstance(hours, list):
+        d["veille_hours"] = [[a, b] for a, b in (h for h in hours if isinstance(h, (list, tuple)) and len(h) == 2)
+                             if re.match(_HOUR_RE, str(a)) and re.match(_HOUR_RE, str(b))]
+    for key in ("banner_oc", "banner_fr"):
+        if isinstance(stored.get(key), str):
+            d[key] = stored[key].strip()[:140]
+    if stored.get("banner_position") in ("bottom", "top"):
+        d["banner_position"] = stored["banner_position"]
+    if isinstance(stored.get("transitions"), list):
+        valid = {k for k, _ in DIAPORAMA_TRANSITIONS}
+        d["transitions"] = [t for t in stored["transitions"] if t in valid] or ["fade"]
+    if stored.get("order") in ("random", "list"):
+        d["order"] = stored["order"]
+    if stored.get("seconds") in DIAPORAMA_SECONDS:
+        d["seconds"] = stored["seconds"]
+    return d
+
+
+def set_diaporama_settings(values):
+    current = get_diaporama_settings()
+    current.update({k: v for k, v in values.items() if k in DIAPORAMA_DEFAULTS})
+    _set(KEY_DIAPORAMA, json.dumps(current))
+    return get_diaporama_settings()
+
+
+def veille_allowed_now(settings=None, now=None):
+    """La veille automatique peut-elle demarrer maintenant (plage horaire) ?"""
+    import datetime
+    settings = settings or get_diaporama_settings()
+    if not settings["veille_hours_only"]:
+        return True
+    current = (now or datetime.datetime.now()).strftime("%H:%M")
+    return any(start <= current <= end if start <= end else (current >= start or current <= end)
+               for start, end in settings["veille_hours"])

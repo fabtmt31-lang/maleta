@@ -58,8 +58,10 @@ logger = logging.getLogger(__name__)
 DEFAULT_BUTTON_MAP = {
     0: ["back"],         # B
     1: ["select"],       # A
-    2: ["answer_2"],     # Y (ex: "Fals")
-    3: ["answer_1"],     # X (ex: "Vertadièr")
+    # v1.5 : boutons propres a chaque jeu (avant : answer_2 / answer_1,
+    # partages entre Ven de l'occitan et le Quiz) -- memes boutons physiques.
+    2: ["vertadier_no", "quiz_b"],     # Y (ex: "Fals")
+    3: ["vertadier_yes", "quiz_a"],    # X (ex: "Vertadièr")
     6: ["back"],         # Select : retour a l'accueil depuis n'importe quel ecran
 }
 

@@ -88,6 +88,12 @@ def create_app():
         # navigateur relance...) pour ne jamais rester desynchronise.
         emit("state_changed", game_controller.get_state_payload())
 
+    @socketio.on("menu_layout", namespace="/kiosk")
+    def kiosk_menu_layout(data):
+        # v1.5 : nombre de colonnes du menu mesure par l'ecran de la borne,
+        # pour que haut / bas changent de rangee (game_controller._move_menu_row).
+        game_controller.set_menu_columns((data or {}).get("columns"))
+
     def handle_uid_scanned(uid):
         """Point d'entree unique pour tout tag scanne, qu'il vienne du vrai
         lecteur OMNIKEY (sur le petit PC) ou d'un scan simule (dev / admin).

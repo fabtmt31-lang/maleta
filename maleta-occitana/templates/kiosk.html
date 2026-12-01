@@ -152,9 +152,17 @@
 
   <!-- ============ Diaporama « Cadre fotó & vidèo » ============ -->
   <section id="screen-diaporama" class="screen hidden">
-    <img id="diaporama-image" class="diaporama-media" alt="">
-    <video id="diaporama-video" class="diaporama-media hidden" muted playsinline></video>
-    <div class="diaporama-caption" id="diaporama-caption"></div>
+    <!-- v1.5 : diapos construites par kiosk.js (transitions, mosaiques, affiches). -->
+    <div id="diaporama-stage" class="diaporama-stage"></div>
+    <!-- v1.5 : bandeau « Vèni jogar » (Configuracion > Diaporama e velha). -->
+    <div class="diaporama-banner hidden" id="diaporama-banner">
+      <span class="diaporama-banner-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.3 5H6.7a4 4 0 0 0-3.96 3.43l-.73 5.1A3 3 0 0 0 5 17c1 0 1.9-.6 2.3-1.5L8 14h8l.7 1.5A2.5 2.5 0 0 0 19 17a3 3 0 0 0 3-3.47l-.73-5.1A4 4 0 0 0 17.3 5z"/></svg></span>
+      <div class="diaporama-banner-text">
+        <div class="diaporama-banner-oc" id="diaporama-banner-oc"></div>
+        <div class="diaporama-banner-fr" id="diaporama-banner-fr"></div>
+      </div>
+      <span class="diaporama-banner-key">{{ m.key(action_labels.select, cls='key-accent') }}<span>jogar</span></span>
+    </div>
     <!-- v1.02 : n'importe quelle action quitte le diaporama (voir
          game_controller.py, STATE_VEILLE) -- petite croix + phrase d'aide. -->
     <div class="diaporama-exit-hint">
@@ -279,7 +287,9 @@
           <span class="nfc-banner-icon">{{ m.icon('nfc', sw=2.4) }}</span>
           <div class="nfc-banner-text"><div class="nfc-banner-oc">{{ texts.nfc_banner_oc }}</div></div>
         </div>
-        <div class="hints"><span class="hint">{{ m.key(action_labels.back) }}<span>per abandonar e tornar al menú</span></span></div>
+        <div class="hints">
+          {%- if action_labels.troba_skip %}<span class="hint">{{ m.key(action_labels.troba_skip) }}<span>passar</span></span>{% endif %}
+          <span class="hint">{{ m.key(action_labels.back) }}<span>per abandonar e tornar al menú</span></span></div>
       </footer>
     </div>
   </section>
@@ -314,11 +324,11 @@
       </main>
       <footer class="answers answers-2">
         <div class="answer answer-a" id="vertadier-answer-true">
-          <span class="answer-key">{{ action_labels.answer_1 }}</span>
+          <span class="answer-key">{{ action_labels.vertadier_yes }}</span>
           <div class="answer-text"><div class="answer-title">Vertadièr</div><div class="answer-sub">òc, ven de l'occitan</div></div>
         </div>
         <div class="answer answer-b" id="vertadier-answer-false">
-          <span class="answer-key">{{ action_labels.answer_2 }}</span>
+          <span class="answer-key">{{ action_labels.vertadier_no }}</span>
           <div class="answer-text"><div class="answer-title">Fals</div><div class="answer-sub">non, autra origina</div></div>
         </div>
       </footer>
@@ -479,15 +489,15 @@
       </main>
       <footer class="answers answers-3 answers-choices">
         <div class="answer answer-a" id="quiz-choice-a">
-          <span class="answer-key">{{ action_labels.answer_1 }}</span>
+          <span class="answer-key">{{ action_labels.quiz_a }}</span>
           <div class="answer-text"><div class="answer-title" id="quiz-choice-a-label"></div></div>
         </div>
         <div class="answer answer-b" id="quiz-choice-b">
-          <span class="answer-key">{{ action_labels.answer_2 }}</span>
+          <span class="answer-key">{{ action_labels.quiz_b }}</span>
           <div class="answer-text"><div class="answer-title" id="quiz-choice-b-label"></div></div>
         </div>
         <div class="answer answer-c" id="quiz-choice-c">
-          <span class="answer-key">{{ action_labels.answer_3 }}</span>
+          <span class="answer-key">{{ action_labels.quiz_c }}</span>
           <div class="answer-text"><div class="answer-title" id="quiz-choice-c-label"></div></div>
         </div>
       </footer>

@@ -222,6 +222,7 @@ Différences avec la borne :
   | Entrée | valider / retourner une carte |
   | Échap | retour au menu |
   | 1 / 2 / 3 | réponses (Ven de l'occitan ?, Quiz) |
+  | P | Tròba l'objècte : passer l'objet |
   | S / D | Duèl, joueur 1 : réponse A / B |
   | K / L | Duèl, joueur 2 : réponse A / B |
   | F2 | poser un objet (NFC simulé) |

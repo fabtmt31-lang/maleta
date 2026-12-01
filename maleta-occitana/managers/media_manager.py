@@ -135,3 +135,14 @@ def save_media_file(file_storage):
     safe_name = f"{os.urandom(4).hex()}_{filename}"
     file_storage.save(os.path.join(config.MEDIA_LIBRARY_DIR, safe_name))
     return safe_name, media_type
+
+
+def set_fullscreen(media_ids):
+    """v1.5 : medias « affiche » (plein ecran, toujours seuls) -- les autres
+    redeviennent des photos ordinaires."""
+    db = get_db()
+    ids = [int(i) for i in media_ids]
+    db.execute("UPDATE media_items SET fullscreen = 0")
+    if ids:
+        db.execute(f"UPDATE media_items SET fullscreen = 1 WHERE id IN ({','.join('?' * len(ids))})", ids)
+    db.commit()

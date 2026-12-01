@@ -1,0 +1,72 @@
+{% extends "admin/base.html" %}
+{% import 'kiosk/_macros.html' as m %}
+{% block title %}Jòcs e interfàcia{% endblock %}
+{% block content %}
+<!-- v1.5 : jeux proposes et options du menu (settings_manager.get_ui_settings,
+     game_controller.reload_settings). -->
+<div class="page-header">
+  <div><div class="page-eyebrow"><a href="{{ url_for('admin.config_home') }}">Configuracion</a></div><h1>Jòcs e interfàcia</h1>
+  <p class="muted" style="margin-top:4px">Quels jeux proposer sur la borne, dans quel ordre, et comment le menu s'affiche.</p></div>
+</div>
+
+<form method="post" id="ui-form">
+<input type="hidden" name="order" id="order-input" value="{{ ui.order | join(',') }}">
+<div class="cards-grid">
+  <div class="card elev">
+    <div class="card-kicker">Jòcs</div>
+    <div class="card-title">Jeux proposés dans le menu</div>
+    <div id="game-list">
+    {%- for game_id in ui.order %}
+      <div class="opt-row game-order-row {{ 'is-off' if game_id in ui.hidden }}" data-id="{{ game_id }}">
+        <label class="switch" title="Afficher dans le menu"><input type="checkbox" name="show_{{ game_id }}" value="1" {{ 'checked' if game_id not in ui.hidden }}><span></span></label>
+        <span class="ctl-acc-icon" style="width:30px;height:30px">{{ m.icon(game_id, sw=2) }}</span>
+        <div class="opt-text"><strong>{{ games[game_id].label_oc }}</strong><small>{{ games[game_id].label_fr }}</small></div>
+        <div class="order-btns"><button type="button" data-move="-1" aria-label="Monter">↑</button><button type="button" data-move="1" aria-label="Descendre">↓</button></div>
+      </div>
+    {%- endfor %}
+    </div>
+    <p class="st-note">Un jeu masqué n'apparaît plus dans le menu ; son contenu est gardé. ↑ ↓ pour changer l'ordre des tuiles.</p>
+  </div>
+
+  <div class="card elev">
+    <div class="card-kicker">Interfàcia</div>
+    <div class="card-title">Menu de la borne</div>
+    <div class="field-block"><span class="field-label">Disposition des tuiles</span>
+      <div class="chips">{% for c in columns %}<label class="chip-radio"><input type="radio" name="columns" value="{{ c }}" {{ 'checked' if ui.columns == c }}><span>{{ 'Automatique' if c == 'auto' else c ~ ' colonnes' }}</span></label>{% endfor %}</div>
+      <small class="muted">Automatique : selon le modèle d'interface (3 colonnes, ou une seule rangée pour « Nuèch »).</small></div>
+    {%- for key, label, note in [('show_pose_banner', 'Bandeau « Pose un objet sur la valise »', ''),
+                                 ('show_diapo_icon', 'Icône « Cadre fotó »', 'lancer le diaporama depuis le menu'),
+                                 ('show_admin_icon', 'Icône Admin', 'protégée par le code PIN ; l\'admin reste accessible par Ctrl+Alt+A'),
+                                 ('show_numbers', 'Numéros des tuiles (01, 02…)', '')] %}
+    <div class="opt-row">
+      <label class="switch"><input type="checkbox" name="{{ key }}" value="1" {{ 'checked' if ui[key] }}><span></span></label>
+      <div class="opt-text"><strong>{{ label }}</strong>{% if note %}<small>{{ note }}</small>{% endif %}</div>
+    </div>
+    {%- endfor %}
+    <div class="field-block"><span class="field-label">Retour au menu après inactivité (objet posé, Memòria)</span>
+      <div class="chips">{% for s in return_choices %}<label class="chip-radio"><input type="radio" name="return_seconds" value="{{ s }}" {{ 'checked' if ui.return_seconds == s }}><span>{{ s ~ ' s' if s < 60 else (s // 60) ~ ' min' }}</span></label>{% endfor %}</div></div>
+  </div>
+</div>
+<div class="form-actions" style="margin-top:18px"><button type="submit" class="button">Enregistrer</button></div>
+</form>
+
+<script>
+(function () {
+  const list = document.getElementById("game-list");
+  const orderInput = document.getElementById("order-input");
+  const sync = () => { orderInput.value = Array.from(list.children).map((row) => row.dataset.id).join(","); };
+  list.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-move]");
+    if (!btn) return;
+    const row = btn.closest(".game-order-row");
+    if (btn.dataset.move === "-1" && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
+    if (btn.dataset.move === "1" && row.nextElementSibling) list.insertBefore(row.nextElementSibling, row);
+    sync();
+  });
+  list.addEventListener("change", (event) => {
+    const row = event.target.closest(".game-order-row");
+    if (row) row.classList.toggle("is-off", !event.target.checked);
+  });
+})();
+</script>
+{% endblock %}

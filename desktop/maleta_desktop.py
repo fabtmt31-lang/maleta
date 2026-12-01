@@ -363,7 +363,7 @@ _HELP_TEXT = (
     "La Maleta Occitana — version démo (clavier + souris, aucune manette)\n\n"
     "CLAVIER\n"
     "Flèches : se déplacer   ·   Entrée : valider   ·   Échap : retour au menu\n"
-    "1 / 2 / 3 : réponses (Ven de l'occitan ?, Quiz)\n"
+    "1 / 2 / 3 : réponses (Ven de l'occitan ?, Quiz)   ·   P : passer (Tròba l'objècte)\n"
     "Duèl : S / D (joueur 1, réponses A / B), K / L (joueur 2)\n"
     "F2 : poser un objet (NFC simulé)   ·   icône Cadre fotó du menu : diaporama\n"
     "F11 : plein écran   ·   Ctrl+Alt+A : administration (code 1234)\n\n"

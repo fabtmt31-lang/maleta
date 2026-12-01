@@ -402,6 +402,17 @@ class GameController:
         # AVANT self._lock, jamais l'inverse -- aucun risque d'interblocage.
         self._dispatch_lock = threading.RLock()
 
+        # v1.5 : jeux proposes / interface / veille automatique (Configuracion),
+        # relus par reload_settings() apres chaque enregistrement dans l'admin.
+        self.menu_activities = list(MENU_ACTIVITIES)
+        self.menu_extras = list(MENU_EXTRA_ICONS)
+        self.menu_columns = 3          # mesure par l'ecran de la borne (set_menu_columns)
+        self.ui = {}
+        self.diaporama_settings = {}
+        self._veille_timer = None
+        self._veille_token = 0
+        self._veille_reason_idle = None  # secondes d'inactivite ayant declenche la veille (statistiques)
+
         # v0.72 : "epoch" de manche, incrementee a chaque entree dans un etat
         # de haut niveau (go_to_veille/go_to_menu/start_troba/start_vertadier/
         # start_duel/start_memoria/start_quiz). Voir _bump_epoch_locked et
@@ -411,6 +422,8 @@ class GameController:
         # v0.10 : verrou d'entree anti double-declenchement (voir
         # config.ACTION_LOCKOUT_SECONDS et on_action ci-dessous).
         self._input_lockout_until = 0.0
+        self.reload_settings(broadcast=False)
+        self._arm_veille_timer()
 
     # --- evenements entrants ------------------------------------------------
 
@@ -504,7 +517,7 @@ class GameController:
                     return
                 state = self.state
             if kind == "menu" and state == STATE_MENU:
-                slot_count = len(MENU_ACTIVITIES) + len(MENU_EXTRA_ICONS)
+                slot_count = len(self.menu_activities) + len(self.menu_extras)
                 if isinstance(index, int) and 0 <= index < slot_count:
                     with self._lock:
                         self.menu_index = index
@@ -565,10 +578,15 @@ class GameController:
             # se comportent comme gauche/droite (meme liste, meme ordre) --
             # au moins la fleche qu'on presse instinctivement fait toujours
             # quelque chose de coherent, plutot que rien du tout.
-            if action in ("left", "up"):
+            # v1.5 : haut / bas changent de rangee (nombre de colonnes mesure
+            # par l'ecran de la borne, voir set_menu_columns) ; avant, ils
+            # faisaient comme gauche / droite.
+            if action == "left":
                 self._move_menu_selection(-1)
-            elif action in ("right", "down"):
+            elif action == "right":
                 self._move_menu_selection(1)
+            elif action in ("up", "down"):
+                self._move_menu_row(-1 if action == "up" else 1)
             elif action == "select":
                 self._select_menu_activity()
             # "back" ne fait rien ici : le menu est deja l'ecran d'accueil,
@@ -577,8 +595,11 @@ class GameController:
         elif state == STATE_TROBA:
             if action == "back":
                 self.go_to_menu()
-            # les autres actions (select/answer_1/answer_2/left/right) ne font
-            # rien : dans ce jeu on repond en posant un objet, pas a la manette.
+            elif action == "troba_skip":
+                # v1.5 : « passer cet objet » (bouton propre a Tròba).
+                self._skip_troba_word()
+            # les autres actions ne font rien : dans ce jeu on repond en
+            # posant un objet, pas a la manette.
 
         elif state == STATE_TROBA_FIN:
             # n'importe quelle action saute l'attente et revient au menu
@@ -587,10 +608,10 @@ class GameController:
         elif state == STATE_VERTADIER:
             if action == "back":
                 self.go_to_menu()
-            elif action in ("answer_1", "answer_2"):
-                # answer_1 = bouton X ("Vertadièr"), answer_2 = bouton Y
-                # ("Fals") -- voir DEFAULT_BUTTON_MAP dans input_bus.py.
-                self._handle_vertadier_answer(answered_occitan=(action == "answer_1"))
+            elif action in ("vertadier_yes", "vertadier_no"):
+                # v1.5 : boutons propres a ce jeu (avant : answer_1/answer_2,
+                # partages avec le Quiz) -- voir settings_manager.LEGACY_ACTIONS.
+                self._handle_vertadier_answer(answered_occitan=(action == "vertadier_yes"))
 
         elif state == STATE_VERTADIER_FIN:
             self.go_to_menu()
@@ -649,15 +670,18 @@ class GameController:
         elif state == STATE_QUIZ:
             if action == "back":
                 self.go_to_menu()
-            elif action in ("answer_1", "answer_2", "answer_3"):
-                self._handle_quiz_answer({"answer_1": "a", "answer_2": "b", "answer_3": "c"}[action])
+            elif action in ("quiz_a", "quiz_b", "quiz_c"):
+                self._handle_quiz_answer(action[-1])
 
         elif state == STATE_QUIZ_FIN:
             self.go_to_menu()
 
     # --- transitions d'etat ---------------------------------------------------
 
-    def go_to_veille(self):
+    def go_to_veille(self, idle_seconds=0):
+        # v1.5 : idle_seconds = inactivite qui a declenche la veille (veille
+        # automatique), pour ne pas la compter dans les statistiques.
+        self._veille_reason_idle = idle_seconds
         self._cancel_all_timers()
         self._leave_external()
         with self._lock:
@@ -771,15 +795,76 @@ class GameController:
                 return
             # v0.8 : +2 slots de navigation (icones "Cadre fotó" puis Admin),
             # apres la derniere tuile de jeu -- voir MENU_EXTRA_ICONS/docstring.
-            slot_count = len(MENU_ACTIVITIES) + len(MENU_EXTRA_ICONS)
+            # v1.5 : jeux et icones affiches selon Configuracion.
+            slot_count = len(self.menu_activities) + len(self.menu_extras)
             self.menu_index = (self.menu_index + delta) % slot_count
         self._broadcast_state()
+
+    def _move_menu_row(self, direction):
+        """v1.5 : deplacement vertical dans la grille du menu. Depuis la 1re
+        rangee, « haut » mene aux icones du haut ; depuis les icones, « bas »
+        revient a la 1re tuile."""
+        with self._lock:
+            if self.state != STATE_MENU:
+                return
+            tiles, cols = len(self.menu_activities), max(1, self.menu_columns)
+            index = self.menu_index
+            if index >= tiles:                      # sur une icone du haut
+                target = 0 if direction > 0 and tiles else index
+            elif direction < 0:
+                target = index - cols if index >= cols else (tiles if self.menu_extras else index)
+            else:
+                last_row_start = ((tiles - 1) // cols) * cols
+                if index + cols < tiles:
+                    target = index + cols
+                elif index < last_row_start:        # rangee du dessous incomplete
+                    target = tiles - 1
+                else:
+                    target = index
+            if target == index:
+                return
+            self.menu_index = target
+        self._broadcast_state()
+
+    def set_menu_columns(self, columns):
+        """v1.5 : nombre de colonnes reellement affichees par l'ecran de la
+        borne (il depend du modele d'interface et de la taille de l'ecran)."""
+        try:
+            columns = int(columns)
+        except (TypeError, ValueError):
+            return
+        if 1 <= columns <= 12:
+            with self._lock:
+                self.menu_columns = columns
+
+    def reload_settings(self, broadcast=True):
+        """v1.5 : relit Configuracion (jeux proposes, interface, veille)."""
+        from managers import settings_manager
+        with self.app.app_context():
+            ui = settings_manager.get_ui_settings()
+            diaporama = settings_manager.get_diaporama_settings()
+        by_id = {a["id"]: a for a in MENU_ACTIVITIES}
+        activities = [by_id[g] for g in ui["order"] if g in by_id and g not in ui["hidden"]]
+        extras = [icon for icon, key in (("diaporama", "show_diapo_icon"), ("admin", "show_admin_icon")) if ui[key]]
+        with self._lock:
+            self.ui = ui
+            self.diaporama_settings = diaporama
+            self.menu_activities = activities
+            self.menu_extras = extras
+            if ui["columns"] != "auto":
+                self.menu_columns = int(ui["columns"])
+            self.menu_index = min(self.menu_index, max(0, len(activities) + len(extras) - 1))
+        if broadcast and self.state == STATE_MENU:
+            self._broadcast_state()
 
     def _select_menu_activity(self):
         with self._lock:
             index = self.menu_index
-        if index >= len(MENU_ACTIVITIES):
-            icon = MENU_EXTRA_ICONS[index - len(MENU_ACTIVITIES)]
+            activities, extras = list(self.menu_activities), list(self.menu_extras)
+        if index >= len(activities):
+            if index - len(activities) >= len(extras):
+                return
+            icon = extras[index - len(activities)]
             if icon == "diaporama":
                 # Icone "Cadre fotó" (v0.8, ex-tuile) : bascule directement
                 # sur la veille/diaporama, exactement comme l'ancienne tuile
@@ -792,7 +877,7 @@ class GameController:
                 self.socketio.emit("open_admin", {}, namespace="/kiosk")
             return
 
-        activity_id = MENU_ACTIVITIES[index]["id"]
+        activity_id = activities[index]["id"]
         if activity_id == "troba_objecte":
             self.start_troba()
         elif activity_id == "vertadier":
@@ -850,6 +935,17 @@ class GameController:
         # terminait jamais et la borne restait bloquee sur Tròba l'objècte
         # (aucun retour automatique a l'accueil). Une MAUVAISE reponse, elle,
         # relance toujours le meme mot (il faut finir par trouver l'objet).
+        self._schedule_troba_feedback_end(advance=True)
+
+    def _skip_troba_word(self):
+        """v1.5 : bouton « passer cet objet » -- comme un temps ecoule :
+        l'objet attendu est revele, puis on passe au suivant."""
+        with self._lock:
+            if self.state != STATE_TROBA or self.troba is None or self.troba["feedback"] is not None:
+                return
+            self.troba["feedback"] = "skipped"
+        self._cancel_troba_word_timer()
+        self._broadcast_state()
         self._schedule_troba_feedback_end(advance=True)
 
     def _handle_troba_answer(self, scanned_object):
@@ -1484,7 +1580,7 @@ class GameController:
         de retour visuel et de fin de manche)."""
         self._cancel_idle_timer()
         self._start_epoch_timer(
-            "_idle_timer", seconds or config.IDLE_TIMEOUT_SECONDS, self.go_to_menu
+            "_idle_timer", seconds or self.ui.get("return_seconds") or config.IDLE_TIMEOUT_SECONDS, self.go_to_menu
         )
 
     def _cancel_idle_timer(self):
@@ -1589,6 +1685,47 @@ class GameController:
         stats = getattr(self, "stats", None)
         if stats is not None:
             stats.observe(self._stats_snapshot())
+        self._arm_veille_timer()
+
+    # --- v1.5 : ecran de veille automatique -------------------------------------------
+    # Depuis le MENU seulement (jamais pendant une partie ; les ecrans de fin
+    # et les autres ecrans reviennent d'eux-memes au menu). Le minuteur est
+    # rearme a chaque changement d'ecran (navigation comprise).
+
+    def _arm_veille_timer(self):
+        with self._lock:
+            self._veille_token += 1
+            token = self._veille_token
+            if self._veille_timer is not None:
+                self._veille_timer.cancel()
+                self._veille_timer = None
+            settings = self.diaporama_settings or {}
+            if self.state != STATE_MENU or not settings.get("veille_auto"):
+                return
+            delay = settings.get("veille_seconds") or 600
+            timer = threading.Timer(delay, self._on_veille_timer, args=(token, delay))
+            timer.daemon = True
+            self._veille_timer = timer
+        timer.start()
+
+    def _on_veille_timer(self, token, delay):
+        from managers import settings_manager
+        with self._dispatch_lock:
+            with self._lock:
+                if token != self._veille_token or self.state != STATE_MENU:
+                    return
+                settings = dict(self.diaporama_settings or {})
+            if not settings_manager.veille_allowed_now(settings):
+                # Hors de la plage horaire choisie : on reverifie dans 1 min.
+                with self._lock:
+                    if token != self._veille_token:
+                        return
+                    timer = threading.Timer(60, self._on_veille_timer, args=(token, delay))
+                    timer.daemon = True
+                    self._veille_timer = timer
+                timer.start()
+                return
+            self.go_to_veille(idle_seconds=delay)
 
     def _stats_snapshot(self):
         with self._lock:
@@ -1598,6 +1735,7 @@ class GameController:
             return {
                 "state": self.state,
                 "epoch": self._epoch,
+                "idle_seconds": self._veille_reason_idle if self.state == STATE_VEILLE else None,
                 "current_object": dict(self.current_object) if self.current_object else None,
                 "external": dict(self.external) if self.external else None,
                 "troba": dict(self.troba) if self.troba else None,
@@ -1617,6 +1755,9 @@ class GameController:
             current_object = self.current_object
             menu_index = self.menu_index
             menu_notice = self.menu_notice
+            menu_activities = list(self.menu_activities)
+            menu_extras = list(self.menu_extras)
+            menu_ui = {key: self.ui.get(key) for key in ("columns", "show_pose_banner", "show_numbers")}
             troba = dict(self.troba) if self.troba else None
             vertadier = dict(self.vertadier) if self.vertadier else None
             duel = dict(self.duel) if self.duel else None
@@ -1640,7 +1781,9 @@ class GameController:
         if state == STATE_VEILLE:
             with self.app.app_context():
                 media = [self._media_to_dict(m) for m in media_manager.list_media(only_active=True)]
-            return {"state": state, "media": media}
+            settings = self.diaporama_settings or {}
+            return {"state": state, "media": media, "diaporama": {key: settings.get(key) for key in (
+                "banner", "banner_oc", "banner_fr", "banner_position", "transitions", "order", "seconds")}}
 
         if state == STATE_DESCOBERTA:
             return {"state": state, "object": current_object}
@@ -1648,9 +1791,12 @@ class GameController:
         if state == STATE_MENU:
             return {
                 "state": state,
-                "activities": MENU_ACTIVITIES,
+                "activities": menu_activities,
+                "extras": menu_extras,
                 "selected_index": menu_index,
                 "notice": menu_notice,
+                # v1.5 : options d'affichage (Configuracion > Jòcs e interfàcia)
+                "ui": menu_ui,
             }
 
         if state in (STATE_TROBA, STATE_TROBA_FIN):
@@ -1682,7 +1828,9 @@ class GameController:
             "filename": row["filename"],
             "media_type": row["media_type"],
             "caption": row["caption"],
-            "display_seconds": row["display_seconds"] or config.DIAPORAMA_DEFAULT_IMAGE_SECONDS,
+            # v1.5 : vide = duree par defaut choisie dans Configuracion > Diaporama.
+            "display_seconds": row["display_seconds"],
+            "fullscreen": bool(row["fullscreen"]) if "fullscreen" in row.keys() else False,
         }
 
     @staticmethod

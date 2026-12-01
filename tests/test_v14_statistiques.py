@@ -79,7 +79,7 @@ def test_descoberta_and_idle_time_not_counted(tmp_path):
     real_now = stats.now
     stats.now = lambda: real_now() + datetime.timedelta(minutes=5)
     try:
-        controller.go_to_veille()
+        controller.go_to_veille(idle_seconds=5 * 60 - 20)   # veille automatique apres 4 min 40 d'inactivite
     finally:
         stats.now = real_now
     sessions = _rows(tmp_path, "stats_sessions")
@@ -87,7 +87,7 @@ def test_descoberta_and_idle_time_not_counted(tmp_path):
         ("descoberta", "Fromatge", None), ("descoberta", "Fromatge", None)]
     last = sessions[-1]
     seconds = (datetime.datetime.fromisoformat(last["ended_at"]) - datetime.datetime.fromisoformat(last["started_at"])).total_seconds()
-    assert 0 < seconds <= 5 * 60 - 20 + 2
+    assert 0 < seconds <= 20 + 2
 
 
 def test_recover_after_power_cut(tmp_path):

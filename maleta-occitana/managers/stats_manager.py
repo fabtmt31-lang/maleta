@@ -132,7 +132,10 @@ class StatsRecorder:
         conn = _connect()
         try:
             if state == "veille":
-                end = _fmt(t - datetime.timedelta(seconds=config.IDLE_TIMEOUT_SECONDS))
+                # v1.5 : veille automatique -> l'inactivite qui l'a declenchee
+                # n'est pas comptee ; veille demandee (icone Cadre fotó) -> 0.
+                idle = snap.get("idle_seconds")
+                end = _fmt(t - datetime.timedelta(seconds=config.IDLE_TIMEOUT_SECONDS if idle is None else idle))
                 self._close_session(conn, t, idle_end=end)
                 self._close_visit(conn, t, idle_end=end)
                 return

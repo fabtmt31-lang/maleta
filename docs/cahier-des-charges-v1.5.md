@@ -1,6 +1,6 @@
 # v1.5 — diaporama, jeux, interface, manette : proposition (avant développement)
 
-Statut : **proposition, rien n'est développé**. Maquettes dans
+Statut : **réalisé en v1.5** (choix de Fabien au §8). Maquettes dans
 [`docs/maquettes/v1.5/`](maquettes/v1.5/) (données et photos fictives).
 
 ## 1. Le diaporama en écran de veille
@@ -153,3 +153,41 @@ nouvelle page **Configuracion > Jòcs e interfàcia**.
 
    La page actuelle garde le PIN, le modèle d'interface, la bannière et les
    textes.
+
+## 8. Choix de Fabien et réalisation (v1.5)
+
+1. **Veille automatique** : activée par défaut après **10 min**.
+2. **Bandeau** : textes proposés, **toujours visible**.
+3. **Transitions par défaut** : fondu, zoom lent, mosaïques 2 et 4 (polaroïds
+   disponibles, non cochés).
+4. **Tròba** : bouton « passer cet objet » ajouté (`troba_skip`, affiché
+   « Passat ! », l'objet est révélé puis on passe au suivant).
+5. **Abandonner** : « Retour au menu » **commun** à tous les jeux (pas de
+   bouton par jeu).
+6. **Configuracion** : trois pages, `config_maneta`, `config_jocs` et
+   `config_diaporama`.
+
+Notes de réalisation :
+
+- **Actions** :
+  - `vertadier_yes` / `vertadier_no`, `quiz_a` / `quiz_b` / `quiz_c` et
+    `troba_skip` remplacent `answer_1` / `answer_2` / `answer_3` ;
+  - les anciens réglages sont convertis à la lecture
+    (`settings_manager.LEGACY_ACTIONS`), textes affichés compris.
+- **Menu** :
+  - `game_controller.reload_settings()` après chaque enregistrement ;
+  - colonnes mesurées par l'écran (évènement socket `menu_layout`) ;
+  - déplacement vertical : `_move_menu_row`.
+- **Veille** :
+  - minuteur réarmé à chaque changement d'écran du menu
+    (`_arm_veille_timer`) ;
+  - l'inactivité qui l'a déclenchée n'est pas comptée dans les
+    statistiques.
+- **Diaporama** : `static/js/kiosk.js` (`nextDiaporamaSlide`), CSS dans
+  `kiosk-base.css`, sans bibliothèque.
+- **Vérifié dans Chromium** :
+  - navigation verticale ;
+  - fondu, zoom lent, mosaïques 2 et 4, polaroïds ;
+  - affiche avec bandeau réduit ;
+  - sortie de veille au clavier ;
+  - nouvelles pages admin, sans débordement.

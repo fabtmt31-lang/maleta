@@ -146,11 +146,11 @@
     } else if ((el = target.closest("#memoria-grid > .memoria-card"))) {
       pointer("memoria_card", { index: indexIn(el.parentElement, el) });
     } else if (target.closest("#vertadier-answer-true")) {
-      action("answer_1");
+      action("vertadier_yes");
     } else if (target.closest("#vertadier-answer-false")) {
-      action("answer_2");
+      action("vertadier_no");
     } else if ((el = target.closest("#quiz-choice-a, #quiz-choice-b, #quiz-choice-c"))) {
-      action({ "quiz-choice-a": "answer_1", "quiz-choice-b": "answer_2", "quiz-choice-c": "answer_3" }[el.id]);
+      action({ "quiz-choice-a": "quiz_a", "quiz-choice-b": "quiz_b", "quiz-choice-c": "quiz_c" }[el.id]);
     } else if ((el = target.closest("#duel-choice-a, #duel-choice-b"))) {
       pointer("duel", { choice: el.id === "duel-choice-a" ? "a" : "b" });
     } else {

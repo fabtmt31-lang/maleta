@@ -54,5 +54,6 @@ Les images et les sons des objets s'ajoutent ensuite depuis l'admin.
   type                 obligatoire : image ou video
   legende              facultatif
   duree_secondes       facultatif : duree d'affichage d'une photo
+  affiche              oui / non (vide = non) : affiche plein ecran, toujours seule
   actif                oui / non (vide = oui)
   ordre                facultatif

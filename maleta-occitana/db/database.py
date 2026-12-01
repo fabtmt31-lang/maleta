@@ -34,6 +34,21 @@ def init_db():
     conn = sqlite3.connect(config.DATABASE_PATH)
     try:
         conn.executescript(schema)
+        _add_missing_columns(conn)
         conn.commit()
     finally:
         conn.close()
+
+
+# v1.5 : colonnes ajoutees a une table existante (CREATE TABLE IF NOT EXISTS
+# ne touche pas une table deja creee) -- ajoutees sans rien effacer.
+ADDED_COLUMNS = [
+    ("media_items", "fullscreen", "INTEGER NOT NULL DEFAULT 0"),
+]
+
+
+def _add_missing_columns(conn):
+    for table, column, definition in ADDED_COLUMNS:
+        existing = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+        if column not in existing:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")

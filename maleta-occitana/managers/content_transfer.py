@@ -101,7 +101,7 @@ SECTIONS = [
     },
     {
         "name": "media_items", "table": "media_items", "label": "Fotos & vidèos",
-        "fields": ["filename", "media_type", "caption", "display_seconds", "active", "sort_order"],
+        "fields": ["filename", "media_type", "caption", "display_seconds", "fullscreen", "active", "sort_order"],
         "required": ["filename", "media_type"],
         "key": ["filename"],
         "files": {"filename": "library"},
@@ -168,6 +168,7 @@ CSV_COLUMNS = {
         ("media_type", "type", "obligatoire : image ou video"),
         ("caption", "legende", "facultatif"),
         ("display_seconds", "duree_secondes", "facultatif : duree d'affichage d'une photo"),
+        ("fullscreen", "affiche", "oui / non (vide = non) : affiche plein ecran, toujours seule"),
         ("active", "actif", "oui / non (vide = oui)"),
         ("sort_order", "ordre", "facultatif"),
     ],
@@ -434,7 +435,7 @@ def read_csv(filename, raw, section_name=None):
             if field is None:
                 continue
             cell = cell.strip()
-            if field in ("active", "is_occitan"):
+            if field in ("active", "is_occitan", "fullscreen"):
                 value = _parse_yes_no(cell)
                 if value is None and cell:
                     item["_erreur"] = f"« {cell} » : oui ou non attendu"
@@ -788,7 +789,7 @@ def _clean_item(section, raw):
     item = {}
     for field in section["fields"]:
         value = raw.get(field)
-        if field in ("active", "is_occitan"):
+        if field in ("active", "is_occitan", "fullscreen"):
             item[field] = 1 if value in (1, True, "1", "true", "True") else 0
             if field == "active" and value is None:
                 item[field] = 1

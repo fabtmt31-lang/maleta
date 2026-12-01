@@ -17,9 +17,9 @@ def test_every_action_has_a_default_key(tmp_path):
         assigned = {a for acts in key_map.values() for a in acts}
         assert {a["action"] for a in settings_manager.GAMEPAD_ACTIONS} <= assigned
         # Une action retiree retrouve sa touche au demarrage suivant.
-        settings_manager.unassign_keyboard_key("answer_3")
+        settings_manager.unassign_keyboard_key("quiz_c")
         settings_manager.seed_demo_key_map()
-        assert settings_manager.get_gamepad_key_map().get("3") == ["answer_3"]
+        assert settings_manager.get_gamepad_key_map().get("3") == ["quiz_c"]
         assert "?" not in settings_manager.build_kiosk_action_labels().values()
 
 

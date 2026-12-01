@@ -1,0 +1,103 @@
+{% extends "admin/base.html" %}
+{% block title %}Diaporama e velha{% endblock %}
+{% block content %}
+<!-- v1.5 : ecran de veille automatique, bandeau, animations (settings_manager.
+     get_diaporama_settings ; diaporama dessine par static/js/kiosk.js). -->
+<div class="page-header">
+  <div><div class="page-eyebrow"><a href="{{ url_for('admin.config_home') }}">Configuracion</a></div><h1>Diaporama e ecran de velha</h1>
+  <p class="muted" style="margin-top:4px">Ce qui s'affiche quand personne ne joue. Le diaporama montre les photos et vidéos de
+    <a href="{{ url_for('admin.media_list') }}">Fotos &amp; vidèos</a>.</p></div>
+  <div class="page-header-actions">
+    <form method="post" action="{{ url_for('admin.config_diaporama_preview') }}"><button type="submit" class="button btn-secondary">Voir sur la borne</button></form>
+  </div>
+</div>
+
+<form method="post">
+<div class="cards-grid">
+  <div class="card elev">
+    <div class="card-kicker">Velha</div>
+    <div class="card-title">Lancer le diaporama tout seul</div>
+    <div class="opt-row">
+      <label class="switch"><input type="checkbox" name="veille_auto" value="1" {{ 'checked' if d.veille_auto }}><span></span></label>
+      <div class="opt-text"><strong>Écran de veille automatique</strong><small>Le diaporama démarre quand personne n'a touché la borne depuis :</small></div>
+    </div>
+    <div class="field-block"><span class="field-label">Temps d'inactivité</span>
+      <div class="chips">{% for s in delays %}<label class="chip-radio"><input type="radio" name="veille_seconds" value="{{ s }}" {{ 'checked' if d.veille_seconds == s }}><span>{{ s ~ ' s' if s < 60 else (s // 60) ~ ' min' }}</span></label>{% endfor %}</div>
+      <small class="muted">Seulement depuis le menu : jamais pendant une partie (les écrans de jeu reviennent d'abord au menu).</small></div>
+    <div class="opt-row">
+      <label class="switch"><input type="checkbox" name="veille_hours_only" value="1" {{ 'checked' if d.veille_hours_only }}><span></span></label>
+      <div class="opt-text"><strong>Seulement à certaines heures</strong><small>sinon : toute la journée</small></div>
+    </div>
+    <div class="field-block">
+      {%- for i in range(2) %}{% set h = d.veille_hours[i] if d.veille_hours|length > i else ['', ''] %}
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">de
+        <input class="input" type="time" name="hour_start_{{ i }}" value="{{ h[0] }}" style="width:auto"> à
+        <input class="input" type="time" name="hour_end_{{ i }}" value="{{ h[1] }}" style="width:auto"></div>
+      {%- endfor %}
+      <small class="muted">Ex. pause de midi et après la classe. Laisser vide une ligne inutile.</small></div>
+  </div>
+
+  <div class="card elev">
+    <div class="card-kicker">Bandeau</div>
+    <div class="card-title">Inviter à venir jouer</div>
+    <div class="opt-row">
+      <label class="switch"><input type="checkbox" name="banner" value="1" {{ 'checked' if d.banner }}><span></span></label>
+      <div class="opt-text"><strong>Afficher un bandeau sur le diaporama</strong><small>Pour qu'on comprenne que c'est plus qu'un cadre photo.</small></div>
+    </div>
+    <div class="field-block"><label for="banner_oc">Texte en occitan</label>
+      <input class="input" id="banner_oc" name="banner_oc" maxlength="140" value="{{ d.banner_oc }}"></div>
+    <div class="field-block"><label for="banner_fr">Texte en français</label>
+      <input class="input" id="banner_fr" name="banner_fr" maxlength="140" value="{{ d.banner_fr }}"></div>
+    <div class="field-block"><span class="field-label">Position</span>
+      <div class="chips">
+        <label class="chip-radio"><input type="radio" name="banner_position" value="bottom" {{ 'checked' if d.banner_position == 'bottom' }}><span>En bas</span></label>
+        <label class="chip-radio"><input type="radio" name="banner_position" value="top" {{ 'checked' if d.banner_position == 'top' }}><span>En haut</span></label>
+      </div></div>
+  </div>
+
+  <div class="card elev card-span-2">
+    <div class="card-kicker">Animation</div>
+    <div class="card-title">Rendre le diaporama plus vivant</div>
+    <div class="field-block"><span class="field-label">Transitions (tirées au hasard parmi celles cochées)</span>
+      <div class="chips">{% for key, label in transitions %}<label class="chip-radio"><input type="checkbox" name="transitions" value="{{ key }}" {{ 'checked' if key in d.transitions }}><span>{{ label }}</span></label>{% endfor %}</div>
+      <small class="muted">Les mosaïques et polaroïds n'utilisent que les photos ordinaires ; les vidéos et les affiches passent toujours seules.</small></div>
+    <div class="field-block"><span class="field-label">Ordre</span>
+      <div class="chips">
+        <label class="chip-radio"><input type="radio" name="order" value="random" {{ 'checked' if d.order == 'random' }}><span>Au hasard</span></label>
+        <label class="chip-radio"><input type="radio" name="order" value="list" {{ 'checked' if d.order == 'list' }}><span>Dans l'ordre de la liste</span></label>
+      </div></div>
+    <div class="field-block"><span class="field-label">Durée d'une photo (par défaut)</span>
+      <div class="chips">{% for s in seconds %}<label class="chip-radio"><input type="radio" name="seconds" value="{{ s }}" {{ 'checked' if d.seconds == s }}><span>{{ s }} s</span></label>{% endfor %}</div>
+      <small class="muted">Une durée propre à une photo (Fotos &amp; vidèos) reste prioritaire. Affiche : 15 s par défaut.</small></div>
+  </div>
+</div>
+<div class="form-actions" style="margin-top:18px"><button type="submit" class="button">Enregistrer</button></div>
+</form>
+
+<div class="card elev" style="margin-top:22px">
+  <div class="card-kicker">Fotos &amp; vidèos</div>
+  <div class="card-title">Affiches en plein écran</div>
+  <p class="muted" style="margin:4px 0 10px">Une photo cochée passe <strong>seule, entière, sans recadrage ni effet</strong>, plus longtemps : pour les annonces (fête de l'école, réunion…).</p>
+  {%- if media %}
+  <form method="post" action="{{ url_for('admin.config_diaporama_posters') }}">
+    <table class="admin-table">
+      <thead><tr><th>Média</th><th>Légende</th><th>Durée</th><th>Plein écran (affiche)</th><th>Actif</th></tr></thead>
+      <tbody>
+      {%- for item in media %}
+        <tr>
+          <td>{% if item.media_type == 'image' %}<img src="{{ url_for('media_library_file', filename=item.filename) }}" alt="" style="width:96px;height:62px;object-fit:cover;border-radius:8px">{% else %}<span class="tag tag-neutral">vidéo</span>{% endif %}</td>
+          <td>{{ item.caption or '—' }}</td>
+          <td>{{ (item.display_seconds ~ ' s') if item.display_seconds else 'par défaut' }}</td>
+          <td>{% if item.media_type == 'image' %}<label class="switch"><input type="checkbox" name="fullscreen" value="{{ item.id }}" {{ 'checked' if item.fullscreen }}><span></span></label>{% else %}<span class="muted">toujours seule</span>{% endif %}</td>
+          <td>{{ '✓' if item.active else '—' }}</td>
+        </tr>
+      {%- endfor %}
+      </tbody>
+    </table>
+    <div class="form-actions"><button type="submit" class="button btn-secondary">Enregistrer les affiches</button></div>
+  </form>
+  {%- else %}
+  <p class="muted">Pas encore de photo : en ajouter dans <a href="{{ url_for('admin.media_list') }}">Fotos &amp; vidèos</a>.</p>
+  {%- endif %}
+</div>
+{% endblock %}
