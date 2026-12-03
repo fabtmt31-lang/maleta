@@ -742,10 +742,10 @@ function updateDuelPlayerStatus(player, answered, revealed, correctChoice) {
       statusEl.textContent = "Cap de responsa";
       rowEl.className = base + " duel-player-wrong";
     } else if (answered === correctChoice) {
-      statusEl.textContent = "Bravo ! (" + answered.toUpperCase() + ")";
+      statusEl.textContent = "Bravo ! (" + (answered === "a" ? "1" : "2") + ")"; // v1.61 : reponses 1 / 2
       rowEl.className = base + " duel-player-correct";
     } else {
-      statusEl.textContent = "Fals (" + answered.toUpperCase() + ")";
+      statusEl.textContent = "Fals (" + (answered === "a" ? "1" : "2") + ")";
       rowEl.className = base + " duel-player-wrong";
     }
   } else if (answered !== null) {

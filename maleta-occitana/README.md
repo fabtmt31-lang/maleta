@@ -5,7 +5,7 @@ connaître l'occitan et les écoles Calandreta sur un stand, de façon ludique
 et interactive. Concept complet dans le projet claude.ai « calandreta »,
 fichier `concept-borne-interactive.md`.
 
-**Version de cette archive : v1.6** (voir « Versions » en bas de ce fichier).
+**Version de cette archive : v1.61** (voir « Versions » en bas de ce fichier).
 
 > **Anciennement « La Malissa Occitana »** — l'appli, le dossier, le service
 > systemd, les variables d'environnement (`MALETA_*`) et le nom de la base de
@@ -406,6 +406,15 @@ ponctuel (comme les 5 points de la v0.6) avance seulement le deuxième
 chiffre (`v0.6` → `v0.61`, `v0.62`...). Objectif : que le numéro de version
 donne une idée de l'ampleur du changement sans avoir à ouvrir le changelog.
 
+- **v1.61** (03/12/2026) — **Duèl Occitan** (demandé par Fabien, maquettes
+  `docs/maquettes/v1.61/`).
+  - Les réponses sont numérotées **1** et **2** au lieu de A et B, qui se
+    confondaient avec les boutons A/B de la manette.
+  - Chaque joueur voit simplement « Jogador 1 [S] [D] » : ses 2 boutons de
+    commande, en pastilles, dans l'ordre (le 1er répond 1, le 2e répond 2).
+    Ce sont les textes réglés dans *Manèta & clavièr*.
+  - Messages « Bravo ! (1) » / « Fals (2) », et libellés « réponse 1 / 2 »
+    dans le réglage de la manette.
 - **v1.6** (03/12/2026) — listes de l'admin et fin de partie
   (`docs/cahier-des-charges-v1.6.md`).
   1. **Recherche et filtres** sur toutes les listes : objets, photos et

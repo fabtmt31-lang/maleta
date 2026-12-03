@@ -363,27 +363,29 @@
         </div>
         <div class="q-explanation" id="duel-explanation"></div>
       </main>
-      <!-- v0.10 : chaque joueur a ses propres controles pour A et B (4 actions
-           distinctes) -- les badges A/B des reponses ne sont que des reperes. -->
+      <!-- v0.10 : chaque joueur a ses propres controles (4 actions distinctes).
+           v1.61 : reponses numerotees 1 et 2 (A/B se confondaient avec les
+           boutons A/B de la manette) ; pour chaque joueur, ses 2 boutons de
+           commande dans l'ordre : le 1er repond 1, le 2e repond 2. -->
       <div class="duel-players">
         <div class="duel-player duel-player-1" id="duel-player-p1">
           <div class="duel-player-name">Jogador 1</div>
-          <div class="duel-player-controls">A : {{ action_labels.duel_p1_a }} · B : {{ action_labels.duel_p1_b }}</div>
+          <div class="duel-player-controls">{{ m.key(action_labels.duel_p1_a, cls='duel-key') }}{{ m.key(action_labels.duel_p1_b, cls='duel-key') }}</div>
           <div class="duel-player-status" id="duel-player-p1-status">…</div>
         </div>
         <div class="duel-player duel-player-2" id="duel-player-p2">
           <div class="duel-player-name">Jogador 2</div>
-          <div class="duel-player-controls">A : {{ action_labels.duel_p2_a }} · B : {{ action_labels.duel_p2_b }}</div>
+          <div class="duel-player-controls">{{ m.key(action_labels.duel_p2_a, cls='duel-key') }}{{ m.key(action_labels.duel_p2_b, cls='duel-key') }}</div>
           <div class="duel-player-status" id="duel-player-p2-status">…</div>
         </div>
       </div>
       <footer class="answers answers-2 answers-choices">
         <div class="answer answer-a" id="duel-choice-a">
-          <span class="answer-key">A</span>
+          <span class="answer-key">1</span>
           <div class="answer-text"><div class="answer-title" id="duel-choice-a-label"></div></div>
         </div>
         <div class="answer answer-b" id="duel-choice-b">
-          <span class="answer-key">B</span>
+          <span class="answer-key">2</span>
           <div class="answer-text"><div class="answer-title" id="duel-choice-b-label"></div></div>
         </div>
       </footer>

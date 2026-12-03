@@ -281,10 +281,10 @@ GAMEPAD_ACTIONS = [
     # a permettre d'abandonner le Duèl vers le menu -- voir
     # game_controller.py, STATE_DUEL. A assigner depuis Configuration >
     # Manette avant de pouvoir jouer au Duèl Occitan a la manette.
-    {"action": "duel_p1_a", "label": "Duèl Occitan : joueur 1 — réponse A"},
-    {"action": "duel_p1_b", "label": "Duèl Occitan : joueur 1 — réponse B"},
-    {"action": "duel_p2_a", "label": "Duèl Occitan : joueur 2 — réponse A"},
-    {"action": "duel_p2_b", "label": "Duèl Occitan : joueur 2 — réponse B"},
+    {"action": "duel_p1_a", "label": "Duèl Occitan : joueur 1 — réponse 1"},
+    {"action": "duel_p1_b", "label": "Duèl Occitan : joueur 1 — réponse 2"},
+    {"action": "duel_p2_a", "label": "Duèl Occitan : joueur 2 — réponse 1"},
+    {"action": "duel_p2_b", "label": "Duèl Occitan : joueur 2 — réponse 2"},
     # v0.8 : jeu "Quiz Calandreta" -- 3 reponses possibles (a/b/c) au lieu de
     # 2 pour Vertadièr. Pas de bouton assigne par defaut (meme principe que
     # les actions Duèl ci-dessus).

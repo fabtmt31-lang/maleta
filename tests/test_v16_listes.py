@@ -96,3 +96,15 @@ def test_fin_title_is_editable(tmp_path):
         texts["fin_title"] = "Acabat !"
         sm.set_kiosk_texts(texts)
     assert client.get("/").get_data(as_text=True).count("Acabat !") == 5
+
+
+def test_duel_answers_numbered_and_player_buttons(tmp_path):
+    app, client = make_client(tmp_path / "pc", demo=True)
+    page = client.get("/").get_data(as_text=True)
+    duel = page[page.index('id="screen-duel"'):page.index('id="screen-duel-fin"')]
+    assert '<span class="answer-key">1</span>' in duel and '<span class="answer-key">2</span>' in duel
+    assert "A : " not in duel and duel.count("duel-key") == 4
+    assert '<span class="key duel-key">S</span><span class="key duel-key">D</span>' in duel   # touches de la demo
+    with app.app_context():
+        labels = {a["action"]: a["label"] for a in sys.modules["managers.settings_manager"].GAMEPAD_ACTIONS}
+    assert labels["duel_p1_a"].endswith("réponse 1") and labels["duel_p2_b"].endswith("réponse 2")
