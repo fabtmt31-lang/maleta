@@ -1,0 +1,57 @@
+{#- v1.6 : recherche, filtres et selection multiple des listes de l'admin
+    (static/js/list-tools.js). Usage dans une liste :
+      {% import 'admin/_list_tools.html' as lt %}
+      {{ lt.bar('objects', 'Rechercher…', groups, select_options, 'objet(s)') }}
+      {{ lt.actions('objects', url_for('admin.objects_bulk'), extra, 'objet(s)') }}
+      <table data-lf-table="objects"> ... {{ lt.check_all() }} ... <tr {{ lt.row(id, texte, drapeaux, libelle) }}> {{ lt.check(id) }}
+    groups : liste de groupes de puces. Un groupe de plusieurs puces dont la
+    premiere a pour jeton "" est exclusif (Tous / Actifs / Inactifs) ; une
+    puce seule est un filtre a cocher. Jeton = drapeau present sur la ligne. -#}
+
+{% macro bar(key, placeholder, groups=[], select=None, noun='élément(s)') -%}
+<div class="lf-bar" data-list="{{ key }}" data-noun="{{ noun }}">
+  <label class="lf-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
+    <input type="search" data-lf-search placeholder="{{ placeholder }}" aria-label="Rechercher" autocomplete="off"></label>
+  {%- if select %}
+  <select class="lf-sel" data-lf-select aria-label="{{ select.label }}">
+    <option value="">{{ select.all }}</option>
+    {%- for value, label in select.options %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+  </select>
+  {%- endif %}
+  {%- for group in groups %}
+  <span class="lf-group" data-exclusive="{{ '1' if group|length > 1 else '0' }}">
+    {%- for token, label in group %}<button type="button" class="lf-chip {{ 'on' if group|length > 1 and not token }}" data-token="{{ token }}" aria-pressed="{{ 'true' if group|length > 1 and not token else 'false' }}">{{ label }}</button>{% endfor %}
+  </span>
+  {%- endfor %}
+  <button type="button" class="lf-reset" data-lf-reset>effacer</button>
+  <span class="lf-count" data-lf-count></span>
+</div>
+{%- endmacro %}
+
+{% macro actions(key, endpoint, extra=[], noun='élément(s)', delete_note='') -%}
+<form method="post" action="{{ endpoint }}" class="lf-actions hidden" data-lf-actions="{{ key }}">
+  <span class="lf-actions-count" data-lf-selected></span>
+  <button type="submit" name="action" value="activate">Activer</button>
+  <button type="submit" name="action" value="deactivate">Désactiver</button>
+  {{ caller() if caller else '' }}
+  {%- for value, label in extra %}<button type="submit" name="action" value="{{ value }}">{{ label }}</button>{% endfor %}
+  <button type="button" class="danger" data-lf-delete>Supprimer…</button>
+  <button type="button" class="lf-actions-clear" data-lf-clear>tout désélectionner</button>
+  <dialog class="lf-dialog" data-lf-dialog>
+    <div class="card-kicker">Confirmer</div>
+    <h2 data-lf-dialog-title></h2>
+    <p data-lf-dialog-names class="lf-dialog-names"></p>
+    <p class="muted">{{ delete_note }}</p>
+    <div class="lf-dialog-buttons">
+      <button type="button" class="button btn-secondary" data-lf-cancel>Annuler</button>
+      <button type="submit" name="action" value="delete" class="button lf-danger" data-lf-confirm></button>
+    </div>
+  </dialog>
+</form>
+{%- endmacro %}
+
+{% macro check_all() -%}<th class="lf-col"><input type="checkbox" class="lf-check-all" aria-label="Tout sélectionner (lignes affichées)"></th>{%- endmacro %}
+
+{% macro check(id) -%}<td class="lf-col"><input type="checkbox" class="lf-check" value="{{ id }}" aria-label="Sélectionner"></td>{%- endmacro %}
+
+{% macro row(id, text, flags, label) -%}data-lf-row data-id="{{ id }}" data-search="{{ text }}" data-flags="{{ flags }}" data-label="{{ label }}"{%- endmacro %}

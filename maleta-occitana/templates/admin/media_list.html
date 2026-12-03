@@ -1,5 +1,6 @@
 {% extends "admin/base.html" %}
 {% block title %}Fotos &amp; vidèos{% endblock %}
+{% import 'admin/_list_tools.html' as lt %}
 {% block content %}
 <div class="page-header">
   <h1>Fotos &amp; vidèos</h1>
@@ -14,9 +15,15 @@
   du contenu à l'avance sans encore le publier.
 </p>
 
-<table class="admin-table">
+{#- v1.6 : recherche, filtres, selection multiple (static/js/list-tools.js) -#}
+{{ lt.bar('media', 'Rechercher une légende ou un nom de fichier…',
+          [[('', 'Tout'), ('image', 'Photos'), ('video', 'Vidéos'), ('poster', 'Affiches')], [('inactive', 'Inactifs')]], None, 'média(s)') }}
+{{ lt.actions('media', url_for('admin.media_bulk_actions'), [('poster_on', 'Marquer « affiche »'), ('poster_off', 'Retirer « affiche »')], 'média(s)',
+    "Une sauvegarde complète est faite juste avant (sauvegardes/) : tout reste récupérable avec Exportar / Importar. Les fichiers qui ne servent plus sont supprimés.") }}
+<table class="admin-table" data-lf-table="media">
   <thead>
     <tr>
+      {{ lt.check_all() }}
       <th>Ordre</th>
       <th>Aperçu</th>
       <th>Type</th>
@@ -28,7 +35,9 @@
   </thead>
   <tbody>
     {% for item in media %}
-    <tr class="{{ 'inactive' if not item.active else '' }}">
+    <tr class="{{ 'inactive' if not item.active else '' }}" {{ lt.row(item.id, (item.caption or '') ~ ' ' ~ item.filename,
+        item.media_type ~ (' poster' if item.fullscreen else '') ~ (' active' if item.active else ' inactive'), item.caption or item.filename) }}>
+      {{ lt.check(item.id) }}
       <td class="row-actions">
         <form method="post" action="{{ url_for('admin.media_move', media_id=item.id, direction='up') }}" style="display:inline">
           <button type="submit" title="Monter">▲</button>
@@ -44,8 +53,8 @@
           <span class="muted">🎬 vidéo</span>
         {% endif %}
       </td>
-      <td>{{ item.media_type }}</td>
-      <td>{{ item.caption or '—' }}</td>
+      <td>{{ item.media_type }}{% if item.fullscreen %} <span class="tag tag-accent">affiche</span>{% endif %}</td>
+      <td data-hl>{{ item.caption or '—' }}</td>
       <td>{{ item.display_seconds or ('par défaut (' ~ default_seconds ~ 's)') if item.media_type == 'image' else '—' }}</td>
       <td>
         <form method="post" action="{{ url_for('admin.media_toggle_active', media_id=item.id) }}">
@@ -63,8 +72,9 @@
       </td>
     </tr>
     {% else %}
-    <tr><td colspan="7" class="muted">Aucun média pour l'instant — la borne affichera l'écran d'accueil "Pausa un objècte" tant qu'aucune photo/vidéo n'est ajoutée.</td></tr>
+    <tr><td colspan="8" class="muted">Aucun média pour l'instant — la borne affichera l'écran d'accueil "Pausa un objècte" tant qu'aucune photo/vidéo n'est ajoutée.</td></tr>
     {% endfor %}
   </tbody>
 </table>
+<script src="{{ url_for('static', filename='js/list-tools.js') }}"></script>
 {% endblock %}

@@ -5,7 +5,7 @@ connaître l'occitan et les écoles Calandreta sur un stand, de façon ludique
 et interactive. Concept complet dans le projet claude.ai « calandreta »,
 fichier `concept-borne-interactive.md`.
 
-**Version de cette archive : v1.5** (voir « Versions » en bas de ce fichier).
+**Version de cette archive : v1.6** (voir « Versions » en bas de ce fichier).
 
 > **Anciennement « La Malissa Occitana »** — l'appli, le dossier, le service
 > systemd, les variables d'environnement (`MALETA_*`) et le nom de la base de
@@ -406,6 +406,30 @@ ponctuel (comme les 5 points de la v0.6) avance seulement le deuxième
 chiffre (`v0.6` → `v0.61`, `v0.62`...). Objectif : que le numéro de version
 donne une idée de l'ampleur du changement sans avoir à ouvrir le changelog.
 
+- **v1.6** (03/12/2026) — listes de l'admin et fin de partie
+  (`docs/cahier-des-charges-v1.6.md`).
+  1. **Recherche et filtres** sur toutes les listes : objets, photos et
+     vidéos, mots, questions, vilatges, bibliothèque de jeux.
+     - Filtrage instantané, accents et majuscules ignorés, mot trouvé
+       surligné.
+     - Filtres en un clic : actifs / inactifs, catégorie, sans tag NFC,
+       sans image, sans son, photos / vidéos / affiches, origine du mot,
+       sans explication, sans source, console, sans jaquette.
+     - Compteur « n sur N » ; la recherche est gardée le temps de la
+       session.
+  2. **Sélection multiple** : cases à cocher (l'en-tête coche les lignes
+     affichées) et barre d'actions.
+     - Actions : Activer, Désactiver, Supprimer ; en plus, changer la
+       catégorie (objets) et marquer / retirer « affiche » (photos).
+     - Suppression confirmée dans une fenêtre, après une **sauvegarde
+       complète** (`sauvegardes/`).
+     - Les images, sons et photos qui ne servent plus sont effacés ; les
+       tags NFC restent pour un autre objet.
+     - Jeux rétro : suppression définitive, les jeux n'étant jamais dans les
+       sauvegardes.
+  3. **Fin de partie** : « Cric e crac, es acabat ! » sur tous les jeux,
+     modifiable dans *Configuracion > Tèxtes de la borna* (« Titre de fin de
+     partie »).
 - **v1.5** (01/12/2026) — diaporama, jeux, interface, manette. Maquettes
   et choix de Fabien : `docs/cahier-des-charges-v1.5.md`.
   1. **Écran de veille automatique** : le diaporama démarre seul depuis le

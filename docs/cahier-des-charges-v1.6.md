@@ -1,6 +1,6 @@
 # v1.6 — recherche, filtres, sélection multiple, « Cric e crac » : proposition
 
-Statut : **proposition, rien n'est développé**. Maquettes dans
+Statut : **réalisé en v1.6** (choix de Fabien au §5). Maquettes dans
 [`docs/maquettes/v1.6/`](maquettes/v1.6/) (données fictives).
 
 ## 1. Recherche et filtres dans toutes les listes de l'admin
@@ -75,3 +75,33 @@ partida ! » et « Fin del Quiz ! ». Le nom du jeu reste au-dessus, en petit.
    « changer la catégorie » (objets) et « affiche » (photos). D'autres ?
 3. **« Cric e crac, es acabat ! »** : texte fixe, ou modifiable dans
    Configuracion > Tèxtes de la borna (comme les autres textes) ?
+
+## 5. Choix de Fabien et réalisation (v1.6)
+
+1. Filtres : OK tels que proposés.
+2. Actions groupées : OK tels que proposées.
+3. « Cric e crac, es acabat ! » : **modifiable**, dans Configuracion > Tèxtes
+   de la borna (`fin_title`).
+
+Notes de réalisation :
+
+- **Côté pages** :
+  - `templates/admin/_list_tools.html` (macros : barre, actions, cases) ;
+  - `static/js/list-tools.js` (filtrage dans la page, surlignage, état
+    gardé en `sessionStorage`, confirmation par `<dialog>`).
+- **Côté serveur** :
+  - routes `…/actions` (objets, médias, mots, questions, vilatges,
+    bibliothèque) ;
+  - sauvegarde `create_backup()` avant toute suppression, sauf pour les jeux
+    rétro, jamais sauvegardés ;
+  - fichiers effacés seulement si plus aucune ligne ne s'en sert.
+- **Écart avec la maquette** : à la suppression d'objets, les **tags NFC
+  restent** (non associés). C'est le comportement de la suppression unique :
+  le tag est collé sur l'objet physique et peut resservir.
+- **Vérifié dans Chromium** :
+  - recherche sans accents, avec surlignage ;
+  - filtre catégorie ;
+  - « tout sélectionner » sur les lignes affichées ;
+  - confirmation puis suppression avec sauvegarde ;
+  - Entrée dans « nouvelle catégorie » ;
+  - recherche gardée au retour sur la page.

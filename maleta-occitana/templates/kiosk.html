@@ -295,7 +295,7 @@
   </section>
 
   <section id="screen-troba-fin" class="screen hidden">
-    {{ fin_screen('troba', 'Fin de la manche !', "Tròba l'objècte") }}
+    {{ fin_screen('troba', texts.fin_title, "Tròba l'objècte") }}
   </section>
 
   <!-- ============ Ven de l'occitan ? (ex-« Vertadièr o Occitan ») ============ -->
@@ -336,7 +336,7 @@
   </section>
 
   <section id="screen-vertadier-fin" class="screen hidden">
-    {{ fin_screen('vertadier', 'Fin de la manche !', "Ven de l'occitan ?") }}
+    {{ fin_screen('vertadier', texts.fin_title, "Ven de l'occitan ?") }}
   </section>
 
   <!-- ============ Duèl Occitan (2 joueurs) ============ -->
@@ -391,7 +391,7 @@
   </section>
 
   <section id="screen-duel-fin" class="screen hidden">
-    {% call fin_screen('duel', 'Fin del Duèl !', 'Duèl Occitan', detail_id=True) %}
+    {% call fin_screen('duel', texts.fin_title, 'Duèl Occitan', detail_id=True) %}
       <strong class="fin-detail-main" id="duel-fin-winner"></strong>
       <span class="fin-detail-sub" id="duel-fin-scores"></span>
     {% endcall %}
@@ -459,7 +459,7 @@
   </template>
 
   <section id="screen-memoria-fin" class="screen hidden">
-    {% call fin_screen('memoria', 'Fin de la partida !', 'Memòria', detail_id=True, score_id='memoria-fin-attempts') %}
+    {% call fin_screen('memoria', texts.fin_title, 'Memòria', detail_id=True, score_id='memoria-fin-attempts') %}
       <span class="fin-detail-sub" id="memoria-fin-score"></span>
     {% endcall %}
   </section>
@@ -505,7 +505,7 @@
   </section>
 
   <section id="screen-quiz-fin" class="screen hidden">
-    {{ fin_screen('quiz', 'Fin del Quiz !', 'Quiz Calandreta') }}
+    {{ fin_screen('quiz', texts.fin_title, 'Quiz Calandreta') }}
   </section>
 
   <!-- ============ v1.3 : jeu cache en cours (aprene) ============

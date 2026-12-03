@@ -1,5 +1,6 @@
 {% extends "admin/base.html" %}
 {% block title %}Quiz Calandreta{% endblock %}
+{% import 'admin/_list_tools.html' as lt %}
 {% block content %}
 <div class="page-header">
   <h1>Quiz Calandreta</h1>
@@ -20,9 +21,13 @@
   Une seule liste de questions à écrire ; les boutons de la manette restent propres à chaque jeu.
 </div>
 
-<table class="admin-table">
+{{ lt.bar('quiz', 'Rechercher : question, réponses, explication, source…',
+          [[('no-explanation', 'Sans explication')], [('no-source', 'Sans source')], [('inactive', 'Inactives')]], None, 'question(s)') }}
+{{ lt.actions('quiz', url_for('admin.quiz_bulk'), [], 'question(s)', "Une sauvegarde complète est faite juste avant (sauvegardes/) : tout reste récupérable avec Exportar / Importar.") }}
+<table class="admin-table" data-lf-table="quiz">
   <thead>
     <tr>
+      {{ lt.check_all() }}
       <th>Actif</th>
       <th>Question</th>
       <th>Réponse A</th>
@@ -35,7 +40,11 @@
   </thead>
   <tbody>
     {% for question in questions %}
-    <tr class="{{ 'inactive' if not question.active else '' }}">
+    <tr class="{{ 'inactive' if not question.active else '' }}" {{ lt.row(question.id,
+        [question.question_fr, question.choice_a, question.choice_b, question.choice_c, question.explanation or '', question.source or ''] | join(' '),
+        ('active' if question.active else 'inactive') ~ (' no-explanation' if not question.explanation else '') ~ (' no-source' if not question.source else ''),
+        question.question_fr) }}>
+      {{ lt.check(question.id) }}
       <td>
         <form method="post" action="{{ url_for('admin.quiz_toggle_active', question_id=question.id) }}">
           <button type="submit" class="toggle {{ 'on' if question.active else 'off' }}">
@@ -43,7 +52,7 @@
           </button>
         </form>
       </td>
-      <td>{{ question.question_fr }}</td>
+      <td data-hl>{{ question.question_fr }}</td>
       <td>{{ question.choice_a }}</td>
       <td>{{ question.choice_b }}</td>
       <td>{{ question.choice_c }}</td>
@@ -63,8 +72,9 @@
       </td>
     </tr>
     {% else %}
-    <tr><td colspan="8" class="muted">Aucune question pour l'instant — ajoute-en au moins une pour pouvoir lancer le jeu.</td></tr>
+    <tr><td colspan="9" class="muted">Aucune question pour l'instant — ajoute-en au moins une pour pouvoir lancer le jeu.</td></tr>
     {% endfor %}
   </tbody>
 </table>
+<script src="{{ url_for('static', filename='js/list-tools.js') }}"></script>
 {% endblock %}

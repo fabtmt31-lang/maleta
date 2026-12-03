@@ -161,6 +161,8 @@ DEFAULT_KIOSK_TEXTS = {
         "occitan, ou appuie sur un bouton pour choisir un jeu."
     ),
     "menu_title": "Tria un jòc",
+    # v1.6 : titre de l'ecran de fin de tous les jeux (demande par Fabien).
+    "fin_title": "Cric e crac, es acabat !",
     "nfc_banner_oc": "Pausa un objècte sus la maleta",
     "nfc_banner_fr": (
         "Pose un objet du quotidien pour entendre son nom en occitan — sans "
@@ -177,6 +179,7 @@ KIOSK_TEXT_FIELDS = [
     {"key": "attract_subtitle", "label": "Sous-titre, écran d'accueil", "multiline": False},
     {"key": "attract_hint", "label": "Phrase d'explication, écran d'accueil", "multiline": True},
     {"key": "menu_title", "label": "Titre du menu de jeux", "multiline": False},
+    {"key": "fin_title", "label": "Titre de fin de partie (tous les jeux)", "multiline": False},
     {"key": "nfc_banner_oc", "label": "Bandeau « pose un objet », ligne occitane (menu)", "multiline": False},
     {"key": "nfc_banner_fr", "label": "Bandeau « pose un objet », ligne française (menu)", "multiline": True},
 ]

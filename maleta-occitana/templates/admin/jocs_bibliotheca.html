@@ -1,5 +1,6 @@
 {% extends "admin/base.html" %}
 {% block title %}Bibliotèca dels jòcs{% endblock %}
+{% import 'admin/_list_tools.html' as lt %}
 {% block content %}
 <!-- v1.3 : bibliotheque du centre de jòcs (managers/rom_manager.py). -->
 <div class="page-header">
@@ -46,11 +47,19 @@
   </div>
 </div>
 
-<table class="admin-table">
-  <thead><tr><th style="width:84px">Jaquette</th><th>Titre · joueurs</th><th>Console</th><th>Actif</th><th></th></tr></thead>
+{#- v1.6 : recherche, filtres, selection multiple (static/js/list-tools.js) -#}
+{%- set sys_opts = [] %}{% for key, sys in systems.items() %}{% set _ = sys_opts.append((key, sys.label)) %}{% endfor %}
+{{ lt.bar('roms', 'Rechercher un titre de jeu…', [[('no-cover', 'Sans jaquette')], [('inactive', 'Inactifs')]],
+          {'label': 'Console', 'all': 'Toutes les consoles', 'options': sys_opts}, 'jeu(x)') }}
+{{ lt.actions('roms', url_for('admin.jocs_library_bulk'), [], 'jeu(x)',
+    "Attention : les jeux ne sont jamais dans les sauvegardes (fichiers fournis par l'école) ; leurs fichiers et jaquettes sont supprimés définitivement.") }}
+<table class="admin-table" data-lf-table="roms">
+  <thead><tr>{{ lt.check_all() }}<th style="width:84px">Jaquette</th><th>Titre · joueurs</th><th>Console</th><th>Actif</th><th></th></tr></thead>
   <tbody>
   {% for rom in roms %}
-    <tr>
+    <tr {{ lt.row(rom.id, rom.title ~ ' ' ~ (systems[rom.system].label if rom.system in systems else ''),
+        ('active' if rom.active else 'inactive') ~ (' no-cover' if not rom.cover_filename else '') ~ ' sel:' ~ rom.system, rom.title) }}>
+      {{ lt.check(rom.id) }}
       <td>
         <form method="post" action="{{ url_for('admin.jocs_library_edit', rom_id=rom.id) }}" enctype="multipart/form-data" id="rom-{{ rom.id }}"></form>
         {%- if rom.cover_filename %}
@@ -78,8 +87,9 @@
       </td>
     </tr>
   {% else %}
-    <tr><td colspan="5" class="muted">Aucun jeu pour l'instant.</td></tr>
+    <tr><td colspan="6" class="muted">Aucun jeu pour l'instant.</td></tr>
   {% endfor %}
   </tbody>
 </table>
+<script src="{{ url_for('static', filename='js/list-tools.js') }}"></script>
 {% endblock %}

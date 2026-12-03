@@ -1,5 +1,6 @@
 {% extends "admin/base.html" %}
 {% block title %}Vilatges (Memòria vilatge){% endblock %}
+{% import 'admin/_list_tools.html' as lt %}
 {% block content %}
 <div class="page-header">
   <h1>Vilatges — Memòria vilatge</h1>
@@ -14,9 +15,12 @@
   du projet.
 </p>
 
-<table class="admin-table">
+{{ lt.bar('villages', 'Rechercher un nom français ou occitan…', [[('inactive', 'Inactifs')]], None, 'vilatge(s)') }}
+{{ lt.actions('villages', url_for('admin.villages_bulk'), [], 'vilatge(s)', "Une sauvegarde complète est faite juste avant (sauvegardes/) : tout reste récupérable avec Exportar / Importar.") }}
+<table class="admin-table" data-lf-table="villages">
   <thead>
     <tr>
+      {{ lt.check_all() }}
       <th>Actif</th>
       <th>Nom français</th>
       <th>Nom occitan</th>
@@ -26,7 +30,9 @@
   </thead>
   <tbody>
     {% for village in villages %}
-    <tr class="{{ 'inactive' if not village.active else '' }}">
+    <tr class="{{ 'inactive' if not village.active else '' }}" {{ lt.row(village.id, [village.name_fr, village.name_oc, village.source or ''] | join(' '),
+        'active' if village.active else 'inactive', village.name_fr ~ ' / ' ~ village.name_oc) }}>
+      {{ lt.check(village.id) }}
       <td>
         <form method="post" action="{{ url_for('admin.village_toggle_active', village_id=village.id) }}">
           <button type="submit" class="toggle {{ 'on' if village.active else 'off' }}">
@@ -34,8 +40,8 @@
           </button>
         </form>
       </td>
-      <td>{{ village.name_fr }}</td>
-      <td>{{ village.name_oc }}</td>
+      <td data-hl>{{ village.name_fr }}</td>
+      <td data-hl>{{ village.name_oc }}</td>
       <td>{{ village.source or '—' }}</td>
       <td class="row-actions">
         <a href="{{ url_for('admin.village_edit', village_id=village.id) }}">Modifier</a>
@@ -46,8 +52,9 @@
       </td>
     </tr>
     {% else %}
-    <tr><td colspan="5" class="muted">Aucun vilatge pour l'instant — ajoute-en au moins 3 pour pouvoir lancer le jeu.</td></tr>
+    <tr><td colspan="6" class="muted">Aucun vilatge pour l'instant — ajoute-en au moins 3 pour pouvoir lancer le jeu.</td></tr>
     {% endfor %}
   </tbody>
 </table>
+<script src="{{ url_for('static', filename='js/list-tools.js') }}"></script>
 {% endblock %}

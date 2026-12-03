@@ -1,5 +1,6 @@
 {% extends "admin/base.html" %}
 {% block title %}Ven de l'occitan ?{% endblock %}
+{% import 'admin/_list_tools.html' as lt %}
 {% block content %}
 <div class="page-header">
   <h1>Ven de l'occitan ?</h1>
@@ -13,9 +14,13 @@
   Occitan...) avant de l'ajouter ici — voir la note dans le concept du projet.
 </p>
 
-<table class="admin-table">
+{{ lt.bar('vertadier', 'Rechercher : mot, explication, source…',
+          [[('', 'Tous'), ('yes', "Vient de l'occitan"), ('no', 'Autre origine')], [('inactive', 'Inactifs')]], None, 'mot(s)') }}
+{{ lt.actions('vertadier', url_for('admin.vertadier_bulk'), [], 'mot(s)', "Une sauvegarde complète est faite juste avant (sauvegardes/) : tout reste récupérable avec Exportar / Importar.") }}
+<table class="admin-table" data-lf-table="vertadier">
   <thead>
     <tr>
+      {{ lt.check_all() }}
       <th>Actif</th>
       <th>Mot / expression</th>
       <th>Réponse</th>
@@ -25,7 +30,9 @@
   </thead>
   <tbody>
     {% for word in words %}
-    <tr class="{{ 'inactive' if not word.active else '' }}">
+    <tr class="{{ 'inactive' if not word.active else '' }}" {{ lt.row(word.id, [word.word_fr, word.explanation or '', word.source or ''] | join(' '),
+        ('yes' if word.is_occitan else 'no') ~ (' active' if word.active else ' inactive'), word.word_fr) }}>
+      {{ lt.check(word.id) }}
       <td>
         <form method="post" action="{{ url_for('admin.vertadier_toggle_active', word_id=word.id) }}">
           <button type="submit" class="toggle {{ 'on' if word.active else 'off' }}">
@@ -33,7 +40,7 @@
           </button>
         </form>
       </td>
-      <td>{{ word.word_fr }}</td>
+      <td data-hl>{{ word.word_fr }}</td>
       <td>{{ 'Vertadièr' if word.is_occitan else 'Fals' }}</td>
       <td>{{ word.source or '—' }}</td>
       <td class="row-actions">
@@ -45,8 +52,9 @@
       </td>
     </tr>
     {% else %}
-    <tr><td colspan="5" class="muted">Aucun mot pour l'instant — ajoute-en au moins 2 (un vrai, un faux) pour pouvoir lancer le jeu.</td></tr>
+    <tr><td colspan="6" class="muted">Aucun mot pour l'instant — ajoute-en au moins 2 (un vrai, un faux) pour pouvoir lancer le jeu.</td></tr>
     {% endfor %}
   </tbody>
 </table>
+<script src="{{ url_for('static', filename='js/list-tools.js') }}"></script>
 {% endblock %}

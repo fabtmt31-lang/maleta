@@ -396,7 +396,7 @@ def unpair_tag(object_id, uid):
 def media_list():
     media = media_manager.list_media()
     return render_template(
-        "admin/media_list.html", media=media, default_seconds=config.DIAPORAMA_DEFAULT_IMAGE_SECONDS
+        "admin/media_list.html", media=media, default_seconds=settings_manager.get_diaporama_settings()["seconds"]
     )
 
 
@@ -1206,6 +1206,141 @@ def config_keyboard_unassign():
 # Extraire le contenu saisi a la main (typiquement dans la version de demo)
 # pour le reimplanter dans une autre installation (typiquement la borne).
 # Voir managers/content_transfer.py pour le format.
+
+# --- v1.6 : actions groupees des listes (static/js/list-tools.js) ------------------
+# Activer / desactiver / supprimer plusieurs elements d'un coup. Avant une
+# suppression, sauvegarde complete du contenu (comme un import « Remplacer ») ;
+# les fichiers (images, sons, photos) qui ne servent plus a rien sont effaces.
+
+def _bulk_ids():
+    ids = []
+    for value in request.form.getlist("ids"):
+        if value.isdigit() and int(value) not in ids:
+            ids.append(int(value))
+    return ids
+
+
+def _remove_unused_file(folder, filename, references):
+    """Efface folder/filename si plus aucune ligne n'y fait reference.
+    references : liste de (table, colonne)."""
+    import os
+    if not filename:
+        return
+    from db.database import get_db
+    db = get_db()
+    for table, column in references:
+        if db.execute(f"SELECT 1 FROM {table} WHERE {column} = ? LIMIT 1", (filename,)).fetchone():
+            return
+    path = os.path.join(folder, os.path.basename(filename))
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+
+
+def _bulk(list_endpoint, noun, get, set_active, delete, extra=None, backup=True):
+    ids = _bulk_ids()
+    action = request.form.get("action")
+    rows = [row for row in (get(i) for i in ids) if row is not None]
+    if not rows:
+        flash("Aucun élément sélectionné.")
+        return redirect(url_for(list_endpoint))
+    if action in ("activate", "deactivate"):
+        for row in rows:
+            set_active(row["id"], action == "activate")
+        flash(f"{len(rows)} {noun} {'activé(s)' if action == 'activate' else 'désactivé(s)'}.")
+    elif action == "delete":
+        backup_name = None
+        if backup:
+            import os
+            backup_name = os.path.basename(content_transfer.create_backup())
+        for row in rows:
+            delete(row)
+        flash(f"{len(rows)} {noun} supprimé(s)." + (f" Sauvegarde faite avant : sauvegardes/{backup_name}" if backup_name else ""))
+    elif extra and action in extra:
+        extra[action](rows)
+    else:
+        flash("Action inconnue.")
+    return redirect(url_for(list_endpoint))
+
+
+@admin_bp.route("/objects/actions", methods=["POST"])
+@login_required
+def objects_bulk():
+    def delete(row):
+        admin_state = current_app.extensions["admin_state"]
+        with admin_state["lock"]:
+            if admin_state["pairing_object_id"] == row["id"]:
+                admin_state["pairing_object_id"] = None
+                admin_state["pairing_started_at"] = None
+        object_manager.delete_object(row["id"])
+        refs = [("objects", "image_filename")]
+        _remove_unused_file(config.OBJECT_IMAGES_DIR, row["image_filename"], refs)
+        _remove_unused_file(config.OBJECT_AUDIO_DIR, row["audio_filename"], [("objects", "audio_filename")])
+
+    def category(rows):
+        name = (request.form.get("category") or "").strip()[:60] or None
+        from db.database import get_db
+        db = get_db()
+        db.executemany("UPDATE objects SET category = ? WHERE id = ?", [(name, row["id"]) for row in rows])
+        db.commit()
+        flash(f"Catégorie {'« ' + name + ' »' if name else 'retirée'} pour {len(rows)} objet(s).")
+
+    return _bulk("admin.objects_list", "objet(s)", object_manager.get_object, object_manager.set_object_active,
+                 delete, {"category": category})
+
+
+@admin_bp.route("/media/actions", methods=["POST"])
+@login_required
+def media_bulk_actions():
+    def delete(row):
+        media_manager.delete_media(row["id"])
+        _remove_unused_file(config.MEDIA_LIBRARY_DIR, row["filename"], [("media_items", "filename")])
+
+    def posters(on):
+        def run(rows):
+            from db.database import get_db
+            db = get_db()
+            images = [row for row in rows if row["media_type"] == "image"]
+            db.executemany("UPDATE media_items SET fullscreen = ? WHERE id = ?", [(1 if on else 0, r["id"]) for r in images])
+            db.commit()
+            current_app.extensions["game_controller"].reload_settings()
+            flash(f"{len(images)} photo(s) {'marquée(s) « affiche »' if on else 'redevenue(s) photo(s) ordinaire(s)'}.")
+        return run
+
+    return _bulk("admin.media_list", "média(s)", media_manager.get_media, media_manager.set_media_active, delete,
+                 {"poster_on": posters(True), "poster_off": posters(False)})
+
+
+@admin_bp.route("/vertadier/actions", methods=["POST"])
+@login_required
+def vertadier_bulk():
+    return _bulk("admin.vertadier_list", "mot(s)", vertadier_manager.get_word, vertadier_manager.set_word_active,
+                 lambda row: vertadier_manager.delete_word(row["id"]))
+
+
+@admin_bp.route("/quiz/actions", methods=["POST"])
+@login_required
+def quiz_bulk():
+    return _bulk("admin.quiz_list", "question(s)", quiz_manager.get_question, quiz_manager.set_question_active,
+                 lambda row: quiz_manager.delete_question(row["id"]))
+
+
+@admin_bp.route("/villages/actions", methods=["POST"])
+@login_required
+def villages_bulk():
+    return _bulk("admin.villages_list", "vilatge(s)", village_manager.get_village, village_manager.set_village_active,
+                 lambda row: village_manager.delete_village(row["id"]))
+
+
+@admin_bp.route("/jocs/bibliotheca/actions", methods=["POST"])
+@login_required
+def jocs_library_bulk():
+    # Les jeux ne sont jamais dans les sauvegardes (fichiers fournis par
+    # l'ecole) : suppression definitive, annoncee dans la confirmation.
+    return _bulk("admin.jocs_library", "jeu(x)", rom_manager.get_rom, rom_manager.set_active,
+                 lambda row: rom_manager.delete_rom(row["id"]), backup=False)
+
 
 # --- Statistiques d'utilisation (v1.4) -----------------------------------------
 # Voir managers/stats_manager.py et docs/cahier-des-charges-statistiques.md.
