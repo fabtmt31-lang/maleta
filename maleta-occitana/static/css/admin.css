@@ -699,3 +699,20 @@ mark { background: #F5C518; color: inherit; border-radius: 3px; }
 .lf-dialog-names { margin: 6px 0; font-weight: 600; }
 .lf-dialog-buttons { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; }
 .lf-dialog .lf-danger { background: #B3141C; }
+
+/* v1.7 : Configuracion > Son */
+.son-outputs { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.son-out { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); }
+.son-out.on { border-color: var(--ink); background: var(--accent-soft); }
+.son-out-pick { flex: 1; display: flex; align-items: center; gap: 12px; margin: 0; }
+.son-radio { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 2px solid var(--ink); background: var(--surface); padding: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.son-out.on .son-radio::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); }
+.son-icon { font-size: 26px; width: 36px; text-align: center; }
+.son-out-text { flex: 1; text-align: left; background: none; border: 0; padding: 0; font: inherit; color: var(--ink); cursor: pointer; }
+.son-out-text:disabled, .son-radio:disabled { cursor: default; }
+.son-out-text small { display: block; color: var(--ink-soft); font-size: 13px; }
+.son-test { background: none; border: 0; padding: 0; font: 700 13px system-ui; color: var(--accent); text-decoration: underline; cursor: pointer; }
+.son-vol { display: flex; align-items: center; gap: 12px; margin: 8px 0 6px; }
+.son-vol input[type=range] { flex: 1; accent-color: var(--ink); height: 28px; }
+.son-vol strong { min-width: 56px; text-align: right; font-size: 18px; }
+.son-warn { border-style: dashed; margin-bottom: 20px; }

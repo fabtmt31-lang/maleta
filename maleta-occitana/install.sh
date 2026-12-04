@@ -70,6 +70,7 @@ apt-get install -y \
     fonts-dejavu-core fonts-noto-core \
     xserver-xorg xinit x11-xserver-utils unclutter chromium \
     network-manager \
+    pipewire pipewire-pulse pipewire-alsa wireplumber \
     git curl
 # - libsdl2-*-dev/libfreetype6-dev/libportmidi-dev/libjpeg-dev/libpng-dev :
 #   filet de securite pour pygame (compilation depuis les sources si jamais
@@ -79,6 +80,10 @@ apt-get install -y \
 # - fonts-dejavu-core/fonts-noto-core : polices systeme installees localement
 #   (aucun telechargement Google Fonts au demarrage du kiosque -- la borne
 #   doit fonctionner sans reseau, voir kiosk.html/kiosk-base.css).
+# - pipewire/pipewire-pulse/pipewire-alsa/wireplumber (v1.7) : gestionnaire
+#   de son. Sans lui, ALSA envoie tout sur la premiere carte et un casque USB
+#   branche reste muet. Pilote par Admin > Configuracion > Son
+#   (managers/sound_manager.py).
 
 echo "== 2. Utilisateur applicatif =="
 if ! id -u "${APP_USER}" >/dev/null 2>&1; then
@@ -87,6 +92,13 @@ if ! id -u "${APP_USER}" >/dev/null 2>&1; then
     useradd --create-home --shell /bin/bash --groups plugdev,audio "${APP_USER}"
     echo "Utilisateur '${APP_USER}' créé. Pense à lui définir un mot de passe si besoin (passwd ${APP_USER})."
 fi
+
+# v1.7 : PipeWire tourne dans la session de l'utilisateur de l'appli ; avec
+# "linger" il demarre des le boot, avant meme l'ecran du kiosque, et le service
+# de l'appli (meme utilisateur) peut le piloter.
+usermod -aG audio "${APP_USER}" || true
+systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.service 2>/dev/null || true
+loginctl enable-linger "${APP_USER}" || true
 
 echo "== 3. Service pcscd =="
 systemctl enable pcscd

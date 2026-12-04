@@ -49,7 +49,7 @@
         <button type="submit" class="button btn-secondary">Tester la connexion</button>
       </form>
       {%- if not demo_mode %}
-      <a href="{{ url_for('admin.wifi') }}" style="align-self:center">Réglages Wi-Fi →</a>
+      <a href="{{ url_for('admin.wifi') }}" style="align-self:center">Wi-Fi (Configuracion) →</a>
       {%- endif %}
     </div>
     {%- if not (aprene.login and aprene.password) %}

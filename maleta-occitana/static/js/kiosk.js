@@ -364,7 +364,7 @@ function nextDiaporamaSlide() {
   if (item.media_type === "video") {
     slide.classList.add("dslide-single", "fx-fade");
     video = document.createElement("video");
-    video.muted = true;
+    video.muted = !settings.video_sound;   // v1.7 : Configuracion > Son
     video.playsInline = true;
     video.src = mediaUrl(item);
     slide.appendChild(video);
@@ -1182,6 +1182,17 @@ if (typeof io === "function") {
   // Icone Admin du menu (voir showMenu ci-dessus / game_controller.py) :
   // evenement ponctuel, distinct de "state_changed", puisque selectionner
   // l'icone ne change aucun etat serveur -- seul le navigateur doit reagir.
+  // v1.7 : casque USB branche / debranche (managers/sound_manager.py).
+  let soundToastTimer = null;
+  socket.on("sound_notice", (payload) => {
+    const toast = document.getElementById("sound-toast");
+    if (!toast || !payload || !payload.text) return;
+    toast.textContent = payload.text;
+    toast.classList.remove("hidden");
+    clearTimeout(soundToastTimer);
+    soundToastTimer = setTimeout(() => toast.classList.add("hidden"), 4000);
+  });
+
   socket.on("open_admin", () => {
     window.location.href = "/admin";
   });

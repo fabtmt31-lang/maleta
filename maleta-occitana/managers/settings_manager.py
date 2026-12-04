@@ -1016,6 +1016,7 @@ DIAPORAMA_DEFAULTS = {
     "transitions": ["fade", "kenburns", "mosaic2", "mosaic4"],
     "order": "random",                # random | list
     "seconds": 8,                     # duree par defaut d'une photo
+    "video_sound": False,             # v1.7 : son des videos (Configuracion > Son)
 }
 _HOUR_RE = r"^([01]\d|2[0-3]):[0-5]\d$"
 
@@ -1024,7 +1025,7 @@ def get_diaporama_settings():
     import re
     stored = _load_json_setting(KEY_DIAPORAMA)
     d = dict(DIAPORAMA_DEFAULTS)
-    for key in ("veille_auto", "veille_hours_only", "banner"):
+    for key in ("veille_auto", "veille_hours_only", "banner", "video_sound"):
         if key in stored:
             d[key] = bool(stored[key])
     if stored.get("veille_seconds") in VEILLE_DELAYS:

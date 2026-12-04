@@ -3,8 +3,8 @@
 {% block content %}
 <!-- v1.3 : Wi-Fi de la borne (managers/wifi_manager.py, NetworkManager). -->
 <div class="page-header">
-  <div><div class="page-eyebrow">Sistèma · <a href="{{ url_for('admin.jocs') }}">Jòcs amagats</a></div><h1>Wi-Fi</h1>
-  <p class="muted" style="margin-top:4px">Nécessaire seulement pour aprene : tout le reste de la borne fonctionne sans réseau.</p></div>
+  <div><div class="page-eyebrow"><a href="{{ url_for('admin.config_home') }}">Configuracion</a></div><h1>Wi-Fi</h1>
+  <p class="muted" style="margin-top:4px">Nécessaire seulement pour aprene, la mise à jour et les jaquettes des jeux : tout le reste de la borne fonctionne sans réseau.</p></div>
 </div>
 
 {%- if not status.available %}

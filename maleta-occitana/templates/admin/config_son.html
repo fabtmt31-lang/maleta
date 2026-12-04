@@ -1,0 +1,104 @@
+{% extends "admin/base.html" %}
+{% block title %}Son{% endblock %}
+{% block content %}
+<!-- v1.7 : sortie du son, bascule casque, volume general (managers/sound_manager.py, PipeWire). -->
+<div class="page-header">
+  <div><div class="page-eyebrow"><a href="{{ url_for('admin.config_home') }}">Configuracion</a></div><h1>Son</h1>
+  <p class="muted" style="margin-top:4px">Tout le son de la borne : sons des objets, jeux, émulateur, vidéos du diaporama.</p></div>
+  {%- if status.available %}
+  <div class="page-header-actions">
+    <form method="post" action="{{ url_for('admin.config_son_test') }}"><button type="submit" class="button btn-secondary">Jouer un son de test</button></form>
+  </div>
+  {%- endif %}
+</div>
+
+{%- if not status.available %}
+<div class="card elev son-warn"><div class="card-kicker">Estat</div>
+  <div class="card-title">{{ 'Son de l\'ordinateur' if demo_mode else 'Gestionnaire de son absent' }}</div>
+  <p style="margin:0">{{ status.message }}</p>
+  {%- if not demo_mode %}<p style="margin:10px 0 0"><a href="{{ url_for('admin.update_page') }}">Mesa a jorn →</a></p>{% endif %}
+</div>
+{%- else %}
+<div class="card elev" style="margin-bottom:var(--gap, 20px)">
+  <div class="card-kicker">Sortida</div>
+  <div class="card-title">Où sort le son</div>
+  {%- if not status.outputs %}<p class="muted" style="margin:0">Aucune sortie détectée.</p>{% endif %}
+  <div class="son-outputs">
+    {%- for o in status.outputs %}
+    <div class="son-out {{ 'on' if o.default }}">
+      <form method="post" action="{{ url_for('admin.config_son_output') }}" class="son-out-pick">
+        <input type="hidden" name="name" value="{{ o.name }}">
+        <button type="submit" class="son-radio" aria-pressed="{{ 'true' if o.default else 'false' }}" aria-label="Choisir {{ o.label }}" {{ 'disabled' if o.default }}></button>
+        <span class="son-icon" aria-hidden="true">{{ o.icon }}</span>
+        <button type="submit" class="son-out-text" {{ 'disabled' if o.default }}><strong>{{ o.label }}</strong><small>{{ o.description }}{% if o.name == s.output %} · sortie choisie{% endif %}</small></button>
+      </form>
+      {%- if o.default %}<span class="pill pill-ok">en cours</span>{% endif %}
+      <form method="post" action="{{ url_for('admin.config_son_test') }}"><input type="hidden" name="name" value="{{ o.name }}"><button type="submit" class="son-test">Tester</button></form>
+    </div>
+    {%- endfor %}
+  </div>
+</div>
+{%- endif %}
+
+<form method="post" action="{{ url_for('admin.config_son_settings') }}" id="son-form">
+<div class="cards-grid">
+  {%- if status.available %}
+  <div class="card elev">
+    <div class="card-kicker">Volum</div>
+    <div class="card-title">Volume général</div>
+    <div class="son-vol">
+      <span aria-hidden="true">🔈</span>
+      <input type="range" name="volume" id="son-volume" min="0" max="100" step="5" value="{{ s.volume }}" aria-label="Volume général">
+      <span aria-hidden="true">🔊</span>
+      <strong id="son-volume-value">{{ s.volume }} %</strong>
+    </div>
+    <small class="muted" id="son-volume-note">Appliqué tout de suite sur la borne, quelle que soit la sortie.</small>
+    <div class="opt-row" style="margin-top:10px">
+      <label class="switch"><input type="checkbox" name="muted" value="1" {{ 'checked' if s.muted }}><span></span></label>
+      <div class="opt-text"><strong>Couper le son</strong><small>silence complet, par ex. pendant une réunion</small></div>
+    </div>
+  </div>
+  <div class="card elev">
+    <div class="card-kicker">Casc</div>
+    <div class="card-title">Casque USB</div>
+    <div class="opt-row">
+      <label class="switch"><input type="checkbox" name="auto_headset" value="1" {{ 'checked' if s.auto_headset }}><span></span></label>
+      <div class="opt-text"><strong>Basculer automatiquement sur le casque quand on le branche</strong>
+        <small>et revenir à la sortie choisie quand on le débranche. Un petit message s'affiche sur la borne.</small></div>
+    </div>
+  </div>
+  {%- endif %}
+  <div class="card elev">
+    <div class="card-kicker">Diaporama</div>
+    <div class="card-title">Vidéos du diaporama</div>
+    <div class="opt-row">
+      <label class="switch"><input type="checkbox" name="video_sound" value="1" {{ 'checked' if video_sound }}><span></span></label>
+      <div class="opt-text"><strong>Son des vidéos du diaporama</strong><small>éteint : les vidéos restent muettes</small></div>
+    </div>
+  </div>
+</div>
+<div class="form-actions"><button type="submit" class="button">Enregistrar</button></div>
+</form>
+
+<script>
+// v1.7 : le curseur de volume s'applique en direct sur la borne.
+(function () {
+  const range = document.getElementById("son-volume");
+  if (!range) return;
+  const value = document.getElementById("son-volume-value");
+  const note = document.getElementById("son-volume-note");
+  let timer = null;
+  range.addEventListener("input", () => {
+    value.textContent = range.value + " %";
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const body = new FormData();
+      body.append("volume", range.value);
+      fetch("{{ url_for('admin.config_son_settings') }}", { method: "POST", body, headers: { "X-Requested-With": "fetch" } })
+        .then((r) => r.json()).then((data) => { if (!data.ok) note.textContent = "Borne : " + data.error; })
+        .catch(() => { note.textContent = "Volume non appliqué (borne injoignable) : cliquer sur Enregistrar."; });
+    }, 150);
+  });
+})();
+</script>
+{% endblock %}

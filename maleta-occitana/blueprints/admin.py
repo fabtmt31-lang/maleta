@@ -19,7 +19,7 @@ from flask import (
 
 import config
 from managers import (
-    content_transfer, hidden_games, update_manager, stats_manager, rom_manager, wifi_manager, media_manager, mediatheque_manager, object_manager, quiz_manager, settings_manager,
+    content_transfer, hidden_games, update_manager, stats_manager, rom_manager, sound_manager, wifi_manager, media_manager, mediatheque_manager, object_manager, quiz_manager, settings_manager,
     vertadier_manager, village_manager,
 )
 from managers.tag_reader import SimulatedTagReader
@@ -854,7 +854,32 @@ def config_home():
         templates=settings_manager.TEMPLATES,
         kiosk_texts=settings_manager.get_kiosk_texts(),
         kiosk_text_fields=settings_manager.KIOSK_TEXT_FIELDS,
+        sound_summary=_sound_summary(),
+        wifi_summary=_wifi_summary(),
     )
+
+
+def _sound_summary():
+    """v1.7 : resume de la carte « Son » de Configuracion."""
+    status = sound_manager.status()
+    if not status["available"]:
+        return "démo : géré par l'ordinateur" if config.DEMO_MODE else "à installer (Mesa a jorn)"
+    current = status["current"]
+    muted = sound_manager.get_settings()["muted"]
+    where = f"{current['icon']} {current['label'].lower()}" if current else "sortie par défaut"
+    return where + (" · coupé" if muted else "")
+
+
+def _wifi_summary():
+    if config.DEMO_MODE:
+        return None
+    try:
+        status = wifi_manager.status()
+    except Exception:  # noqa: BLE001 -- un resume ne doit jamais casser la page
+        return "état inconnu"
+    if not status.get("available"):
+        return "indisponible"
+    return f"connecté : {status['network']}" if status.get("connected") else "pas connecté"
 
 
 @admin_bp.route("/config/maneta")
@@ -1831,6 +1856,87 @@ def jocs_controls_six():
 
 
 
+# --- Son (v1.7, Configuracion > Son) ----------------------------------------------
+# managers/sound_manager.py (PipeWire). Un seul volume general, pas de maximum.
+
+def _find_output(name):
+    if not sound_manager.available():
+        return None
+    return next((o for o in sound_manager.list_outputs() if o["name"] == name), None)
+
+
+@admin_bp.route("/config/son")
+@login_required
+def config_son():
+    return render_template("admin/config_son.html", status=sound_manager.status(),
+                           s=sound_manager.get_settings(),
+                           video_sound=settings_manager.get_diaporama_settings()["video_sound"])
+
+
+@admin_bp.route("/config/son/sortida", methods=["POST"])
+@login_required
+def config_son_output():
+    try:
+        output = _find_output(request.form.get("name", ""))
+        if output is None:
+            flash("Cette sortie n'est plus disponible (débranchée ?).")
+        else:
+            settings = sound_manager.set_settings({"output": output["name"]})
+            sound_manager.select(output, settings)
+            flash(f"Le son sort maintenant sur « {output['label']} » ({output['description']}).")
+    except sound_manager.SoundError as exc:
+        flash(f"Impossible de changer de sortie : {exc}")
+    return redirect(url_for("admin.config_son"))
+
+
+@admin_bp.route("/config/son/reglatges", methods=["POST"])
+@login_required
+def config_son_settings():
+    """Formulaire de la page ; le curseur de volume l'envoie aussi en direct (fetch)."""
+    live = request.headers.get("X-Requested-With") == "fetch"
+    values = {}
+    try:
+        values["volume"] = max(0, min(100, int(request.form.get("volume", ""))))
+    except ValueError:
+        pass
+    if not live:
+        values["auto_headset"] = bool(request.form.get("auto_headset"))
+        values["muted"] = bool(request.form.get("muted"))
+        settings_manager.set_diaporama_settings({"video_sound": bool(request.form.get("video_sound"))})
+        current_app.extensions["game_controller"].reload_settings()
+    elif "muted" in request.form:
+        values["muted"] = request.form.get("muted") == "1"
+    settings = sound_manager.set_settings(values)
+    error = None
+    if sound_manager.available():
+        try:
+            sound_manager.apply_volume(settings)
+        except sound_manager.SoundError as exc:
+            error = str(exc)
+    if live:
+        return jsonify({"ok": error is None, "volume": settings["volume"], "muted": settings["muted"], "error": error})
+    flash(f"Réglages du son enregistrés{'' if error is None else ' (borne : ' + error + ')'}.")
+    return redirect(url_for("admin.config_son"))
+
+
+@admin_bp.route("/config/son/test", methods=["POST"])
+@login_required
+def config_son_test():
+    name = request.form.get("name", "")
+    try:
+        output = _find_output(name) if name else None
+        if not sound_manager.available():
+            flash("Le gestionnaire de son n'est pas installé sur la borne.")
+        elif name and output is None:
+            flash("Cette sortie n'est plus disponible (débranchée ?).")
+        else:
+            sound_manager.play_test(output)
+            flash(f"Son de test joué{' sur « ' + output['label'] + ' »' if output else ''}.")
+    except sound_manager.SoundError as exc:
+        flash(f"Son de test impossible : {exc}")
+    return redirect(url_for("admin.config_son"))
+
+
 # --- Wi-Fi (v1.3, borne) ----------------------------------------------------------
 # Pour aprene seulement (managers/wifi_manager.py, NetworkManager).
 
@@ -1838,7 +1944,7 @@ def jocs_controls_six():
 @login_required
 def wifi():
     if config.DEMO_MODE:
-        return redirect(url_for("admin.jocs"))
+        return redirect(url_for("admin.config_home"))
     status = wifi_manager.status()
     networks, scan_error = [], None
     if status["available"]:

@@ -161,6 +161,10 @@
       <a class="cfg-link" href="{{ url_for('admin.config_maneta') }}"><strong>Manèta &amp; clavièr</strong><span>les boutons de chaque jeu</span></a>
       <a class="cfg-link" href="{{ url_for('admin.config_jocs') }}"><strong>Jòcs e interfàcia</strong><span>jeux proposés, ordre, menu</span></a>
       <a class="cfg-link" href="{{ url_for('admin.config_diaporama') }}"><strong>Diaporama e velha</strong><span>écran de veille, bandeau, animations</span></a>
+      <a class="cfg-link" href="{{ url_for('admin.config_son') }}"><strong>Son</strong><span>sortie (haut-parleurs, casque), volume · <b>{{ sound_summary }}</b></span></a>
+      {%- if wifi_summary is not none %}
+      <a class="cfg-link" href="{{ url_for('admin.wifi') }}"><strong>Wi-Fi</strong><span>réseau de la borne · <b>{{ wifi_summary }}</b></span></a>
+      {%- endif %}
     </div>
   </div>
 

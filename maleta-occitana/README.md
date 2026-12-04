@@ -5,7 +5,7 @@ connaître l'occitan et les écoles Calandreta sur un stand, de façon ludique
 et interactive. Concept complet dans le projet claude.ai « calandreta »,
 fichier `concept-borne-interactive.md`.
 
-**Version de cette archive : v1.61** (voir « Versions » en bas de ce fichier).
+**Version de cette archive : v1.7** (voir « Versions » en bas de ce fichier).
 
 > **Anciennement « La Malissa Occitana »** — l'appli, le dossier, le service
 > systemd, les variables d'environnement (`MALETA_*`) et le nom de la base de
@@ -406,6 +406,30 @@ ponctuel (comme les 5 points de la v0.6) avance seulement le deuxième
 chiffre (`v0.6` → `v0.61`, `v0.62`...). Objectif : que le numéro de version
 donne une idée de l'ampleur du changement sans avoir à ouvrir le changelog.
 
+- **v1.7** (04/12/2026) — **Son et Wi-Fi dans Configuracion**
+  (`docs/cahier-des-charges-v1.7.md`, maquettes `docs/maquettes/v1.7/`).
+  - Nouvelle page **Configuracion > Son** :
+    - choix de la sortie (haut-parleurs, écran HDMI, casque USB), avec un
+      bouton « Tester » par sortie et un son de test général ;
+    - **bascule automatique** sur le casque USB quand on le branche, et retour
+      à la sortie choisie quand on le débranche, avec un message sur la borne ;
+    - **un seul volume général**, appliqué en direct, sans maximum (la borne
+      peut servir en extérieur), et la coupure du son ;
+    - interrupteur **son des vidéos du diaporama**, éteint par défaut ;
+    - le volume se règle seulement ici, pas à la manette.
+  - Côté technique :
+    - `install.sh` installe **PipeWire** (`pipewire`, `pipewire-pulse`,
+      `pipewire-alsa`, `wireplumber`) et active « linger » pour l'utilisateur
+      `maleta` ;
+    - `managers/sound_manager.py` pilote le son avec `pw-dump`, `wpctl` et
+      `pw-play` ;
+    - une borne existante reçoit PipeWire par *Mesa a jorn* ;
+    - sans PipeWire ou en démo, la page le signale et le son reste comme
+      avant.
+  - **Wi-Fi** rangé dans Configuracion :
+    - fil d'Ariane et menu de gauche sur « Configuracion » ;
+    - carte avec l'état de la connexion ;
+    - Jòcs amagats garde un lien vers la page.
 - **v1.61** (03/12/2026) — **Duèl Occitan** (demandé par Fabien, maquettes
   `docs/maquettes/v1.61/`).
   - Les réponses sont numérotées **1** et **2** au lieu de A et B, qui se

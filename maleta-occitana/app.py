@@ -170,6 +170,10 @@ def create_app():
     # v1.33 : jaquettes automatiques (voir managers/cover_lookup.py)
     from managers.cover_lookup import CoverSearch
     app.extensions["cover_search"] = CoverSearch(app)
+    # v1.7 : son (PipeWire) -- bascule sur le casque USB quand on le branche
+    from managers.sound_manager import SoundWatcher
+    app.extensions["sound_watcher"] = SoundWatcher(app, socketio)
+    app.extensions["sound_watcher"].start()
 
     from blueprints.kiosk import kiosk_bp
     from blueprints.admin import admin_bp

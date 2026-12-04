@@ -543,6 +543,7 @@
     // v1.1 : modele d'interface actif (Senhal / Mercat / Nuèch).
     window.MALETA_TEMPLATE = {{ template | tojson }};
   </script>
+  <div class="sound-toast hidden" id="sound-toast" role="status" aria-live="polite"></div>
   <script src="{{ url_for('static', filename='js/kiosk.js') }}"></script>
   <!-- v1.3 : reglage de la manette du centre de jòcs depuis l'admin -->
   <script src="{{ url_for('static', filename='js/pad-capture.js') }}"></script>
@@ -559,7 +560,7 @@
     <p class="demo-nfc-help">Version démo : cliquer sur un objet revient à le poser sur le lecteur NFC.</p>
     <div id="demo-nfc-list" class="demo-nfc-list"></div>
   </aside>
-  <script src="{{ url_for('static', filename='js/kiosk-demo.js') }}"></script>
+<script src="{{ url_for('static', filename='js/kiosk-demo.js') }}"></script>
   {%- endif %}
 </body>
 </html>

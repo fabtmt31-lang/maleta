@@ -1,6 +1,6 @@
 # v1.7 — Configuracion : Son et Wi-Fi — proposition
 
-Statut : **proposition** (en attente des choix de Fabien). Maquettes dans
+Statut : **réalisé en v1.7** (choix de Fabien au §5). Maquettes dans
 [`docs/maquettes/v1.7/`](maquettes/v1.7/) (données fictives).
 
 ## 1. Configuracion : deux cartes en plus
@@ -65,3 +65,32 @@ avec trois changements :
 5. **Son des vidéos** du diaporama : faut-il ajouter l'interrupteur ?
 6. **Volume à la manette**, depuis le menu de la borne (par exemple un
    bouton « volume + / − ») : à ajouter ?
+
+## 5. Choix de Fabien et réalisation (v1.7)
+
+1. **Bluetooth** : pas prévu. Les sorties Bluetooth ne sont pas listées.
+2. **Bascule automatique** sur le casque : activée par défaut.
+3. **Volume maximum** : non, car la borne peut servir en extérieur.
+4. **Un seul volume général**, quelle que soit la sortie. Il est réappliqué
+   à chaque changement de sortie.
+5. **Son des vidéos du diaporama** : un interrupteur, éteint par défaut.
+6. **Volume à la manette** : non. Le volume se règle seulement dans les
+   paramètres.
+
+Notes de réalisation :
+
+- **Fichiers** :
+  - `managers/sound_manager.py` lit les sorties avec `pw-dump`, les règle
+    avec `wpctl` et joue le son de test avec `pw-play` ;
+  - `SoundWatcher` regarde les sorties toutes les 3 s.
+- **Démarrage de la borne** : si le casque est déjà branché, il est pris ;
+  sinon c'est la sortie choisie.
+- **Débranchement** : si c'est la sortie en cours qui disparaît, le son
+  revient à la sortie choisie, ou sinon aux haut-parleurs.
+- **Démo** : sans PipeWire ou en démo, la page Son ne garde que
+  l'interrupteur des vidéos.
+- **Vérifié dans Chromium**, avec PipeWire simulé :
+  - liste des sorties, choix d'une sortie ;
+  - volume en direct ;
+  - message « Casc brancat » sur la borne ;
+  - page Wi-Fi sous Configuracion.
