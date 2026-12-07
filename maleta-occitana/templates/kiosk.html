@@ -253,7 +253,7 @@
 
   <!-- Icones des tuiles (clonees par kiosk.js, une par MENU_ACTIVITIES[].id). -->
   <template id="tile-icons">
-    {%- for activity_id in ['troba_objecte', 'vertadier', 'duel_occitan', 'memoria', 'memoria_vilatge', 'quiz_calandreta', 'escota_occitan', 'arcade'] %}
+    {%- for activity_id in ['troba_objecte', 'vertadier', 'duel_occitan', 'memoria', 'memoria_vilatge', 'quiz_calandreta', 'calandreta_golut', 'que_ausisses', 'escota_occitan', 'arcade'] %}
     <span data-icon="{{ activity_id }}">{{ m.icon(activity_id, sw=(1.8 if template == 'nuech' else 2.4)) }}</span>
     {%- endfor %}
     <span data-icon="_fallback">{{ m.icon('_fallback') }}</span>
@@ -597,6 +597,67 @@
     {{ fin_screen('quiz', texts.fin_title, 'Quiz Calandreta') }}
   </section>
 
+  <!-- ============ v1.9 : Calandreta golut (canvas, static/js/kiosk.js) ============ -->
+  <section id="screen-golut" class="screen hidden">
+    <div class="stage golut-stage">
+      <canvas id="golut-canvas"></canvas>
+      <header class="golut-hud">
+        <div class="golut-word"><span class="golut-atrapa">Atrapa</span><span class="golut-word-oc" id="golut-word"></span>
+          <span class="golut-word-fr">{{ m.icon('speaker', sw=2) }}<span id="golut-word-fr"></span></span></div>
+        <div class="golut-boxes">
+          <div class="golut-box golut-series hidden" id="golut-series-box"><small>Sèria</small><b id="golut-series"></b></div>
+          <div class="golut-box"><small>Torn</small><b id="golut-round"></b></div>
+          <div class="golut-box"><small>Temps</small><b id="golut-time"></b></div>
+          <div class="golut-box golut-points"><small>Ponches</small><b id="golut-score">0</b></div>
+        </div>
+        <div class="golut-track"><div class="golut-bar" id="golut-bar"></div></div>
+      </header>
+      <footer class="golut-foot hints">
+        <span class="hint">{{ m.key('◀▶') }}<span>bolegar</span></span>
+        <span class="hint" id="golut-jump-hint">{{ m.key(action_labels.select) }}<span>saut</span></span>
+        <span class="hint">{{ m.key(action_labels.back) }}<span>quitar</span></span>
+      </footer>
+    </div>
+  </section>
+
+  <section id="screen-golut-fin" class="screen hidden">
+    {% call fin_screen('golut', texts.fin_title, 'Calandreta golut', detail_id=True) %}<span id="golut-fin-detail"></span>{% endcall %}
+  </section>
+
+  <!-- ============ v1.9 : Qué ausisses ? ============ -->
+  <section id="screen-qa" class="screen hidden">
+    <div class="stage qa-stage">
+      <header class="qa-head">
+        <div>
+          <div class="qa-eyebrow">Qué ausisses ? · <span id="qa-progress"></span></div>
+          <h1 class="qa-title" id="qa-title">Escota e causís l'imatge</h1>
+        </div>
+        <div class="qa-boxes">
+          <div class="golut-box"><small>Temps</small><b id="qa-time">0:00</b></div>
+          <div class="golut-box"><small>Ponches</small><b id="qa-score">0</b></div>
+        </div>
+      </header>
+      <div class="qa-listen">
+        <button type="button" class="qa-speaker" id="qa-speaker" aria-label="Tornar escotar">{{ m.icon('speaker', sw=2) }}</button>
+        <div><div class="qa-word" id="qa-word">…</div>
+          <div class="qa-word-hint" id="qa-word-hint">escota plan : lo mot escrich arriba dins 5 segondas</div></div>
+      </div>
+      <div class="qa-choices" id="qa-choices"></div>
+      <div class="qa-nfc hidden" id="qa-nfc">{{ m.icon('nfc', sw=2) }}<span>Pausa sus la maleta l'objècte qu'ausisses</span></div>
+      <audio id="qa-audio" preload="auto"></audio>
+      <footer class="qa-foot hints">
+        <span class="hint qa-images-only">{{ m.key('◀▶') }}<span>causir</span></span>
+        <span class="hint qa-images-only">{{ m.key(action_labels.select, cls='key-accent') }}<span>validar</span></span>
+        <span class="hint">{{ m.key(action_labels.quiz_b) }}<span>tornar escotar</span></span>
+        <span class="hint">{{ m.key(action_labels.back) }}<span>quitar</span></span>
+      </footer>
+    </div>
+  </section>
+
+  <section id="screen-qa-fin" class="screen hidden">
+    {{ fin_screen('qa', texts.fin_title, 'Qué ausisses ?') }}
+  </section>
+
   <!-- ============ v1.3 : jeu cache en cours (aprene) ============
        Verifications puis connexion, avant que le navigateur de la borne
        parte sur aprene (voir managers/hidden_games.py). Le centre de jòcs a
@@ -631,6 +692,7 @@
     window.MALETA_TEMPLATE = {{ template | tojson }};
   </script>
   <div class="sound-toast hidden" id="sound-toast" role="status" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='js/kiosk-jocs-v19.js') }}"></script>
   <script src="{{ url_for('static', filename='js/kiosk.js') }}"></script>
   <!-- v1.3 : reglage de la manette du centre de jòcs depuis l'admin -->
   <script src="{{ url_for('static', filename='js/pad-capture.js') }}"></script>

@@ -199,6 +199,22 @@ STATE_ESCOTA = "escota"
 STATE_ESCOTA_PLAY = "escota_play"
 ESCOTA_PAUSE_IDLE_SECONDS = 180   # en pause, retour au menu apres 3 min
 ESCOTA_SEEK_SECONDS = 10
+# v1.9 : Calandreta golut (l'alouette attrape les dessins qui tombent) et
+# Qué ausisses ? (ecouter un mot, choisir l'image ou poser l'objet)
+STATE_GOLUT = "golut"
+STATE_GOLUT_FIN = "golut_fin"
+STATE_QA = "que_ausisses"
+STATE_QA_FIN = "que_ausisses_fin"
+GOLUT_ROUND_SECONDS = 8
+GOLUT_MIN_DRAWINGS = 3
+GOLUT_FIN_DISPLAY_SECONDS = 9
+QA_CHOICES = 4
+QA_WORD_AFTER_SECONDS = 5
+QA_FEEDBACK_SECONDS = 1.8
+QA_IDLE_SECONDS = 90
+QA_FIN_DISPLAY_SECONDS = 9
+QA_ANSWER_ACTIONS = ("select", "quiz_a", "vertadier_yes")
+QA_REPLAY_ACTIONS = ("quiz_b", "vertadier_no", "duel_p1_b")
 # v1.8 : arcade epinglee -- avertissement une minute avant la fin du temps
 ARCADE_WARNING_SECONDS = 60
 INITIALS_SKIP_ACTIONS = ("vertadier_no", "quiz_b", "duel_p1_b", "back")  # « 2 : passar »
@@ -221,6 +237,8 @@ GAME_IN_PROGRESS_STATES = (
     STATE_EXTERNE,
     STATE_INITIALS,
     STATE_ESCOTA_PLAY,
+    STATE_GOLUT,
+    STATE_QA,
 )
 
 # Activites du menu "Tria un jòc" -- UNIQUEMENT des jeux (v0.8 : "Cadre fotó"
@@ -262,6 +280,8 @@ MENU_ACTIVITIES = [
     {"id": "vertadier", "label_oc": "Ven de l'occitan ?", "label_fr": "Vient de l'occitan ?"},
     {"id": "memoria", "label_oc": "Memòria", "label_fr": "Jeu de mémoire"},
     {"id": "quiz_calandreta", "label_oc": "Quiz", "label_fr": "1 ou 2 joueurs"},
+    {"id": "calandreta_golut", "label_oc": "Calandreta golut", "label_fr": "Attrape les objets"},
+    {"id": "que_ausisses", "label_oc": "Qué ausisses ?", "label_fr": "Écoute et choisis"},
     {"id": "escota_occitan", "label_oc": "Escota occitan", "label_fr": "Sons et vidéos"},
 ]
 
@@ -429,6 +449,8 @@ class GameController:
         self.pending_record = None  # v1.8 : recòrd a inscrire apres l'ecran de fin
         self.initials = None
         self.records_view = None
+        self.golut = None  # v1.9 : {id, rounds, items, duration, jump}
+        self.qa = None     # v1.9 : {mode, words, index, choices, cursor, score, feedback, show_word}
         self.escota = None  # v1.8 : {items, rubrics, rubric_index, selected_index, playing, paused}
         self.quiz = None  # dict {questions, index, score, feedback} pendant une manche -- v0.8
         # v1.3 : jeu cache en cours (STATE_EXTERNE). `external` : infos
@@ -456,6 +478,11 @@ class GameController:
         self._quiz_fin_timer = None
         self._arcade_warn_timer = None
         self._arcade_stop_timer = None
+        self._golut_end_timer = None
+        self._golut_fin_timer = None
+        self._qa_word_timer = None
+        self._qa_feedback_timer = None
+        self._qa_fin_timer = None
         self._lock = threading.Lock()
         # v1.03 (revue de code) : verrou de SERIALISATION des evenements
         # entrants (actions manette/clavier, tags NFC, callbacks de
@@ -514,6 +541,13 @@ class GameController:
             if state == STATE_TROBA:
                 self._handle_troba_answer(obj)
                 return
+            if state == STATE_QA:
+                # v1.9 : variante NFC -- poser l'objet entendu
+                with self._lock:
+                    nfc = self.qa is not None and self.qa["mode"] == "nfc"
+                if nfc:
+                    self._handle_qa_answer(object_id=obj["id"])
+                    return
 
             # v1.03 (revue de code) : poser un objet n'interrompt plus une
             # partie en cours. Avant, un tag scanne pendant Vertadièr, le
@@ -763,6 +797,29 @@ class GameController:
             elif action in ("select", "vertadier_yes", "quiz_a"):
                 self._save_initials()
 
+        elif state == STATE_GOLUT:
+            if action == "back":
+                self.go_to_menu()
+            elif action in ("left", "right", "select", "up"):
+                # Le jeu se deroule dans la page de la borne (canvas) : les
+                # appuis de la manette lui sont transmis.
+                self.socketio.emit("golut_input", {"action": "jump" if action in ("select", "up") else action},
+                                   namespace="/kiosk")
+
+        elif state == STATE_QA:
+            if action == "back":
+                self.go_to_menu()
+            elif action in QA_REPLAY_ACTIONS:
+                self._qa_replay()
+            elif action in ("left", "right", "up", "down"):
+                self._move_qa_cursor(-1 if action in ("left", "up") else 1)
+            elif action in QA_ANSWER_ACTIONS:
+                self._handle_qa_answer()
+
+        elif state in (STATE_GOLUT_FIN, STATE_QA_FIN):
+            if action in ("select", "back", "quiz_a", "vertadier_yes"):
+                self._after_fin()
+
         elif state == STATE_ESCOTA:
             if action in ("left", "right"):
                 self._move_escota(-1 if action == "left" else 1)
@@ -794,6 +851,219 @@ class GameController:
                 self._reset_idle_timer(RECORDS_DISPLAY_SECONDS)
             else:
                 self.go_to_menu()
+
+    # --- v1.9 : Calandreta golut ------------------------------------------------------
+
+    def _objects_for_labels(self, objects, game_id):
+        label_ids = self._game_setting(game_id, "labels", [])
+        if not label_ids:
+            return objects
+        allowed = label_manager.object_ids_with_labels(label_ids) or set()
+        return [o for o in objects if o["id"] in allowed]
+
+    def start_golut(self):
+        """Une partie : un mot par tour (8 s), l'alouette attrape les dessins
+        qui correspondent. Le jeu tourne dans la page de la borne, qui renvoie
+        le score a la fin (golut_finished)."""
+        with self.app.app_context():
+            objects = self._objects_for_labels([dict(o) for o in object_manager.list_game_drawings()], "calandreta_golut")
+        if len(objects) < GOLUT_MIN_DRAWINGS:
+            self.go_to_menu(notice=f"Calandreta golut : cal almens {GOLUT_MIN_DRAWINGS} objèctes amb un dessenh "
+                                   "per los jòcs (Objèctes > Dessin pour les jeux).")
+            return
+        duration = int(self._game_setting("calandreta_golut", "duration", 60))
+        n_rounds = max(1, -(-duration // GOLUT_ROUND_SECONDS))
+        order, rounds = [], []
+        while len(rounds) < n_rounds:
+            if not order:
+                order = random.sample(objects, len(objects))
+                if rounds and order[0]["id"] == rounds[-1]["id"] and len(order) > 1:
+                    order.append(order.pop(0))
+            obj = order.pop(0)
+            rounds.append({"id": obj["id"], "name_oc": obj["name_oc"], "name_fr": obj["name_fr"],
+                           "audio": "/media/objects/audio/" + obj["audio_filename"] if obj.get("audio_filename") else None})
+        items = [{"id": o["id"], "drawing": "/media/objects/drawings/" + o["drawing_filename"]} for o in objects]
+        self._cancel_all_timers()
+        with self._lock:
+            self._bump_epoch_locked()
+            self.state = STATE_GOLUT
+            self.golut = {"id": self._epoch, "rounds": rounds, "items": items, "duration": duration,
+                          "round_seconds": GOLUT_ROUND_SECONDS,
+                          "jump": bool(self._game_setting("calandreta_golut", "jump", True)), "result": None}
+        self._broadcast_state()
+        # Filet de securite : page de la borne fermee ou rechargee en pleine partie.
+        self._start_epoch_timer("_golut_end_timer", duration + 30, self.go_to_menu)
+
+    def golut_finished(self, game_id, result):
+        """Score envoye par la page de la borne a la fin de la partie."""
+        with self._dispatch_lock:
+            with self._lock:
+                golut = self.golut
+                if self.state != STATE_GOLUT or golut is None or golut["id"] != game_id:
+                    return False
+
+            def num(key, maximum):
+                try:
+                    return max(0, min(maximum, int(result.get(key) or 0)))
+                except (TypeError, ValueError):
+                    return 0
+            # Bornes larges : rien d'impossible n'entre dans les recòrds.
+            cap = 60 * len(golut["rounds"]) + 400
+            res = {"score": num("score", cap), "good": num("good", 500), "bad": num("bad", 500),
+                   "best_streak": num("best_streak", 500), "rounds_full": num("rounds_full", len(golut["rounds"]))}
+            self._cancel_all_timers()
+            with self._lock:
+                self._bump_epoch_locked()
+                self.state = STATE_GOLUT_FIN
+                golut["result"] = res
+            self._prepare_record("calandreta_golut", res["score"], 0, f"{res['score']} ponches")
+            self._broadcast_state()
+            self._start_epoch_timer("_golut_fin_timer", GOLUT_FIN_DISPLAY_SECONDS, self._after_fin)
+            return True
+
+    def _golut_payload(self, state):
+        with self._lock:
+            golut = dict(self.golut or {})
+        if not golut:
+            return {"state": STATE_MENU, "activities": MENU_ACTIVITIES, "selected_index": 0, "notice": None}
+        if state == STATE_GOLUT_FIN:
+            return {"state": state, **(golut["result"] or {"score": 0})}
+        return {"state": state, **{k: golut[k] for k in ("id", "rounds", "items", "duration", "round_seconds", "jump")}}
+
+    # --- v1.9 : Qué ausisses ? ------------------------------------------------------------
+
+    def _qa_mode(self):
+        return "nfc" if self._game_setting("que_ausisses", "mode", "images") == "nfc" else "images"
+
+    def start_qa(self):
+        mode = self._qa_mode()
+        with self.app.app_context():
+            if mode == "nfc":
+                pool = [dict(o) for o in object_manager.list_objects_with_tag(only_active=True)]
+            else:
+                pool = [dict(o) for o in object_manager.list_objects(only_active=True) if o["image_filename"]]
+            pool = [o for o in self._objects_for_labels(pool, "que_ausisses") if o.get("audio_filename")]
+        need = 2 if mode == "nfc" else QA_CHOICES
+        if len(pool) < need:
+            what = "un son e un tag NFC" if mode == "nfc" else "un son e un imatge"
+            self.go_to_menu(notice=f"Qué ausisses ? : cal almens {need} objèctes amb {what}.")
+            return
+        count = int(self._game_setting("que_ausisses", "count", 10))
+        words = random.sample(pool, min(count, len(pool)))
+        self._cancel_all_timers()
+        with self._lock:
+            self._bump_epoch_locked()
+            self.state = STATE_QA
+            self.qa = {"mode": mode, "pool": pool, "words": words, "index": -1, "score": 0, "total_ms": 0}
+        self._next_qa_word()
+
+    def _next_qa_word(self):
+        with self._lock:
+            qa = self.qa
+            if qa is None:
+                return
+            qa["index"] += 1
+            if qa["index"] >= len(qa["words"]):
+                self.state = STATE_QA_FIN
+                finished = True
+            else:
+                finished = False
+                target = qa["words"][qa["index"]]
+                choices = []
+                if qa["mode"] == "images":
+                    others = [o for o in qa["pool"] if o["id"] != target["id"]]
+                    choices = random.sample(others, QA_CHOICES - 1) + [target]
+                    random.shuffle(choices)
+                qa.update(choices=choices, cursor=0, feedback=None, answered=None, show_word=False,
+                          q_started=time.monotonic(), replay=0)
+        if finished:
+            self._cancel_all_timers()
+            self._prepare_record("que_ausisses", qa["score"], qa["total_ms"], f"{qa['score']}/{len(qa['words'])}")
+            self._broadcast_state()
+            self._start_epoch_timer("_qa_fin_timer", QA_FIN_DISPLAY_SECONDS, self._after_fin)
+            return
+        self._broadcast_state()
+        self._start_epoch_timer("_qa_word_timer", QA_WORD_AFTER_SECONDS, self._qa_show_word)
+        self._reset_idle_timer(QA_IDLE_SECONDS)
+
+    def _qa_show_word(self):
+        with self._lock:
+            if self.state != STATE_QA or self.qa is None or self.qa["feedback"] is not None:
+                return
+            self.qa["show_word"] = True
+        self._broadcast_state()
+
+    def _qa_replay(self):
+        with self._lock:
+            if self.state != STATE_QA or self.qa is None:
+                return
+            self.qa["replay"] += 1
+        self._broadcast_state()
+        self._reset_idle_timer(QA_IDLE_SECONDS)
+
+    def _move_qa_cursor(self, delta):
+        with self._lock:
+            if self.state != STATE_QA or self.qa is None or self.qa["feedback"] is not None or not self.qa["choices"]:
+                return
+            self.qa["cursor"] = (self.qa["cursor"] + delta) % len(self.qa["choices"])
+        self._broadcast_state()
+        self._reset_idle_timer(QA_IDLE_SECONDS)
+
+    def select_qa(self, index):
+        """Clic / toucher sur une image."""
+        with self._dispatch_lock:
+            with self._lock:
+                if self.state != STATE_QA or self.qa is None or not 0 <= index < len(self.qa["choices"] or []):
+                    return
+                self.qa["cursor"] = index
+            self._handle_qa_answer()
+
+    def _handle_qa_answer(self, object_id=None):
+        with self._lock:
+            qa = self.qa
+            if self.state != STATE_QA or qa is None or qa["feedback"] is not None:
+                return
+            target = qa["words"][qa["index"]]
+            if object_id is None:
+                if not qa["choices"]:
+                    return
+                object_id = qa["choices"][qa["cursor"]]["id"]
+            correct = object_id == target["id"]
+            qa["feedback"] = "correct" if correct else "wrong"
+            qa["answered"] = object_id
+            qa["show_word"] = True
+            _clock_stop_locked(qa)
+            if correct:
+                qa["score"] += 1
+        self._cancel_idle_timer()
+        self._broadcast_state()
+        self._start_epoch_timer("_qa_feedback_timer", QA_FEEDBACK_SECONDS, self._next_qa_word)
+
+    def _qa_payload(self, state):
+        with self._lock:
+            qa = dict(self.qa or {})
+        if not qa:
+            return {"state": STATE_MENU, "activities": MENU_ACTIVITIES, "selected_index": 0, "notice": None}
+        total = len(qa["words"])
+        if state == STATE_QA_FIN:
+            return {"state": state, "score": qa["score"], "total": total}
+        target = qa["words"][qa["index"]]
+        payload = {
+            "state": state, "mode": qa["mode"], "index": qa["index"], "total": total, "score": qa["score"],
+            "audio": "/media/objects/audio/" + target["audio_filename"], "replay": qa["replay"],
+            "word_key": f"{qa['index']}", "cursor": qa["cursor"], "feedback": qa["feedback"],
+            "choices": [{"id": c["id"], "image": "/media/objects/images/" + c["image_filename"]} for c in qa["choices"]],
+            "elapsed_ms": qa.get("total_ms", 0) + (
+                0 if qa["feedback"] is not None else int((time.monotonic() - qa["q_started"]) * 1000)),
+        }
+        if qa["show_word"]:
+            payload["word"] = target["name_oc"]
+        if qa["feedback"] is not None:
+            payload["correct_id"] = target["id"]
+            payload["answered_id"] = qa["answered"]
+            payload["name_fr"] = target["name_fr"]
+            payload["image"] = "/media/objects/images/" + target["image_filename"] if target.get("image_filename") else None
+        return payload
 
     # --- v1.8 : Escota occitan ------------------------------------------------------
 
@@ -1136,6 +1406,8 @@ class GameController:
             self.initials = None
             self.records_view = None
             self.escota = None
+            self.golut = None
+            self.qa = None
         self._broadcast_state()
         # Pas de minuteur d'inactivite ici : le menu EST l'ecran d'accueil,
         # rien ne doit en faire sortir tout seul (voir docstring).
@@ -1319,7 +1591,7 @@ class GameController:
         activities = [by_id[g] for g in ui["order"] if g in by_id and g not in ui["hidden"]] + arcade_tiles
         extras = [icon for icon, key in (("diaporama", "show_diapo_icon"), ("admin", "show_admin_icon")) if ui[key]]
         # v1.8 : icone trophee des recòrds, si au moins un jeu les active
-        if any(games.get(g, {}).get("records") for g in ("troba_objecte", "vertadier", "quiz_calandreta", "memoria")):
+        if any(games.get(g, {}).get("records") for g in settings_manager.RECORD_GAMES):
             extras.insert(0, "records")
         with self._lock:
             self.ui = ui
@@ -1377,6 +1649,10 @@ class GameController:
             self._open_quiz_players()
         elif activity_id == "escota_occitan":
             self.open_escota()
+        elif activity_id == "calandreta_golut":
+            self.start_golut()
+        elif activity_id == "que_ausisses":
+            self.start_qa()
 
     def _open_quiz_players(self):
         """v1.8 : tuile Quiz -- 1 jogador (Quiz) ou 2 jogadors (Duèl)."""
@@ -2340,7 +2616,8 @@ class GameController:
         self._cancel_quiz_word_timer()
         self._cancel_quiz_feedback_timer()
         self._cancel_quiz_fin_timer()
-        for name in ("_arcade_warn_timer", "_arcade_stop_timer"):
+        for name in ("_arcade_warn_timer", "_arcade_stop_timer", "_golut_end_timer", "_golut_fin_timer",
+                     "_qa_word_timer", "_qa_feedback_timer", "_qa_fin_timer"):
             timer = getattr(self, name, None)
             if timer is not None:
                 timer.cancel()
@@ -2414,6 +2691,9 @@ class GameController:
                 "duel": dict(self.duel) if self.duel else None,
                 "quiz": dict(self.quiz) if self.quiz else None,
                 "memoria": memoria,
+                "golut": {"score": (self.golut.get("result") or {}).get("score")} if self.golut else None,
+                "qa": {k: self.qa.get(k) for k in ("index", "score", "feedback")}
+                | {"words": [{"id": w["id"], "name_oc": w["name_oc"]} for w in self.qa["words"]]} if self.qa else None,
                 "escota": {"id": self.escota["playing"]["id"], "title": self.escota["playing"]["title"]}
                 if self.escota and self.escota.get("playing") else None,
             }
@@ -2427,7 +2707,8 @@ class GameController:
             payload["record"] = ({"day_rank": pending["day_rank"], "all_rank": pending["all_rank"]}
                                  if pending else None)
             # temps total passe a repondre (departage les recòrds)
-            game = {"troba_fin": self.troba, "vertadier_fin": self.vertadier, "quiz_fin": self.quiz}.get(payload["state"])
+            game = {"troba_fin": self.troba, "vertadier_fin": self.vertadier, "quiz_fin": self.quiz,
+                    "que_ausisses_fin": self.qa}.get(payload["state"])
             if game is not None:
                 payload["time_text"] = "Temps total : " + records_manager.format_ms(game.get("total_ms", 0))
             elif payload["state"] == "duel_fin" and self.duel is not None:
@@ -2511,6 +2792,12 @@ class GameController:
 
         if state in (STATE_ESCOTA, STATE_ESCOTA_PLAY):
             return self._escota_payload(state)
+
+        if state in (STATE_GOLUT, STATE_GOLUT_FIN):
+            return self._golut_payload(state)
+
+        if state in (STATE_QA, STATE_QA_FIN):
+            return self._qa_payload(state)
 
         if state == STATE_QUIZ_PLAYERS:
             with self._lock:

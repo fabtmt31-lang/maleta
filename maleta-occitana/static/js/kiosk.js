@@ -34,6 +34,10 @@ const screens = {
   quizFin: document.getElementById("screen-quiz-fin"),
   escota: document.getElementById("screen-escota"),
   escotaPlay: document.getElementById("screen-escota-play"),
+  golut: document.getElementById("screen-golut"),
+  golutFin: document.getElementById("screen-golut-fin"),
+  qa: document.getElementById("screen-qa"),
+  qaFin: document.getElementById("screen-qa-fin"),
 };
 
 function showOnly(name) {
@@ -212,6 +216,8 @@ function renderState(payload) {
   externeActive = payload.state === "externe";
   if (!AUDIO_STATES.includes(payload.state)) pauseObjectAudio();
   if (payload.state !== "escota_play") stopEscota();
+  if (payload.state !== "golut") stopGolut();
+  if (payload.state !== "que_ausisses") stopQa();
   if (payload.state === "descoberta" && payload.object) {
     showDescoberta(payload.object);
   } else if (payload.state === "veille") {
@@ -252,6 +258,14 @@ function renderState(payload) {
     showEscota(payload);
   } else if (payload.state === "escota_play") {
     showEscotaPlay(payload);
+  } else if (payload.state === "golut") {
+    showGolut(payload);
+  } else if (payload.state === "golut_fin") {
+    showGolutFin(payload);
+  } else if (payload.state === "que_ausisses") {
+    showQa(payload);
+  } else if (payload.state === "que_ausisses_fin") {
+    showQaFin(payload);
   } else if (payload.state === "externe") {
     showExterne(payload);
   } else {
@@ -1397,6 +1411,7 @@ if (typeof io === "function") {
   });
 
   socket.on("escota_control", escotaControl);
+  socket.on("golut_input", golutInput);
   socket.on("open_admin", () => {
     window.location.href = "/admin";
   });

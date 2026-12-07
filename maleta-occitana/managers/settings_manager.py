@@ -951,7 +951,8 @@ def _delete(key):
 KEY_UI = "ui_settings"
 # v1.8 : Memòria vilatge et Duèl ne sont plus des tuiles (themes de la Memòria,
 # « 2 jogadors » du Quiz) -- voir game_controller.MENU_ACTIVITIES.
-GAME_IDS = ["troba_objecte", "vertadier", "memoria", "quiz_calandreta", "escota_occitan"]
+GAME_IDS = ["troba_objecte", "vertadier", "memoria", "quiz_calandreta", "calandreta_golut", "que_ausisses",
+            "escota_occitan"]
 UI_COLUMNS = ("auto", "2", "3", "4")
 UI_RETURN_SECONDS = (20, 40, 60, 120)
 UI_DEFAULTS = {
@@ -1093,6 +1094,9 @@ def _game_defaults():
         "duel_occitan": {"seconds": config.DUEL_SECONDS_PER_QUESTION, "count": config.DUEL_ROUND_QUESTION_COUNT},
         "memoria": {},
         "escota_occitan": {},
+        # v1.9
+        "calandreta_golut": {"duration": 60, "labels": [], "jump": True},
+        "que_ausisses": {"count": 10, "mode": "images", "labels": []},
     }
 
 
@@ -1131,7 +1135,9 @@ def set_arcade_settings(**values):
 
 # v1.8 : recòrds actives (et visibles dans le diaporama) jeu par jeu
 RECORD_DEFAULTS = {"records": False, "records_diapo": False}  # a activer jeu par jeu
-RECORD_GAMES = ("troba_objecte", "vertadier", "quiz_calandreta", "memoria")
+RECORD_GAMES = ("troba_objecte", "vertadier", "quiz_calandreta", "memoria", "calandreta_golut", "que_ausisses")
+GOLUT_DURATION_CHOICES = (30, 60, 90, 120)
+QA_COUNT_CHOICES = (5, 10, 15, 20)
 
 
 def _clean_int(value, default, minimum, maximum, allow_zero=False):
@@ -1158,6 +1164,16 @@ def get_game_settings(game_id=None):
                                          allow_zero=gid == "troba_objecte")
             game["count"] = _clean_int(saved.get("count"), defaults["count"], 1, 50,
                                        allow_zero=gid == "troba_objecte")
+        if gid in ("calandreta_golut", "que_ausisses"):
+            labels = saved.get("labels")
+            game["labels"] = [int(x) for x in labels if str(x).isdigit()] if isinstance(labels, list) else []
+        if gid == "calandreta_golut":
+            game["duration"] = saved.get("duration") if saved.get("duration") in GOLUT_DURATION_CHOICES else 60
+            if "jump" in saved:
+                game["jump"] = bool(saved["jump"])
+        if gid == "que_ausisses":
+            game["count"] = saved.get("count") if saved.get("count") in QA_COUNT_CHOICES else 10
+            game["mode"] = "nfc" if saved.get("mode") == "nfc" else "images"
         if gid == "troba_objecte":
             labels = saved.get("labels")
             game["labels"] = [int(x) for x in labels if str(x).isdigit()] if isinstance(labels, list) else []

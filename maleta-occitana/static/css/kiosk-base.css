@@ -514,3 +514,72 @@ img { display: block; }
 /* v1.8 : tuiles des jeux epingles (jaquette) */
 .tile-icon.has-cover { padding: 0; overflow: hidden; background: #1c1210; }
 .tile-icon .tile-cover { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* ===================== v1.9 : Calandreta golut ===================== */
+.golut-stage { background: #9fd1f3; }
+#golut-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.golut-hud {
+  position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
+  padding: 18px 26px 0; font-family: var(--body); color: #1C1210;
+}
+.golut-word {
+  display: flex; align-items: baseline; gap: 14px; flex: 1 1 auto; min-width: 0;
+  background: #FFF8E8; border: 3px solid #1C1210; border-radius: 18px; padding: 10px 20px;
+  box-shadow: 4px 4px 0 #1C1210;
+}
+.golut-atrapa { font-weight: 800; text-transform: uppercase; letter-spacing: .08em; font-size: 15px; color: #6B5A4E; }
+.golut-word-oc { font-family: var(--display); font-size: 40px; line-height: 1; color: #B3141C; max-width: 440px; white-space: nowrap; }
+.golut-word-fr { display: inline-flex; align-items: center; gap: 6px; font-size: 18px; color: #5A4A40; }
+.golut-word-fr .icon { width: 22px; height: 22px; }
+.golut-boxes { display: flex; gap: 10px; }
+.golut-box {
+  min-width: 92px; padding: 6px 14px; text-align: center; background: #FFF8E8; color: #1C1210;
+  border: 3px solid #1C1210; border-radius: 14px; box-shadow: 3px 3px 0 #1C1210; font-family: var(--body);
+}
+.golut-box small { display: block; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; opacity: .7; }
+.golut-box b { display: block; font-family: var(--display); font-size: 28px; line-height: 1.1; }
+.golut-series { background: #B3141C; color: #FFF4DC; }
+.golut-points { background: #F5C518; }
+.golut-track { flex: 1 0 100%; height: 10px; border-radius: 6px; background: rgba(28, 18, 16, .18); overflow: hidden; }
+.golut-bar { height: 100%; width: 100%; background: #1C1210; border-radius: 6px; }
+.golut-foot { position: absolute; left: 0; right: 0; bottom: 14px; z-index: 2; justify-content: center; color: #1C1210; }
+.golut-foot .hint { background: rgba(255, 248, 232, .85); border-radius: 999px; padding: 4px 12px 4px 4px; }
+
+/* ===================== v1.9 : Qué ausisses ? ===================== */
+.qa-stage { padding: 30px 48px 20px; gap: 16px; font-family: var(--body); }
+.qa-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+.qa-eyebrow { font-weight: 800; letter-spacing: .12em; text-transform: uppercase; font-size: 15px; opacity: .75; }
+.qa-title { font-family: var(--display); font-size: 38px; margin: 4px 0 0; line-height: 1.1; }
+.qa-boxes { display: flex; gap: 10px; }
+.qa-listen { display: flex; align-items: center; gap: 22px; }
+.qa-speaker {
+  width: 92px; height: 92px; border-radius: 50%; border: 4px solid #1C1210; background: #B3141C; color: #FFF4DC;
+  display: grid; place-items: center; cursor: pointer; box-shadow: 4px 4px 0 #1C1210; flex: none;
+}
+.qa-speaker .icon { width: 46px; height: 46px; }
+.qa-word { font-family: var(--display); font-size: 42px; line-height: 1.1; }
+.qa-word.qa-word-wait { opacity: .35; letter-spacing: .2em; }
+.qa-word-hint { font-size: 17px; opacity: .75; margin-top: 4px; }
+.qa-choices { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; min-height: 0; padding: 6px; }
+.qa-card {
+  position: relative; border: 4px solid #1C1210; border-radius: 20px; background: #FFF8E8; padding: 14px;
+  display: flex; align-items: center; justify-content: center; min-height: 0; cursor: pointer;
+  box-shadow: 4px 4px 0 #1C1210; transition: transform .15s;
+}
+.qa-card img { max-width: 100%; max-height: 300px; object-fit: contain; }
+.qa-card.selected { border-color: #B3141C; outline: 5px solid #B3141C; transform: translateY(-6px); }
+.qa-card.is-correct { border-color: #1F6B3A; outline: 6px solid #1F8A3A; }
+.qa-card.is-wrong { border-color: #B3141C; opacity: .55; }
+.qa-letter {
+  position: absolute; top: -14px; left: -14px; width: 42px; height: 42px; border-radius: 50%;
+  background: #1C1210; color: #FFF4DC; display: grid; place-items: center; font-family: var(--display); font-size: 20px;
+}
+.qa-card.selected .qa-letter { background: #B3141C; }
+.qa-card.is-correct .qa-letter { background: #1F8A3A; }
+.qa-choices:has(.qa-card:only-child) { grid-template-columns: minmax(0, 380px); justify-content: center; }
+.qa-nfc {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  font-family: var(--display); font-size: 34px; text-align: center;
+}
+.qa-nfc .icon { width: 120px; height: 120px; }
+.qa-foot { justify-content: center; }

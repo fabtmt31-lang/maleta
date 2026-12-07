@@ -491,3 +491,10 @@ body {
 /* --- Diaporama --------------------------------------------------------------------- */
 .diaporama-caption { font-family: var(--display); font-weight: 400; background: var(--card); color: var(--rust); box-shadow: var(--shadow); }
 .diaporama-exit-hint { font-family: var(--body); background: var(--olive); color: var(--card); }
+
+/* v1.9 : Qué ausisses ? en Mercat */
+.qa-stage { background: var(--bg); color: var(--ink); }
+.qa-card, .qa-stage .golut-box { background: var(--card); border: 0; box-shadow: var(--shadow); }
+.qa-speaker { background: var(--rust); border: 0; box-shadow: var(--shadow); }
+.qa-card.selected { outline-color: var(--rust); }
+.qa-card.selected .qa-letter { background: var(--rust); }

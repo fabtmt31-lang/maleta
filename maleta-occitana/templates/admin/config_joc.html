@@ -17,13 +17,62 @@
 
 <div class="card elev">
   <div class="joc-tabs" role="tablist">
-    {%- if settings and settings.seconds is defined %}<button type="button" class="joc-tab" data-tab="reglages">Réglages</button>{% endif %}
+    {%- if settings and (settings.seconds is defined or game_id in ('calandreta_golut', 'que_ausisses')) %}<button type="button" class="joc-tab" data-tab="reglages">Réglages</button>{% endif %}
     <button type="button" class="joc-tab" data-tab="contenu">Contenu</button>
     <button type="button" class="joc-tab" data-tab="boutons">Boutons</button>
     {%- if settings and settings.records is defined %}<button type="button" class="joc-tab" data-tab="records">Recòrds</button>{% endif %}
   </div>
 
-  {%- if settings and settings.seconds is defined %}
+  {%- if game_id in ('calandreta_golut', 'que_ausisses') %}
+  <!-- v1.9 : reglages de Calandreta golut / Qué ausisses ? -->
+  <form method="post" class="joc-panel" data-panel="reglages">
+    <div class="joc-cols">
+      <div>
+        {%- if game_id == 'calandreta_golut' %}
+        <div class="field-block"><span class="field-label">Durée de la partie</span>
+          <div class="chips">{% for sec in golut_durations %}<label class="chip-radio"><input type="radio" name="duration" value="{{ sec }}" {{ 'checked' if settings.duration == sec }}><span>{{ seconds_label(sec) }}</span></label>{% endfor %}</div>
+          <small class="muted">Un nouveau mot toutes les 8 s ; ça accélère à chaque tour.</small>
+        </div>
+        {%- else %}
+        <div class="field-block"><span class="field-label">Mots par partie</span>
+          <div class="chips">{% for n in qa_counts %}<label class="chip-radio"><input type="radio" name="count" value="{{ n }}" {{ 'checked' if settings.count == n }}><span>{{ n }}</span></label>{% endfor %}</div>
+          <small class="muted">S'il y a moins d'objets que demandé, la partie les prend tous.</small>
+        </div>
+        <div class="field-block"><span class="field-label">Comment répondre</span>
+          <div class="chips">
+            <label class="chip-radio"><input type="radio" name="mode" value="images" {{ 'checked' if settings.mode == 'images' }}><span>4 images à l'écran</span></label>
+            <label class="chip-radio"><input type="radio" name="mode" value="nfc" {{ 'checked' if settings.mode == 'nfc' }}><span>poser l'objet (NFC)</span></label>
+          </div>
+          <small class="muted">Images : objets avec un son et une image. NFC : objets avec un son et un tag.</small>
+        </div>
+        {%- endif %}
+        <div class="field-block"><span class="field-label">Objets utilisés</span>
+          <div class="chips">
+            <label class="chip-radio"><input type="radio" name="objects_mode" value="all" {{ 'checked' if not settings.labels }}><span>tous</span></label>
+            <label class="chip-radio"><input type="radio" name="objects_mode" value="labels" {{ 'checked' if settings.labels }}><span>certaines étiquettes</span></label>
+          </div>
+          <div class="joc-labels {{ 'hidden' if not settings.labels }}" id="joc-labels">
+            {%- for label in labels %}
+            <label class="lab-check"><input type="checkbox" name="labels" value="{{ label.id }}" {{ 'checked' if label.id in settings.labels }}>
+              <span class="lab-chip"><i style="background:{{ label.color }}"></i>{{ label.name_oc }}</span></label>
+            {%- else %}<small class="muted">Aucune étiquette : <a href="{{ url_for('admin.labels_list') }}">en créer</a>.</small>{% endfor %}
+          </div>
+        </div>
+      </div>
+      <div>
+        {%- if game_id == 'calandreta_golut' %}
+        <div class="opt-row"><label class="switch"><input type="checkbox" name="jump" value="1" {{ 'checked' if settings.jump }}><span></span></label>
+          <div class="opt-text"><strong>Saut</strong><small>bouton 1 : l'alouette saute pour attraper plus haut</small></div></div>
+        <p class="muted">Points : +10 par bon objet, −5 par mauvais, +5 si tous les bons objets d'un tour sont attrapés. Série : à partir de 3 bons d'affilée, +5 de plus par bon objet, jusqu'au premier mauvais.</p>
+        <p class="muted">Seuls les objets avec un dessin validé (fond transparent) et « Utiliser dans Calandreta golut » coché tombent.</p>
+        {%- else %}
+        <p class="muted">La borne fait entendre le mot occitan ; on peut le réécouter avec le bouton 2. Le mot écrit s'affiche au bout de 5 s. Le temps total départage les recòrds.</p>
+        {%- endif %}
+      </div>
+    </div>
+    <div class="form-actions"><button type="submit" class="button">Enregistrer</button></div>
+  </form>
+  {%- elif settings and settings.seconds is defined %}
   <form method="post" class="joc-panel" data-panel="reglages">
     <div class="joc-cols">
       <div>
@@ -91,7 +140,11 @@
     {%- endif %}
   </div>
   <div class="joc-panel" data-panel="boutons">
-    {%- if not buttons_section %}
+    {%- if game_id == 'calandreta_golut' %}
+    <p>◀ ▶ : déplacer l'alouette (bouton maintenu). <strong>Valider</strong> (ou ▲) : sauter. <strong>Retour</strong> : abandonner. Ces boutons se règlent dans <a href="{{ url_for('admin.config_maneta') }}">Manèta & clavièr</a> (navigation).</p>
+    {%- elif game_id == 'que_ausisses' %}
+    <p>◀ ▶ : choisir l'image. <strong>Valider</strong> (ou le bouton 1 des jeux) : répondre. Bouton <strong>2</strong> : réécouter. <strong>Retour</strong> : abandonner. En variante NFC, on répond en posant l'objet.</p>
+    {%- elif not buttons_section %}
     <p>Navigation commune de la borne : ◀ ▶ choisir, ▲ ▼ changer de rubrique, <strong>Valider</strong> écouter puis pause / lecture, ◀ ▶ pendant l'écoute : −10 s / +10 s, <strong>Retour</strong> revenir à la liste. Ces boutons se règlent dans <a href="{{ url_for('admin.config_maneta') }}">Manèta & clavièr</a> (navigation).</p>
     {%- else %}
     <p>Les boutons de ce jeu se règlent dans <strong>Manèta & clavièr</strong>, volet « {{ game.label_oc }} ».</p>

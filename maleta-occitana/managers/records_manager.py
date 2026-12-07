@@ -21,6 +21,8 @@ BOARDS = [
     ("duel_occitan", "Quiz · Duèl (ganhaire)", "quiz_calandreta"),
     ("memoria_6", "Memòria · 6 parelhs", "memoria"),
     ("memoria_12", "Memòria · 12 parelhs", "memoria"),
+    ("calandreta_golut", "Calandreta golut", "calandreta_golut"),
+    ("que_ausisses", "Qué ausisses ?", "que_ausisses"),
 ]
 BOARD_LABELS = {key: label for key, label, _ in BOARDS}
 BOARD_SETTING = {key: game for key, _, game in BOARDS}

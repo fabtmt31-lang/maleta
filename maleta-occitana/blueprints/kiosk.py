@@ -107,6 +107,22 @@ def _int(value, default=None):
         return default
 
 
+@kiosk_bp.route("/golut/end", methods=["POST"])
+def golut_end():
+    """v1.9 : fin d'une partie de Calandreta golut (le jeu tourne dans la page)."""
+    data = request.get_json(silent=True) or {}
+    ok = current_app.extensions["game_controller"].golut_finished(_int(data.get("id")), data)
+    return jsonify({"ok": bool(ok)})
+
+
+@kiosk_bp.route("/que_ausisses/select", methods=["POST"])
+def qa_select():
+    """v1.9 : clic / toucher sur une image de Qué ausisses ?"""
+    data = request.get_json(silent=True) or {}
+    current_app.extensions["game_controller"].select_qa(_int(data.get("index"), -1))
+    return jsonify({"ok": True})
+
+
 @kiosk_bp.route("/escota/<what>", methods=["POST"])
 def escota_event(what):
     """v1.8 : Escota occitan -- clic sur une carte (select) ou un filtre

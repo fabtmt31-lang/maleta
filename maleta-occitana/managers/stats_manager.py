@@ -55,6 +55,8 @@ ACTIVITIES = {
     "aprene": {"label": "aprene", "group": "jocs_amagats", "scored": False},
     "jocs": {"label": "Centre de jòcs", "group": "jocs_amagats", "scored": False},
     "escota_occitan": {"label": "Escota occitan", "group": "escota_occitan", "scored": False},
+    "calandreta_golut": {"label": "Calandreta golut", "group": "calandreta_golut", "scored": True},
+    "que_ausisses": {"label": "Qué ausisses ?", "group": "que_ausisses", "scored": True},
 }
 GROUPS = [
     ("descoberta", "Descoberta (objèctes)", "#2a78d6"),
@@ -66,11 +68,14 @@ GROUPS = [
     ("troba_objecte", "Tròba l'objècte", "#6250d6"),
     ("jocs_amagats", "Jòcs amagats", "#e34948"),
     ("escota_occitan", "Escota occitan", "#4a7f9e"),
+    ("calandreta_golut", "Calandreta golut", "#9c6b30"),
+    ("que_ausisses", "Qué ausisses ?", "#c2467a"),
 ]
 GROUP_COLOR = {key: color for key, _, color in GROUPS}
 # Parties « jouees » (les consultations d'objets ne sont pas des parties).
 GAMES = [key for key in ACTIVITIES if key != "descoberta"]
-WITH_END = ("troba_objecte", "vertadier", "duel_occitan", "memoria", "memoria_vilatge", "quiz_calandreta")
+WITH_END = ("troba_objecte", "vertadier", "duel_occitan", "memoria", "memoria_vilatge", "quiz_calandreta",
+            "calandreta_golut", "que_ausisses")
 
 _STATE_ACTIVITY = {
     "troba": "troba_objecte", "troba_fin": "troba_objecte",
@@ -79,6 +84,8 @@ _STATE_ACTIVITY = {
     "quiz": "quiz_calandreta", "quiz_fin": "quiz_calandreta",
     "memoria": "memoria", "memoria_fin": "memoria",
     "memoria_vilatge": "memoria", "memoria_vilatge_fin": "memoria",
+    "golut": "calandreta_golut", "golut_fin": "calandreta_golut",
+    "que_ausisses": "que_ausisses", "que_ausisses_fin": "que_ausisses",
 }
 # Ou trouver les questions de chaque jeu dans l'instantane du GameController.
 _ITEMS = {
@@ -86,6 +93,7 @@ _ITEMS = {
     "vertadier": ("vertadier", "words", "word_fr"),
     "quiz_calandreta": ("quiz", "questions", "question_fr"),
     "duel_occitan": ("duel", "questions", "question_fr"),
+    "que_ausisses": ("qa", "words", "name_oc"),
 }
 
 
@@ -296,6 +304,8 @@ class StatsRecorder:
 
 
 def _score(snap, activity):
+    if activity == "calandreta_golut":
+        return (snap.get("golut") or {}).get("score"), None
     if activity in ("memoria", "memoria_vilatge"):
         game = snap.get("memoria") or {}
         return game.get("attempts"), game.get("total_pairs")

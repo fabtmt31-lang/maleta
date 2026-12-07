@@ -1166,6 +1166,8 @@ GAME_PAGES = {
     "quiz_calandreta": {"content": ("admin.quiz_list", "Questions (1 et 2 joueurs)"), "buttons": "quiz"},
     "memoria": {"content": ("admin.labels_list", "Thèmes (étiquettes)"), "buttons": "memoria"},
     "escota_occitan": {"content": ("admin.escota_list", "Sons et vidéos"), "buttons": None},
+    "calandreta_golut": {"content": ("admin.objects_list", "Objets avec un dessin pour les jeux"), "buttons": None},
+    "que_ausisses": {"content": ("admin.objects_list", "Objets avec un son"), "buttons": None},
 }
 
 
@@ -1183,6 +1185,10 @@ def _game_summaries():
         "quiz_calandreta": f"{questions} question(s)",
         "memoria": f"{len(_memoria_themes())} thème(s) · {villages} vilatge(s)",
         "escota_occitan": f"{escota_manager.counts()['active']} élément(s) actif(s)",
+        "calandreta_golut": f"{len(object_manager.list_game_drawings())} dessin(s) pour les jeux",
+        "que_ausisses": "{} objet(s) avec son et image · {} avec son et tag".format(
+            sum(1 for o in object_manager.list_objects(only_active=True) if o["audio_filename"] and o["image_filename"]),
+            sum(1 for o in object_manager.list_objects_with_tag(only_active=True) if o["audio_filename"])),
     }
 
 
@@ -1218,13 +1224,19 @@ def config_joc(game_id):
                 except (TypeError, ValueError):
                     pass
             settings_manager.set_game_settings("duel_occitan", duel)
+        if game_id == "calandreta_golut":
+            values = {"duration": request.form.get("duration"), "jump": bool(request.form.get("jump")),
+                      "labels": _form_label_ids() if request.form.get("objects_mode") == "labels" else []}
+        if game_id == "que_ausisses":
+            values = {"count": request.form.get("count"), "mode": request.form.get("mode") or "images",
+                      "labels": _form_label_ids() if request.form.get("objects_mode") == "labels" else []}
         if game_id == "troba_objecte":
             values["skip"] = bool(request.form.get("skip"))
             values["hint"] = bool(request.form.get("hint"))
             values["labels"] = (_form_label_ids() if request.form.get("objects_mode") == "labels" else [])
         cleaned = {}
         for key, value in values.items():
-            if key in ("seconds", "count"):
+            if key in ("seconds", "count", "duration"):
                 try:
                     cleaned[key] = int(value)
                 except (TypeError, ValueError):
@@ -1246,7 +1258,8 @@ def config_joc(game_id):
         enabled=game_id not in ui["hidden"], summary=_game_summaries()[game_id],
         content_endpoint=page["content"][0], content_label=page["content"][1], buttons_section=page["buttons"],
         seconds_choices=seconds_choices, count_choices=count_choices, seconds_label=_seconds_label,
-        labels=label_manager.list_labels() if game_id == "troba_objecte" else [],
+        labels=label_manager.list_labels() if game_id in ("troba_objecte", "calandreta_golut", "que_ausisses") else [],
+        golut_durations=settings_manager.GOLUT_DURATION_CHOICES, qa_counts=settings_manager.QA_COUNT_CHOICES,
         duel=all_settings["duel_occitan"] if game_id == "quiz_calandreta" else None,
         themes=_memoria_themes() if game_id == "memoria" else [],
         memoria_min=6,

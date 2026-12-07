@@ -90,14 +90,14 @@ def test_bulk_actions_other_lists(tmp_path):
 def test_fin_title_is_editable(tmp_path):
     app, client = make_client(tmp_path / "pc", demo=False)
     page = client.get("/").get_data(as_text=True)
-    assert page.count("Cric e crac, es acabat !") == 5 and "Fin del Quiz" not in page
+    assert page.count("Cric e crac, es acabat !") == 7 and "Fin del Quiz" not in page
     assert "Titre de fin de partie" in client.get("/admin/config").get_data(as_text=True)
     sm = sys.modules["managers.settings_manager"]
     with app.app_context():
         texts = sm.get_kiosk_texts()
         texts["fin_title"] = "Acabat !"
         sm.set_kiosk_texts(texts)
-    assert client.get("/").get_data(as_text=True).count("Acabat !") == 5
+    assert client.get("/").get_data(as_text=True).count("Acabat !") == 7
 
 
 def test_duel_answers_numbered_and_player_buttons(tmp_path):

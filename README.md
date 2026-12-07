@@ -49,6 +49,31 @@ une des deux mauvaises, tirée au hasard. Les questions propres au Duèl des
 anciens exports sont ignorées à l'import, sans erreur. Les boutons de la
 manette restent propres à chaque jeu.
 
+## Calandreta golut et Qué ausisses ? (v1.9)
+
+Deux nouveaux jeux dans le menu (réglages : *Configuracion > Jòcs*).
+
+**Calandreta golut** (l'alouette vorace).
+- Le mot occitan s'affiche et se fait entendre. L'alouette (◀▶, bouton 1 pour sauter) attrape les dessins qui y correspondent.
+- Durée de la partie : 1 minute par défaut (30 s à 2 min), en tours de 8 s qui accélèrent.
+- Points :
+  - +10 par bon objet ;
+  - −5 par mauvais objet ;
+  - **sèria** dès 3 bons d'affilée : bonus de 5 × la série ;
+  - +5 quand aucun bon objet du tour n'a été manqué.
+- Seuls les objets avec un **dessin pour les jeux** validé (PNG transparent, *Objèctes > Dessin pour les jeux*) tombent ; il en faut au moins 3. Les étiquettes peuvent limiter le choix.
+- Avec le clavier ou une manette branchée sur le PC de la borne, on peut garder la direction appuyée. Le saut peut être désactivé.
+
+**Qué ausisses ?**
+- La borne prononce un mot.
+- Avec la variante **images**, on choisit parmi 4 images (A–D).
+- Avec la variante **NFC**, on pose sur la maleta l'objet entendu.
+- Le bouton 2 fait réécouter. Le mot écrit apparaît au bout de 5 s.
+- Une partie compte 10 mots par défaut (5 à 20). Le temps total départage les joueurs pour les recòrds.
+- Objets utilisés : ceux qui ont un son et une image (au moins 4), ou un son et un tag NFC (au moins 2).
+
+Les deux jeux ont leurs **recòrds** (à activer, comme les autres).
+
 ## Escota occitan (v1.8)
 
 Une tuile du menu pour écouter des sons et regarder des vidéos en occitan :

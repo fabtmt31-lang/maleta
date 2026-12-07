@@ -407,3 +407,11 @@ body {
 .esc-track { border-color: var(--gold-line); background: var(--navy-2); }
 .esc-bar { background: var(--gold); }
 .esc-state { background: var(--gold); color: var(--navy); }
+
+/* v1.9 : Qué ausisses ? en Nuech */
+.qa-stage { background: var(--navy); color: var(--cream); }
+.qa-card, .qa-stage .golut-box { background: var(--navy-2); border-color: var(--gold-line); box-shadow: none; color: var(--cream); }
+.qa-speaker { background: var(--coral); border-color: var(--gold); box-shadow: none; }
+.qa-card.selected { border-color: var(--gold); outline-color: var(--gold); }
+.qa-letter { background: var(--gold); color: var(--navy); }
+.qa-card.selected .qa-letter { background: var(--coral); color: var(--cream); }
