@@ -274,7 +274,7 @@ def set_drawing(object_id, filename, use_in_game):
 
 
 def drawing_report():
-    """v1.9.1 : pourquoi chaque objet actif est (ou n'est pas) dans
+    """v1.91 : pourquoi chaque objet actif est (ou n'est pas) dans
     Calandreta golut. status : ok | not_ticked | not_transparent | unreadable
     | no_drawing."""
     report = []

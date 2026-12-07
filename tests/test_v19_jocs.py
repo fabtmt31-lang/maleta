@@ -163,7 +163,7 @@ def test_admin_pages(tmp_path):
 
 
 def test_golut_drawing_report_and_tick(tmp_path):
-    """v1.9.1 : photo seule, dessin ajoute plus tard a un objet existant (case
+    """v1.91 : photo seule, dessin ajoute plus tard a un objet existant (case
     cochee par defaut), dessin non coche -> bouton pour tout valider."""
     app, client, gc = setup(tmp_path)
     for name in ("A", "B", "C"):

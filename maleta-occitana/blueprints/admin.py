@@ -1214,7 +1214,7 @@ def config_joc(game_id):
     all_settings = settings_manager.get_game_settings()
     settings = all_settings.get(game_id)
     if request.method == "POST" and game_id == "calandreta_golut" and request.form.get("action") == "tick_drawings":
-        # v1.9.1 : dessins transparents ajoutes sans cocher la case du jeu
+        # v1.91 : dessins transparents ajoutes sans cocher la case du jeu
         n = 0
         for o in object_manager.drawing_report():
             if o["status"] == "not_ticked":

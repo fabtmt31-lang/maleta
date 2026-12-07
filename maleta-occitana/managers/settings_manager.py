@@ -362,7 +362,7 @@ ACTIVITY_CONTROL_SECTIONS = [
         ),
         "actions": [],
     },
-    # v1.9.1 : jeux sans bouton propre -- le volet dit quel bouton fait quoi.
+    # v1.91 : jeux sans bouton propre -- le volet dit quel bouton fait quoi.
     {
         "id": "calandreta_golut", "icon": "calandreta_golut",
         "title": "Calandreta golut",
