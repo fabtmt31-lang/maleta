@@ -399,3 +399,12 @@ img { display: block; }
 /* v1.7 : message « casque branché » */
 .sound-toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); z-index: 1000; padding: 14px 24px; border-radius: 16px; background: #1C1210; color: #fff; font: 700 22px system-ui, sans-serif; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
 .sound-toast.hidden { display: none; }
+
+/* v1.8 : indice de Tròba (1re lettre du mot francais, a la moitie du temps) */
+.troba-hint {
+  margin-top: 10px; padding: 6px 18px; border-radius: 999px;
+  background: rgba(245, 197, 24, 0.22); border: 2px dashed currentColor;
+  font-size: 1.4rem; font-weight: 700; letter-spacing: 0.04em;
+  animation: trobaHintIn 0.35s ease-out;
+}
+@keyframes trobaHintIn { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }

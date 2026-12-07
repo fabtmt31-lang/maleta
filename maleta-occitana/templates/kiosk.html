@@ -275,9 +275,10 @@
             <img id="troba-reveal-image" src="" alt="">
           </div>
           <div class="q-word" id="troba-word-oc"></div>
+          <div class="troba-hint hidden" id="troba-hint"></div>
           <div class="q-feedback" id="troba-feedback"></div>
         </div>
-        <div class="timer-row">
+        <div class="timer-row" id="troba-timer-row">
           <span class="timer-icon">{{ m.icon('timer') }}</span>
           <div class="timer-track"><div class="timer-bar" id="troba-timer-bar"></div></div>
         </div>
@@ -288,7 +289,7 @@
           <div class="nfc-banner-text"><div class="nfc-banner-oc">{{ texts.nfc_banner_oc }}</div></div>
         </div>
         <div class="hints">
-          {%- if action_labels.troba_skip %}<span class="hint">{{ m.key(action_labels.troba_skip) }}<span>passar</span></span>{% endif %}
+          {%- if action_labels.troba_skip %}<span class="hint" id="troba-skip-hint">{{ m.key(action_labels.troba_skip) }}<span>passar</span></span>{% endif %}
           <span class="hint">{{ m.key(action_labels.back) }}<span>per abandonar e tornar al menú</span></span></div>
       </footer>
     </div>

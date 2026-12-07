@@ -119,3 +119,12 @@
     }
   });
 })();
+
+// v1.8 : lien « Boutons » d'une rubrique de jeu -> ouvre le volet vise.
+(function () {
+  const target = window.location.hash && document.getElementById(window.location.hash.slice(1));
+  if (target && target.tagName === "DETAILS") {
+    target.open = true;
+    target.scrollIntoView({ block: "start" });
+  }
+})();

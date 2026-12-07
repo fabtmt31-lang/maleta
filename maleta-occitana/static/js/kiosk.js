@@ -613,7 +613,16 @@ function showTroba(payload) {
     lastTrobaAudioKey = null;
   }
 
-  if (!payload.feedback) {
+  // v1.8 : reglages de Configuracion > Jòcs > Tròba
+  const hintEl = $("troba-hint");
+  hintEl.textContent = payload.hint ? "Indici : " + payload.hint + "…" : "";
+  hintEl.classList.toggle("hidden", !payload.hint);
+  const skipHint = $("troba-skip-hint");
+  if (skipHint) skipHint.classList.toggle("hidden", payload.skip_enabled === false);
+  const unlimited = !payload.seconds_per_word;
+  $("troba-timer-row").classList.toggle("hidden", unlimited);
+
+  if (!payload.feedback && !unlimited) {
     startTimer("troba", "troba-timer-bar", "troba", payload.seconds_per_word * 1000, payload.time_left);
   } else {
     stopTimer("troba", "troba-timer-bar");

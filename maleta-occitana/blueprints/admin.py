@@ -1042,7 +1042,108 @@ def config_jocs():
         flash("Jeux et interface enregistrés : la borne est à jour.")
         return redirect(url_for("admin.config_jocs"))
     return render_template("admin/config_jocs.html", ui=settings_manager.get_ui_settings(), games=_game_labels(),
+                           summaries=_game_summaries(), game_settings=settings_manager.get_game_settings(),
+                           seconds_label=_seconds_label,
                            columns=settings_manager.UI_COLUMNS, return_choices=settings_manager.UI_RETURN_SECONDS)
+
+
+# --- v1.8 : une rubrique par jeu (Configuracion > Jòcs > <jeu>) ---------------------
+
+# Onglet Contenu (liste a remplir) et volet Manèta & clavièr de chaque jeu.
+GAME_PAGES = {
+    "troba_objecte": {"content": ("admin.objects_list", "Objets avec tag NFC"), "buttons": "troba"},
+    "vertadier": {"content": ("admin.vertadier_list", "Mots"), "buttons": "vertadier"},
+    "quiz_calandreta": {"content": ("admin.quiz_list", "Questions (communes au Duèl)"), "buttons": "quiz"},
+    "duel_occitan": {"content": ("admin.quiz_list", "Questions (communes au Quiz)"), "buttons": "duel"},
+    "memoria": {"content": ("admin.objects_list", "Objets avec image"), "buttons": "memoria"},
+    "memoria_vilatge": {"content": ("admin.villages_list", "Vilatges"), "buttons": "memoria"},
+}
+
+
+def _game_summaries():
+    """Resume du contenu de chaque jeu, pour les cartes de Configuracion > Jòcs."""
+    from managers import quiz_manager, vertadier_manager, village_manager
+    tagged = len(object_manager.list_objects_with_tag(only_active=True))
+    images = sum(1 for o in object_manager.list_objects(only_active=True) if o["image_filename"])
+    words = len(vertadier_manager.list_words(only_active=True))
+    questions = len(quiz_manager.list_questions(only_active=True))
+    villages = len(village_manager.list_villages(only_active=True))
+    return {
+        "troba_objecte": f"{tagged} objet(s) avec tag",
+        "vertadier": f"{words} mot(s)",
+        "quiz_calandreta": f"{questions} question(s)",
+        "duel_occitan": f"{questions} question(s)",
+        "memoria": f"{images} objet(s) avec image",
+        "memoria_vilatge": f"{villages} vilatge(s)",
+    }
+
+
+def _seconds_label(seconds):
+    if not seconds:
+        return "sans limite"
+    if seconds < 60:
+        return f"{seconds} s"
+    return f"{seconds // 60} min" + (f" {seconds % 60}" if seconds % 60 else "")
+
+
+@admin_bp.route("/config/jocs/<game_id>", methods=["GET", "POST"])
+@login_required
+def config_joc(game_id):
+    games = _game_labels()
+    if game_id not in games or game_id not in GAME_PAGES:
+        abort(404)
+    all_settings = settings_manager.get_game_settings()
+    settings = all_settings.get(game_id)
+    if request.method == "POST" and settings is not None:
+        values = {"seconds": request.form.get("seconds"), "count": request.form.get("count")}
+        if game_id == "troba_objecte":
+            values["skip"] = bool(request.form.get("skip"))
+            values["hint"] = bool(request.form.get("hint"))
+            values["labels"] = (_form_label_ids() if request.form.get("objects_mode") == "labels" else [])
+        cleaned = {}
+        for key, value in values.items():
+            if key in ("seconds", "count"):
+                try:
+                    cleaned[key] = int(value)
+                except (TypeError, ValueError):
+                    continue
+            else:
+                cleaned[key] = value
+        settings_manager.set_game_settings(game_id, cleaned)
+        current_app.extensions["game_controller"].reload_settings()
+        flash(f"Réglages de {games[game_id]['label_oc']} enregistrés : la borne est à jour.")
+        return redirect(url_for("admin.config_joc", game_id=game_id))
+    ui = settings_manager.get_ui_settings()
+    page = GAME_PAGES[game_id]
+    if game_id == "troba_objecte":
+        seconds_choices, count_choices = settings_manager.TROBA_SECONDS_CHOICES, settings_manager.TROBA_COUNT_CHOICES
+    else:
+        seconds_choices, count_choices = settings_manager.QUESTION_SECONDS_CHOICES, settings_manager.QUESTION_COUNT_CHOICES
+    return render_template(
+        "admin/config_joc.html", game_id=game_id, game=games[game_id], settings=settings,
+        enabled=game_id not in ui["hidden"], summary=_game_summaries()[game_id],
+        content_endpoint=page["content"][0], content_label=page["content"][1], buttons_section=page["buttons"],
+        seconds_choices=seconds_choices, count_choices=count_choices, seconds_label=_seconds_label,
+        labels=label_manager.list_labels() if game_id == "troba_objecte" else [],
+    )
+
+
+@admin_bp.route("/config/jocs/<game_id>/actiu", methods=["POST"])
+@login_required
+def config_joc_toggle(game_id):
+    """Interrupteur marche / arret d'une carte de jeu."""
+    if game_id not in settings_manager.GAME_IDS:
+        abort(404)
+    ui = settings_manager.get_ui_settings()
+    hidden = [g for g in ui["hidden"] if g != game_id]
+    if not request.form.get("enabled"):
+        hidden.append(game_id)
+    if len(hidden) == len(settings_manager.GAME_IDS):
+        flash("Il faut garder au moins un jeu dans le menu.")
+    else:
+        settings_manager.set_ui_settings({"hidden": hidden})
+        current_app.extensions["game_controller"].reload_settings()
+    return redirect(request.form.get("next") or url_for("admin.config_jocs"))
 
 
 @admin_bp.route("/config/diaporama", methods=["GET", "POST"])

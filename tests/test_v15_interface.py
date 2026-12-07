@@ -58,7 +58,7 @@ def test_games_order_hidden_and_vertical_navigation(tmp_path):
     app, client = make_client(tmp_path / "pc", demo=False)
     controller = _controller(app)
     page = client.get("/admin/config/jocs").get_data(as_text=True)
-    assert "Jeux proposés dans le menu" in page and "Disposition des tuiles" in page
+    assert "Ordre des tuiles" in page and "Disposition des tuiles" in page
     # Duèl et Vilatges masques, Quiz en premier, 2 colonnes, sans icone Admin
     form = {"order": "quiz_calandreta,troba_objecte,vertadier,duel_occitan,memoria,memoria_vilatge",
             "columns": "2", "show_quiz_calandreta": "1", "show_troba_objecte": "1", "show_vertadier": "1",

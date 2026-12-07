@@ -49,6 +49,29 @@ une des deux mauvaises, tirée au hasard. Les questions propres au Duèl des
 anciens exports sont ignorées à l'import, sans erreur. Les boutons de la
 manette restent propres à chaque jeu.
 
+## Une rubrique par jeu (v1.8)
+
+*Admin > Configuracion > Jòcs e interfàcia* : une carte par jeu, avec son
+interrupteur (dans le menu ou arrêté), le résumé de son contenu et un lien
+**Régler →** vers sa rubrique. Chaque rubrique a des onglets :
+
+- **Réglages** : temps par question et nombre de questions par partie ;
+- **Contenu** : la liste à remplir ;
+- **Boutons** : son volet de Manèta & clavièr ;
+- **Recòrds** : les scores du jeu.
+
+Pour **Tròba l'objècte**, les réglages sont plus complets :
+
+- temps par objet de 10 s à 2 min, ou sans limite (la barre de temps
+  disparaît) ;
+- nombre d'objets par partie : 3, 5, 8, 10, 15, 20 ou tous ;
+- objets de certaines étiquettes seulement ;
+- bouton « passer » activable ;
+- indice facultatif : la 1re lettre du mot français, à la moitié du temps.
+
+Les variables `MALETA_TROBA_SECONDS`, `MALETA_QUIZ_QUESTIONS`… restent les
+valeurs par défaut.
+
 ## Étiquettes et dessins des objets (v1.8)
 
 *Admin > Objèctes & tags > Etiquetas* : la liste officielle des étiquettes

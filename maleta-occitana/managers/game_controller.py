@@ -373,6 +373,7 @@ class GameController:
 
         self._idle_timer = None
         self._troba_word_timer = None
+        self._troba_hint_timer = None  # v1.8 : indice a la moitie du temps
         self._troba_feedback_timer = None
         self._troba_fin_timer = None
         self._vertadier_word_timer = None
@@ -846,12 +847,14 @@ class GameController:
         with self.app.app_context():
             ui = settings_manager.get_ui_settings()
             diaporama = settings_manager.get_diaporama_settings()
+            games = settings_manager.get_game_settings()
         by_id = {a["id"]: a for a in MENU_ACTIVITIES}
         activities = [by_id[g] for g in ui["order"] if g in by_id and g not in ui["hidden"]]
         extras = [icon for icon, key in (("diaporama", "show_diapo_icon"), ("admin", "show_admin_icon")) if ui[key]]
         with self._lock:
             self.ui = ui
             self.diaporama_settings = diaporama
+            self.game_settings = games
             self.menu_activities = activities
             self.menu_extras = extras
             if ui["columns"] != "auto":
@@ -898,10 +901,19 @@ class GameController:
 
     # --- Tròba l'objècte -------------------------------------------------------
 
+    def _game_setting(self, game_id, key, default):
+        """v1.8 : reglage d'un jeu (Configuracion > Jòcs), lu par reload_settings."""
+        return (getattr(self, "game_settings", None) or {}).get(game_id, {}).get(key, default)
+
     def start_troba(self):
         self._cancel_all_timers()
         with self.app.app_context():
             eligible = [dict(o) for o in object_manager.list_objects_with_tag(only_active=True)]
+            label_ids = self._game_setting("troba_objecte", "labels", [])
+            if label_ids:
+                # v1.8 : seulement les objets de certaines etiquettes
+                allowed = label_manager.object_ids_with_labels(label_ids) or set()
+                eligible = [o for o in eligible if o["id"] in allowed]
 
         if not eligible:
             # Pas d'objet tague : rien a demander. On le signale via
@@ -910,7 +922,8 @@ class GameController:
             return
 
         random.shuffle(eligible)
-        words = eligible[: config.TROBA_ROUND_WORD_COUNT]
+        count = self._game_setting("troba_objecte", "count", config.TROBA_ROUND_WORD_COUNT)
+        words = eligible[:count] if count else eligible  # 0 = tous
 
         with self._lock:
             self._bump_epoch_locked()
@@ -919,11 +932,30 @@ class GameController:
         self._broadcast_state()
         self._start_troba_word_timer()
 
+    def _troba_seconds(self):
+        return self._game_setting("troba_objecte", "seconds", config.TROBA_SECONDS_PER_WORD)
+
     def _start_troba_word_timer(self):
         self._cancel_troba_word_timer()
+        seconds = self._troba_seconds()
         with self._lock:
-            _arm_deadline_locked(self.troba, config.TROBA_SECONDS_PER_WORD)
-        self._start_epoch_timer("_troba_word_timer", config.TROBA_SECONDS_PER_WORD, self._on_troba_timeout)
+            if self.troba is not None:
+                self.troba["hint"] = False
+            if seconds:
+                _arm_deadline_locked(self.troba, seconds)
+        if seconds:
+            self._start_epoch_timer("_troba_word_timer", seconds, self._on_troba_timeout)
+        if self._game_setting("troba_objecte", "hint", False):
+            # v1.8 : indice (1re lettre du mot francais) a la moitie du temps ;
+            # sans limite de temps, au bout de 30 s.
+            self._start_epoch_timer("_troba_hint_timer", seconds / 2 if seconds else 30, self._on_troba_hint)
+
+    def _on_troba_hint(self):
+        with self._lock:
+            if self.state != STATE_TROBA or self.troba is None or self.troba["feedback"] is not None:
+                return
+            self.troba["hint"] = True
+        self._broadcast_state()
 
     def _on_troba_timeout(self):
         with self._lock:
@@ -943,6 +975,8 @@ class GameController:
     def _skip_troba_word(self):
         """v1.5 : bouton « passer cet objet » -- comme un temps ecoule :
         l'objet attendu est revele, puis on passe au suivant."""
+        if not self._game_setting("troba_objecte", "skip", True):
+            return  # v1.8 : bouton « passer » desactive dans Configuracion
         with self._lock:
             if self.state != STATE_TROBA or self.troba is None or self.troba["feedback"] is not None:
                 return
@@ -1029,7 +1063,7 @@ class GameController:
             return
 
         random.shuffle(eligible)
-        words = eligible[: config.VERTADIER_ROUND_WORD_COUNT]
+        words = eligible[: self._game_setting("vertadier", "count", config.VERTADIER_ROUND_WORD_COUNT)]
 
         with self._lock:
             self._bump_epoch_locked()
@@ -1041,9 +1075,9 @@ class GameController:
     def _start_vertadier_word_timer(self):
         self._cancel_vertadier_word_timer()
         with self._lock:
-            _arm_deadline_locked(self.vertadier, config.VERTADIER_SECONDS_PER_WORD)
+            _arm_deadline_locked(self.vertadier, self._game_setting("vertadier", "seconds", config.VERTADIER_SECONDS_PER_WORD))
         self._start_epoch_timer(
-            "_vertadier_word_timer", config.VERTADIER_SECONDS_PER_WORD, self._on_vertadier_timeout
+            "_vertadier_word_timer", self._game_setting("vertadier", "seconds", config.VERTADIER_SECONDS_PER_WORD), self._on_vertadier_timeout
         )
 
     def _on_vertadier_timeout(self):
@@ -1121,7 +1155,7 @@ class GameController:
             return
 
         random.shuffle(eligible)
-        questions = [duel_question_from_quiz(q) for q in eligible[: config.DUEL_ROUND_QUESTION_COUNT]]
+        questions = [duel_question_from_quiz(q) for q in eligible[: self._game_setting("duel_occitan", "count", config.DUEL_ROUND_QUESTION_COUNT)]]
 
         with self._lock:
             self._bump_epoch_locked()
@@ -1141,8 +1175,8 @@ class GameController:
     def _start_duel_question_timer(self):
         self._cancel_duel_question_timer()
         with self._lock:
-            _arm_deadline_locked(self.duel, config.DUEL_SECONDS_PER_QUESTION)
-        self._start_epoch_timer("_duel_question_timer", config.DUEL_SECONDS_PER_QUESTION, self._on_duel_timeout)
+            _arm_deadline_locked(self.duel, self._game_setting("duel_occitan", "seconds", config.DUEL_SECONDS_PER_QUESTION))
+        self._start_epoch_timer("_duel_question_timer", self._game_setting("duel_occitan", "seconds", config.DUEL_SECONDS_PER_QUESTION), self._on_duel_timeout)
 
     def _on_duel_timeout(self):
         with self._lock:
@@ -1462,7 +1496,7 @@ class GameController:
             return
 
         random.shuffle(eligible)
-        questions = eligible[: config.QUIZ_ROUND_QUESTION_COUNT]
+        questions = eligible[: self._game_setting("quiz_calandreta", "count", config.QUIZ_ROUND_QUESTION_COUNT)]
 
         with self._lock:
             self._bump_epoch_locked()
@@ -1474,8 +1508,8 @@ class GameController:
     def _start_quiz_word_timer(self):
         self._cancel_quiz_word_timer()
         with self._lock:
-            _arm_deadline_locked(self.quiz, config.QUIZ_SECONDS_PER_QUESTION)
-        self._start_epoch_timer("_quiz_word_timer", config.QUIZ_SECONDS_PER_QUESTION, self._on_quiz_timeout)
+            _arm_deadline_locked(self.quiz, self._game_setting("quiz_calandreta", "seconds", config.QUIZ_SECONDS_PER_QUESTION))
+        self._start_epoch_timer("_quiz_word_timer", self._game_setting("quiz_calandreta", "seconds", config.QUIZ_SECONDS_PER_QUESTION), self._on_quiz_timeout)
 
     def _on_quiz_timeout(self):
         with self._lock:
@@ -1595,6 +1629,9 @@ class GameController:
         if self._troba_word_timer is not None:
             self._troba_word_timer.cancel()
             self._troba_word_timer = None
+        if getattr(self, "_troba_hint_timer", None) is not None:
+            self._troba_hint_timer.cancel()
+            self._troba_hint_timer = None
 
     def _cancel_troba_feedback_timer(self):
         if self._troba_feedback_timer is not None:
@@ -1836,8 +1873,7 @@ class GameController:
             "fullscreen": bool(row["fullscreen"]) if "fullscreen" in row.keys() else False,
         }
 
-    @staticmethod
-    def _troba_payload(state, troba):
+    def _troba_payload(self, state, troba):
         if troba is None:
             # Etat incoherent (ne devrait pas arriver) -- on repli sur le menu
             # plutot que de renvoyer un payload que le client ne saurait pas
@@ -1873,12 +1909,13 @@ class GameController:
             # reponse donnee, pour que kiosk.js puisse jouer le son de
             # l'objet trouve en retour (voir showTroba dans kiosk.js).
             "audio_filename": current_word["audio_filename"] if troba["feedback"] else None,
-            "seconds_per_word": config.TROBA_SECONDS_PER_WORD,
+            "seconds_per_word": self._troba_seconds(),  # 0 = sans limite (v1.8)
             "time_left": _time_left(troba),
+            "skip_enabled": self._game_setting("troba_objecte", "skip", True),
+            "hint": (current_word.get("name_fr") or "")[:1].upper() if troba.get("hint") and not troba["feedback"] else None,
         }
 
-    @staticmethod
-    def _vertadier_payload(state, vertadier):
+    def _vertadier_payload(self, state, vertadier):
         if vertadier is None:
             # Etat incoherent (ne devrait pas arriver) -- meme repli que
             # _troba_payload ci-dessus.
@@ -1896,7 +1933,7 @@ class GameController:
             "score": vertadier["score"],
             "feedback": vertadier["feedback"],
             "word_fr": current_word["word_fr"],
-            "seconds_per_word": config.VERTADIER_SECONDS_PER_WORD,
+            "seconds_per_word": self._game_setting("vertadier", "seconds", config.VERTADIER_SECONDS_PER_WORD),
             "time_left": _time_left(vertadier),
         }
         if vertadier["feedback"] is not None:
@@ -1907,8 +1944,7 @@ class GameController:
             payload["explanation"] = current_word["explanation"]
         return payload
 
-    @staticmethod
-    def _duel_payload(state, duel):
+    def _duel_payload(self, state, duel):
         if duel is None:
             # Etat incoherent (ne devrait pas arriver) -- meme repli que
             # _troba_payload/_vertadier_payload ci-dessus.
@@ -1945,7 +1981,7 @@ class GameController:
             "question_fr": current_question["question_fr"],
             "choice_a": current_question["choice_a"],
             "choice_b": current_question["choice_b"],
-            "seconds_per_question": config.DUEL_SECONDS_PER_QUESTION,
+            "seconds_per_question": self._game_setting("duel_occitan", "seconds", config.DUEL_SECONDS_PER_QUESTION),
             "time_left": _time_left(duel),
         }
         if duel["feedback"] is not None:
@@ -2039,8 +2075,7 @@ class GameController:
             "activity_label_oc": activity_label_oc,
         }
 
-    @staticmethod
-    def _quiz_payload(state, quiz):
+    def _quiz_payload(self, state, quiz):
         if quiz is None:
             # Etat incoherent (ne devrait pas arriver) -- meme repli que les
             # autres jeux ci-dessus.
@@ -2061,7 +2096,7 @@ class GameController:
             "choice_a": current_question["choice_a"],
             "choice_b": current_question["choice_b"],
             "choice_c": current_question["choice_c"],
-            "seconds_per_question": config.QUIZ_SECONDS_PER_QUESTION,
+            "seconds_per_question": self._game_setting("quiz_calandreta", "seconds", config.QUIZ_SECONDS_PER_QUESTION),
             "time_left": _time_left(quiz),
         }
         if quiz["feedback"] is not None:

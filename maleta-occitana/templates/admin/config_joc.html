@@ -1,0 +1,102 @@
+{% extends "admin/base.html" %}
+{% import 'kiosk/_macros.html' as m %}
+{% block title %}{{ game.label_oc }}{% endblock %}
+{% block content %}
+<!-- v1.8 : rubrique d'un jeu (blueprints/admin.py config_joc). Reglages lus par
+     game_controller.reload_settings via settings_manager.get_game_settings. -->
+<div class="page-header">
+  <div><div class="page-eyebrow"><a href="{{ url_for('admin.config_home') }}">Configuracion</a> · <a href="{{ url_for('admin.config_jocs') }}">Jòcs</a></div>
+  <h1>{{ game.label_oc }}</h1>
+  <p class="muted" style="margin-top:4px">{{ game.label_fr }} · {{ summary }}</p></div>
+  <form method="post" action="{{ url_for('admin.config_joc_toggle', game_id=game_id) }}" class="joc-onoff">
+    <input type="hidden" name="next" value="{{ url_for('admin.config_joc', game_id=game_id) }}">
+    <label class="switch" title="Afficher dans le menu"><input type="checkbox" name="enabled" value="1" {{ 'checked' if enabled }} onchange="this.form.submit()"><span></span></label>
+    <span>{{ 'Dans le menu' if enabled else 'Arrêté' }}</span>
+  </form>
+</div>
+
+<div class="card elev">
+  <div class="joc-tabs" role="tablist">
+    {%- if settings %}<button type="button" class="joc-tab" data-tab="reglages">Réglages</button>{% endif %}
+    <button type="button" class="joc-tab" data-tab="contenu">Contenu</button>
+    <button type="button" class="joc-tab" data-tab="boutons">Boutons</button>
+    <button type="button" class="joc-tab" data-tab="records">Recòrds</button>
+  </div>
+
+  {%- if settings %}
+  <form method="post" class="joc-panel" data-panel="reglages">
+    <div class="joc-cols">
+      <div>
+        <div class="field-block"><span class="field-label">{{ 'Temps pour trouver un objet' if game_id == 'troba_objecte' else 'Temps par question' }}</span>
+          <div class="chips">{% for sec in seconds_choices %}<label class="chip-radio"><input type="radio" name="seconds" value="{{ sec }}" {{ 'checked' if settings.seconds == sec }}><span>{{ seconds_label(sec) }}</span></label>{% endfor %}
+          {%- if settings.seconds not in seconds_choices %}<label class="chip-radio"><input type="radio" name="seconds" value="{{ settings.seconds }}" checked><span>{{ seconds_label(settings.seconds) }}</span></label>{% endif %}</div>
+          {%- if game_id == 'troba_objecte' %}<small class="muted">« Sans limite » : la barre de temps disparaît, le bouton « passer » reste.</small>{% endif %}
+        </div>
+        <div class="field-block"><span class="field-label">{{ "Nombre d'objets par partie" if game_id == 'troba_objecte' else 'Questions par partie' }}</span>
+          <div class="chips">{% for n in count_choices %}<label class="chip-radio"><input type="radio" name="count" value="{{ n }}" {{ 'checked' if settings.count == n }}><span>{{ n if n else 'tous' }}</span></label>{% endfor %}
+          {%- if settings.count not in count_choices %}<label class="chip-radio"><input type="radio" name="count" value="{{ settings.count }}" checked><span>{{ settings.count }}</span></label>{% endif %}</div>
+          <small class="muted">{{ summary }} disponible(s). S'il y en a moins que demandé, la partie les prend tous.</small>
+        </div>
+        {%- if game_id == 'troba_objecte' %}
+        <div class="field-block"><span class="field-label">Objets utilisés</span>
+          <div class="chips">
+            <label class="chip-radio"><input type="radio" name="objects_mode" value="all" {{ 'checked' if not settings.labels }}><span>tous</span></label>
+            <label class="chip-radio"><input type="radio" name="objects_mode" value="labels" {{ 'checked' if settings.labels }}><span>certaines étiquettes</span></label>
+          </div>
+          <div class="joc-labels {{ 'hidden' if not settings.labels }}" id="joc-labels">
+            {%- for label in labels %}
+            <label class="lab-check"><input type="checkbox" name="labels" value="{{ label.id }}" {{ 'checked' if label.id in settings.labels }}>
+              <span class="lab-chip"><i style="background:{{ label.color }}"></i>{{ label.name_oc }}</span></label>
+            {%- else %}<small class="muted">Aucune étiquette : <a href="{{ url_for('admin.labels_list') }}">en créer</a>.</small>{% endfor %}
+          </div>
+        </div>
+        {%- endif %}
+      </div>
+      <div>
+        {%- if game_id == 'troba_objecte' %}
+        <div class="opt-row"><label class="switch"><input type="checkbox" name="skip" value="1" {{ 'checked' if settings.skip }}><span></span></label>
+          <div class="opt-text"><strong>Bouton « passer »</strong><small>passer un objet introuvable (compte comme raté)</small></div></div>
+        <div class="opt-row"><label class="switch"><input type="checkbox" name="hint" value="1" {{ 'checked' if settings.hint }}><span></span></label>
+          <div class="opt-text"><strong>Indice après la moitié du temps</strong><small>la première lettre du mot français s'affiche (au bout de 30 s sans limite de temps)</small></div></div>
+        {%- else %}
+        <p class="muted">Les boutons de réponse se règlent dans l'onglet Boutons.</p>
+        {%- endif %}
+      </div>
+    </div>
+    <div class="form-actions"><button type="submit" class="button">Enregistrer</button></div>
+  </form>
+  {%- endif %}
+
+  <div class="joc-panel" data-panel="contenu">
+    <p>{{ content_label }} : <strong>{{ summary }}</strong>.</p>
+    <p><a class="button button-secondary" href="{{ url_for(content_endpoint) }}">Ouvrir la liste →</a></p>
+  </div>
+  <div class="joc-panel" data-panel="boutons">
+    <p>Les boutons de ce jeu se règlent dans <strong>Manèta & clavièr</strong>, volet « {{ game.label_oc }} ».</p>
+    <p><a class="button button-secondary" href="{{ url_for('admin.config_maneta') }}#volet-{{ buttons_section }}">Ouvrir le volet →</a></p>
+  </div>
+  <div class="joc-panel" data-panel="records">
+    <p class="muted">Les recòrds (scores du jour et de toujours) arrivent avec la prochaine étape de la v1.8.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  const tabs = Array.from(document.querySelectorAll(".joc-tab"));
+  const panels = Array.from(document.querySelectorAll(".joc-panel"));
+  const show = (name) => {
+    tabs.forEach((t) => t.classList.toggle("is-active", t.dataset.tab === name));
+    panels.forEach((p) => p.classList.toggle("hidden", p.dataset.panel !== name));
+    try { sessionStorage.setItem("joc-tab", name); } catch (e) { /* stockage indisponible */ }
+  };
+  tabs.forEach((t) => t.addEventListener("click", () => show(t.dataset.tab)));
+  let first = tabs[0].dataset.tab;
+  try { const saved = sessionStorage.getItem("joc-tab"); if (tabs.some((t) => t.dataset.tab === saved)) first = saved; } catch (e) { /* idem */ }
+  show(first);
+  const box = document.getElementById("joc-labels");
+  document.querySelectorAll('input[name="objects_mode"]').forEach((r) => r.addEventListener("change", () => {
+    if (box) box.classList.toggle("hidden", r.value !== "labels" || !r.checked);
+  }));
+})();
+</script>
+{% endblock %}

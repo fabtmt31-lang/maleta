@@ -6,26 +6,40 @@
      game_controller.reload_settings). -->
 <div class="page-header">
   <div><div class="page-eyebrow"><a href="{{ url_for('admin.config_home') }}">Configuracion</a></div><h1>Jòcs e interfàcia</h1>
-  <p class="muted" style="margin-top:4px">Quels jeux proposer sur la borne, dans quel ordre, et comment le menu s'affiche.</p></div>
+  <p class="muted" style="margin-top:4px">Une rubrique par jeu : l'activer, le régler, son contenu, ses boutons. En bas : l'ordre des tuiles et le menu.</p></div>
 </div>
 
 <form method="post" id="ui-form">
 <input type="hidden" name="order" id="order-input" value="{{ ui.order | join(',') }}">
+<!-- v1.8 : une carte par jeu (marche / arret, contenu, lien vers sa rubrique) -->
+<div class="game-cards">
+{%- for game_id in ui.order %}
+  {%- set gs = game_settings.get(game_id) %}
+  <div class="game-card {{ 'is-off' if game_id in ui.hidden }}" data-game="{{ game_id }}">
+    <div class="game-card-head">
+      <span class="ctl-acc-icon" style="width:30px;height:30px">{{ m.icon(game_id, sw=2) }}</span>
+      <strong>{{ games[game_id].label_oc }}</strong>
+      <label class="switch" title="Afficher dans le menu"><input type="checkbox" name="show_{{ game_id }}" value="1" {{ 'checked' if game_id not in ui.hidden }}><span></span></label>
+    </div>
+    <small class="muted">{{ summaries[game_id] }}{% if gs %} · {{ seconds_label(gs.seconds) }}{% if gs.count %} · {{ gs.count }} par partie{% else %} · tous{% endif %}{% endif %}</small>
+    <a class="game-card-link" href="{{ url_for('admin.config_joc', game_id=game_id) }}">Régler →</a>
+  </div>
+{%- endfor %}
+</div>
 <div class="cards-grid">
   <div class="card elev">
     <div class="card-kicker">Jòcs</div>
-    <div class="card-title">Jeux proposés dans le menu</div>
+    <div class="card-title">Ordre des tuiles</div>
     <div id="game-list">
     {%- for game_id in ui.order %}
       <div class="opt-row game-order-row {{ 'is-off' if game_id in ui.hidden }}" data-id="{{ game_id }}">
-        <label class="switch" title="Afficher dans le menu"><input type="checkbox" name="show_{{ game_id }}" value="1" {{ 'checked' if game_id not in ui.hidden }}><span></span></label>
         <span class="ctl-acc-icon" style="width:30px;height:30px">{{ m.icon(game_id, sw=2) }}</span>
         <div class="opt-text"><strong>{{ games[game_id].label_oc }}</strong><small>{{ games[game_id].label_fr }}</small></div>
         <div class="order-btns"><button type="button" data-move="-1" aria-label="Monter">↑</button><button type="button" data-move="1" aria-label="Descendre">↓</button></div>
       </div>
     {%- endfor %}
     </div>
-    <p class="st-note">Un jeu masqué n'apparaît plus dans le menu ; son contenu est gardé. ↑ ↓ pour changer l'ordre des tuiles.</p>
+    <p class="st-note">↑ ↓ pour changer l'ordre des tuiles. Un jeu arrêté (interrupteur de sa carte) n'apparaît plus dans le menu ; son contenu est gardé.</p>
   </div>
 
   <div class="card elev">
@@ -63,10 +77,12 @@
     if (btn.dataset.move === "1" && row.nextElementSibling) list.insertBefore(row.nextElementSibling, row);
     sync();
   });
-  list.addEventListener("change", (event) => {
-    const row = event.target.closest(".game-order-row");
-    if (row) row.classList.toggle("is-off", !event.target.checked);
-  });
+  document.querySelectorAll(".game-card input[type=checkbox]").forEach((box) => box.addEventListener("change", () => {
+    const id = box.closest(".game-card").dataset.game;
+    box.closest(".game-card").classList.toggle("is-off", !box.checked);
+    const row = list.querySelector('[data-id="' + id + '"]');
+    if (row) row.classList.toggle("is-off", !box.checked);
+  }));
 })();
 </script>
 {% endblock %}

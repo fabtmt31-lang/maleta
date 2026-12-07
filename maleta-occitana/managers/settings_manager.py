@@ -1065,3 +1065,68 @@ def veille_allowed_now(settings=None, now=None):
     current = (now or datetime.datetime.now()).strftime("%H:%M")
     return any(start <= current <= end if start <= end else (current >= start or current <= end)
                for start, end in settings["veille_hours"])
+
+
+# --- v1.8 : reglages propres a chaque jeu (Configuracion > Jòcs > <jeu>) -------------
+#
+# Un dictionnaire JSON par jeu. Les valeurs par defaut reprennent celles de
+# config.py (variables d'environnement MALETA_*), donc une borne qui ne touche
+# a rien garde exactement le comportement precedent. seconds = 0 : sans limite.
+
+KEY_GAME_SETTINGS = "game_settings"
+TROBA_SECONDS_CHOICES = (10, 15, 20, 30, 45, 60, 90, 120, 0)
+TROBA_COUNT_CHOICES = (3, 5, 8, 10, 15, 20, 0)       # 0 = tous
+QUESTION_SECONDS_CHOICES = (8, 10, 12, 15, 20, 30, 45)
+QUESTION_COUNT_CHOICES = (3, 5, 6, 8, 10, 15, 20)
+
+
+def _game_defaults():
+    import config
+
+    return {
+        "troba_objecte": {"seconds": config.TROBA_SECONDS_PER_WORD, "count": config.TROBA_ROUND_WORD_COUNT,
+                          "labels": [], "skip": True, "hint": False},
+        "vertadier": {"seconds": config.VERTADIER_SECONDS_PER_WORD, "count": config.VERTADIER_ROUND_WORD_COUNT},
+        "quiz_calandreta": {"seconds": config.QUIZ_SECONDS_PER_QUESTION, "count": config.QUIZ_ROUND_QUESTION_COUNT},
+        "duel_occitan": {"seconds": config.DUEL_SECONDS_PER_QUESTION, "count": config.DUEL_ROUND_QUESTION_COUNT},
+    }
+
+
+def _clean_int(value, default, minimum, maximum, allow_zero=False):
+    try:
+        value = int(value)
+    except (TypeError, ValueError):
+        return default
+    if allow_zero and value == 0:
+        return 0
+    return value if minimum <= value <= maximum else default
+
+
+def get_game_settings(game_id=None):
+    stored = _load_json_setting(KEY_GAME_SETTINGS)
+    result = {}
+    for gid, defaults in _game_defaults().items():
+        saved = stored.get(gid) if isinstance(stored.get(gid), dict) else {}
+        game = dict(defaults)
+        game["seconds"] = _clean_int(saved.get("seconds"), defaults["seconds"], 5, 300,
+                                     allow_zero=gid == "troba_objecte")
+        game["count"] = _clean_int(saved.get("count"), defaults["count"], 1, 50, allow_zero=gid == "troba_objecte")
+        if gid == "troba_objecte":
+            labels = saved.get("labels")
+            game["labels"] = [int(x) for x in labels if str(x).isdigit()] if isinstance(labels, list) else []
+            for key in ("skip", "hint"):
+                if key in saved:
+                    game[key] = bool(saved[key])
+        result[gid] = game
+    return result[game_id] if game_id else result
+
+
+def set_game_settings(game_id, values):
+    if game_id not in _game_defaults():
+        raise KeyError(game_id)
+    stored = _load_json_setting(KEY_GAME_SETTINGS)
+    current = get_game_settings(game_id)
+    current.update({k: v for k, v in values.items() if k in current})
+    stored[game_id] = current
+    _set(KEY_GAME_SETTINGS, json.dumps(stored))
+    return get_game_settings(game_id)
