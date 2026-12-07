@@ -131,6 +131,24 @@
     <p>Thèmes proposés sur la borne : « Totes los objèctes », « Vilas e vilatges », et chaque étiquette qui a au moins {{ memoria_min }} objets actifs avec image. « 12 parelhs » n'est proposé que si le thème a au moins 12 éléments.</p>
     <ul class="joc-themes">{% for t in themes %}<li><strong>{{ t.label }}</strong> — {{ t.count }} élément(s){{ ' · 6 ou 12 parelhs' if t.count >= 12 else ' · 6 parelhs' }}</li>{% else %}<li class="muted">Aucun thème jouable pour l'instant.</li>{% endfor %}</ul>
     <p><a class="button btn-secondary" href="{{ url_for('admin.labels_list') }}">Étiquettes →</a> <a class="button btn-secondary" href="{{ url_for('admin.villages_list') }}">Vilatges →</a></p>
+    {%- elif game_id == 'calandreta_golut' %}
+    {%- set ok = drawing_report | selectattr('status', 'equalto', 'ok') | list %}
+    <p>Ce qui tombe dans le jeu, c'est le <strong>dessin pour les jeux</strong> de l'objet (PNG à fond transparent, case « Utiliser ce dessin dans Calandreta golut » cochée), <strong>pas sa photo</strong>. Il faut au moins 3 dessins validés : <strong>{{ ok | length }}</strong> pour l'instant{{ ' (avant le filtre par étiquettes de l\'onglet Réglages)' if settings and settings.labels }}.</p>
+    {%- set reasons = {'ok': ('✓ utilisé', 'pill-ok'), 'not_ticked': ('case non cochée', 'pill-warn'), 'not_transparent': ('pas de fond transparent', 'pill-warn'), 'unreadable': ('fichier illisible', 'pill-warn'), 'no_drawing': ('pas de dessin (photo seule)' , 'pill-neutral')} %}
+    <table class="table">
+      <thead><tr><th>Objet</th><th>Dessin pour les jeux</th><th></th></tr></thead>
+      <tbody>
+      {%- for o in drawing_report %}
+        <tr><td>{{ o.name_oc }}</td>
+          <td><span class="pill-mini {{ reasons[o.status][1] }}">{{ reasons[o.status][0] }}</span></td>
+          <td><a href="{{ url_for('admin.object_edit', object_id=o.id) }}">Modifier →</a></td></tr>
+      {%- else %}<tr><td colspan="3" class="muted">Aucun objet actif.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    {%- if drawing_report | selectattr('status', 'equalto', 'not_ticked') | list %}
+    <form method="post" style="margin-top:14px"><input type="hidden" name="action" value="tick_drawings">
+      <button type="submit" class="button">Utiliser tous les dessins transparents non cochés</button></form>
+    {%- endif %}
     {%- elif game_id == 'escota_occitan' %}
     <p>Sons et vidéos en occitan, rangés par rubrique : <strong>{{ summary }}</strong>. Paroles ou résumé affichés pendant l'écoute s'ils sont saisis.</p>
     <p><a class="button btn-secondary" href="{{ url_for('admin.escota_list') }}">Ouvrir Escota occitan →</a></p>

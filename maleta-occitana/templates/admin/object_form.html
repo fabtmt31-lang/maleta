@@ -80,7 +80,7 @@
   <label class="checkbox-label"><input type="checkbox" name="remove_drawing"> Retirer le dessin actuel</label>
   {% endif %}
   <label class="checkbox-label">
-    <input type="checkbox" name="drawing_game" {{ 'checked' if (draft and draft.drawing_game) or (not draft and obj and obj.drawing_game) or (not draft and not obj) }}>
+    <input type="checkbox" name="drawing_game" {{ 'checked' if (draft and draft.drawing_game) or (not draft and (not obj or obj.drawing_game or not obj.drawing_filename)) }}>
     Utiliser ce dessin dans Calandreta golut (seulement s'il a un fond transparent)
   </label>
 

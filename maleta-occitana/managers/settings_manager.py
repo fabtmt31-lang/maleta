@@ -362,6 +362,35 @@ ACTIVITY_CONTROL_SECTIONS = [
         ),
         "actions": [],
     },
+    # v1.9.1 : jeux sans bouton propre -- le volet dit quel bouton fait quoi.
+    {
+        "id": "calandreta_golut", "icon": "calandreta_golut",
+        "title": "Calandreta golut",
+        "note": "Pas de bouton à part : contrôles généraux. Garder ◀ ▶ appuyé (clavier ou manette du PC) fait courir l'alouette.",
+        "actions": [],
+        "uses": [("left", "aller à gauche"), ("right", "aller à droite"), ("select", "sauter"),
+                 ("back", "abandonner")],
+    },
+    {
+        "id": "que_ausisses", "icon": "que_ausisses",
+        "title": "Qué ausisses ?",
+        "note": "Utilise les boutons généraux et le bouton B du Quiz.",
+        "actions": [],
+        "uses": [("left", "image précédente"), ("right", "image suivante"), ("select", "répondre"),
+                 ("quiz_b", "réécouter le mot"), ("back", "abandonner")],
+    },
+    {
+        "id": "escota_occitan", "icon": "escota_occitan",
+        "title": "Escota occitan",
+        "note": "Pas de bouton à part : contrôles généraux.",
+        "actions": [],
+        "uses": [("left", "liste : élément précédent · écoute : −10 s"),
+                 ("right", "liste : élément suivant · écoute : +10 s"),
+                 ("up", "liste : rubrique · écoute : faire défiler les paroles"),
+                 ("down", "liste : rubrique · écoute : faire défiler les paroles"),
+                 ("select", "liste : écouter · écoute : pause / reprendre"),
+                 ("back", "écoute : revenir à la liste · liste : revenir au menu")],
+    },
 ]
 
 

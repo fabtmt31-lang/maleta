@@ -273,6 +273,26 @@ def set_drawing(object_id, filename, use_in_game):
     return info
 
 
+def drawing_report():
+    """v1.9.1 : pourquoi chaque objet actif est (ou n'est pas) dans
+    Calandreta golut. status : ok | not_ticked | not_transparent | unreadable
+    | no_drawing."""
+    report = []
+    for row in get_db().execute("SELECT * FROM objects WHERE active = 1 ORDER BY sort_order, id").fetchall():
+        obj = dict(row)
+        if not obj.get("drawing_filename"):
+            status = "no_drawing"
+        elif obj.get("drawing_game"):
+            status = "ok"
+        else:
+            info = drawing_info(obj["drawing_filename"])
+            status = "unreadable" if info is None else ("not_ticked" if info["transparent"] else "not_transparent")
+        report.append({"id": obj["id"], "name_oc": obj["name_oc"], "image": obj.get("image_filename"),
+                       "drawing": obj.get("drawing_filename"), "status": status})
+    order = {"unreadable": 0, "not_transparent": 1, "not_ticked": 2, "no_drawing": 3, "ok": 4}
+    return sorted(report, key=lambda o: order[o["status"]])
+
+
 def list_game_drawings():
     """Objets actifs dont le dessin est valide pour Calandreta golut."""
     return get_db().execute(

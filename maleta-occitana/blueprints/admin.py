@@ -1213,6 +1213,15 @@ def config_joc(game_id):
         abort(404)
     all_settings = settings_manager.get_game_settings()
     settings = all_settings.get(game_id)
+    if request.method == "POST" and game_id == "calandreta_golut" and request.form.get("action") == "tick_drawings":
+        # v1.9.1 : dessins transparents ajoutes sans cocher la case du jeu
+        n = 0
+        for o in object_manager.drawing_report():
+            if o["status"] == "not_ticked":
+                object_manager.set_drawing(o["id"], o["drawing"], True)
+                n += 1
+        flash(f"{n} dessin(s) ajouté(s) à Calandreta golut.")
+        return redirect(url_for("admin.config_joc", game_id=game_id) + "#contenu")
     if request.method == "POST" and settings is not None:
         values = {"seconds": request.form.get("seconds"), "count": request.form.get("count")} if "seconds" in settings else {}
         if game_id == "quiz_calandreta":
@@ -1259,6 +1268,7 @@ def config_joc(game_id):
         content_endpoint=page["content"][0], content_label=page["content"][1], buttons_section=page["buttons"],
         seconds_choices=seconds_choices, count_choices=count_choices, seconds_label=_seconds_label,
         labels=label_manager.list_labels() if game_id in ("troba_objecte", "calandreta_golut", "que_ausisses") else [],
+        drawing_report=object_manager.drawing_report() if game_id == "calandreta_golut" else [],
         golut_durations=settings_manager.GOLUT_DURATION_CHOICES, qa_counts=settings_manager.QA_COUNT_CHOICES,
         duel=all_settings["duel_occitan"] if game_id == "quiz_calandreta" else None,
         themes=_memoria_themes() if game_id == "memoria" else [],

@@ -868,8 +868,12 @@ class GameController:
         with self.app.app_context():
             objects = self._objects_for_labels([dict(o) for o in object_manager.list_game_drawings()], "calandreta_golut")
         if len(objects) < GOLUT_MIN_DRAWINGS:
-            self.go_to_menu(notice=f"Calandreta golut : cal almens {GOLUT_MIN_DRAWINGS} objèctes amb un dessenh "
-                                   "per los jòcs (Objèctes > Dessin pour les jeux).")
+            # v1.9.1 : la photo de l'objet ne suffit pas -- il faut le « dessin
+            # pour les jeux » (PNG transparent, case cochee). Detail dans
+            # l'admin : Configuracion > Jòcs > Calandreta golut > Contenu.
+            self.go_to_menu(notice=f"Calandreta golut : cal almens {GOLUT_MIN_DRAWINGS} dessenhs validats "
+                                   f"(ara : {len(objects)}). Una fòto basta pas : apondre lo « Dessin pour les jeux » "
+                                   "(PNG transparent) de cada objècte.")
             return
         duration = int(self._game_setting("calandreta_golut", "duration", 60))
         n_rounds = max(1, -(-duration // GOLUT_ROUND_SECONDS))

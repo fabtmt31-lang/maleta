@@ -145,6 +145,19 @@
       </summary>
       <div class="ctl-acc-body">
       {% if section.note %}<p class="muted" style="margin:0 0 8px">{{ section.note }}</p>{% endif %}
+      {% if section.uses %}
+      <table class="table">
+        <thead><tr><th>Accion</th><th>Bouton réglé</th><th>Dans ce jeu</th></tr></thead>
+        <tbody>
+          {%- for action_key, role in section.uses %}
+          <tr><td>{{ gamepad_actions_by_key[action_key].label if gamepad_actions_by_key[action_key] is defined else action_key }}</td>
+            <td>{{ action_to_label.get(action_key) or '—' }}{% if action_to_key.get(action_key) %} · clavier {{ action_to_key.get(action_key) }}{% endif %}</td>
+            <td>{{ role }}</td></tr>
+          {%- endfor %}
+        </tbody>
+      </table>
+      <p class="muted" style="margin:6px 0 0">Ces boutons se changent dans les volets « Général »{{ ' et « Quiz Calandreta »' if section.id == 'que_ausisses' }}.</p>
+      {% endif %}
       {% if section.actions %}
       <table class="table">
         <thead><tr><th>Accion</th><th>Contraròtle manèta</th><th></th><th>Tòca de clavièr</th><th></th><th>Tèxte afichat</th></tr></thead>

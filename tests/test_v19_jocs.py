@@ -160,3 +160,38 @@ def test_admin_pages(tmp_path):
         from managers import settings_manager
         s = settings_manager.get_game_settings("que_ausisses")
     assert s["count"] == 15 and s["mode"] == "nfc"
+
+
+def test_golut_drawing_report_and_tick(tmp_path):
+    """v1.9.1 : photo seule, dessin ajoute plus tard a un objet existant (case
+    cochee par defaut), dessin non coche -> bouton pour tout valider."""
+    app, client, gc = setup(tmp_path)
+    for name in ("A", "B", "C"):
+        add_object(client, name)                     # photos seulement
+    gc.start_golut()
+    assert "ara : 0" in gc.get_state_payload()["notice"]
+    page = client.get("/admin/config/jocs/calandreta_golut").get_data(as_text=True)
+    assert "pas de dessin (photo seule)" in page
+    form = client.get("/admin/objects/1/edit").get_data(as_text=True)
+    assert 'name="drawing_game" checked' in form    # pas encore de dessin : coche par defaut
+    client.post("/admin/objects/1/edit", data={"name_oc": "A", "name_fr": "a", "active": "on",
+                                               "drawing": (png("RGBA"), "a.png"), "drawing_game": "on"},
+                content_type="multipart/form-data")
+    for oid in (2, 3):                               # dessins ajoutes sans cocher la case
+        client.post(f"/admin/objects/{oid}/edit", data={"name_oc": "X", "name_fr": "x", "active": "on",
+                                                        "drawing": (png("RGBA"), "x.png")},
+                    content_type="multipart/form-data")
+    page = client.get("/admin/config/jocs/calandreta_golut").get_data(as_text=True)
+    assert "case non cochée" in page and "tick_drawings" in page
+    client.post("/admin/config/jocs/calandreta_golut", data={"action": "tick_drawings"})
+    gc.start_golut()
+    assert gc.state == "golut"
+    gc.on_action("back")
+
+
+def test_maneta_info_sections(tmp_path):
+    app, client, gc = setup(tmp_path)
+    page = client.get("/admin/config/maneta").get_data(as_text=True)
+    for section in ("volet-escota_occitan", "volet-calandreta_golut", "volet-que_ausisses"):
+        assert section in page
+    assert "pause / reprendre" in page and "revenir à la liste" in page
