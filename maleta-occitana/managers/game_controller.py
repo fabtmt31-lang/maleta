@@ -162,6 +162,7 @@ import threading
 import time
 
 import config
+from managers import records_manager
 from managers import label_manager, media_manager, object_manager, quiz_manager, vertadier_manager, village_manager
 
 logger = logging.getLogger(__name__)
@@ -189,6 +190,13 @@ STATE_QUIZ_FIN = "quiz_fin"
 # v1.8 : une seule tuile Quiz -- on choisit d'abord 1 jogador (Quiz, 3
 # reponses) ou 2 jogadors (Duèl). Meme ecran de choix que la Memòria.
 STATE_QUIZ_PLAYERS = "quiz_players"
+# v1.8 : recòrds -- saisie des initiales apres une partie qui entre au top 10
+# du jour, et tableaux « Uèi » / « De totjorn » (icone trophee du menu).
+STATE_INITIALS = "initials"
+STATE_RECORDS = "records"
+INITIALS_SKIP_ACTIONS = ("vertadier_no", "quiz_b", "duel_p1_b", "back")  # « 2 : passar »
+INITIALS_IDLE_SECONDS = 60
+RECORDS_DISPLAY_SECONDS = 25
 # v1.3 : jeu cache en cours (aprene, centre de jocs), lance depuis l'admin
 # seulement -- voir managers/hidden_games.py. La borne ignore alors ses
 # actions habituelles : c'est le jeu cache qui a la main.
@@ -204,6 +212,7 @@ GAME_IN_PROGRESS_STATES = (
     STATE_MEMORIA_VILATGE,
     STATE_QUIZ,
     STATE_EXTERNE,
+    STATE_INITIALS,
 )
 
 # Activites du menu "Tria un jòc" -- UNIQUEMENT des jeux (v0.8 : "Cadre fotó"
@@ -341,6 +350,16 @@ def _arm_deadline_locked(game, seconds):
         return
     game["deadline"] = time.monotonic() + seconds
     game["deadline_index"] = game["index"]
+    game["q_started"] = time.monotonic()  # v1.8 : temps de reponse (recòrds)
+
+
+def _clock_stop_locked(game, key="total_ms"):
+    """v1.8 : ajoute au temps total le temps passe sur la question en cours
+    (bonne ou mauvaise reponse, temps ecoule, objet passe)."""
+    if game is None or game.get("q_started") is None:
+        return
+    game[key] = game.get(key, 0) + int((time.monotonic() - game["q_started"]) * 1000)
+    game["q_started"] = None
 
 
 def _time_left(game):
@@ -398,6 +417,9 @@ class GameController:
         # le menu et start_memoria) -- voir _open_memoria_choice.
         self.memoria_choice = None
         self.quiz_players = None  # v1.8 : ecran « Quants jogadors ? »
+        self.pending_record = None  # v1.8 : recòrd a inscrire apres l'ecran de fin
+        self.initials = None
+        self.records_view = None
         self.quiz = None  # dict {questions, index, score, feedback} pendant une manche -- v0.8
         # v1.3 : jeu cache en cours (STATE_EXTERNE). `external` : infos
         # affichees par le kiosque {kind, title, step, error} ;
@@ -646,7 +668,7 @@ class GameController:
 
         elif state == STATE_TROBA_FIN:
             # n'importe quelle action saute l'attente et revient au menu
-            self.go_to_menu()
+            self._after_fin()
 
         elif state == STATE_VERTADIER:
             if action == "back":
@@ -657,7 +679,7 @@ class GameController:
                 self._handle_vertadier_answer(answered_occitan=(action == "vertadier_yes"))
 
         elif state == STATE_VERTADIER_FIN:
-            self.go_to_menu()
+            self._after_fin()
 
         elif state == STATE_DUEL:
             if action == "back":
@@ -668,7 +690,7 @@ class GameController:
                 self._handle_duel_answer("p2", "a" if action == "duel_p2_a" else "b")
 
         elif state == STATE_DUEL_FIN:
-            self.go_to_menu()
+            self._after_fin()
 
         elif state in (STATE_MEMORIA_CHOICE, STATE_MEMORIA_VILATGE_CHOICE, STATE_QUIZ_PLAYERS):
             # v0.9 : ecran "Quantas cartas ?" -- un choix binaire (petite/
@@ -708,7 +730,7 @@ class GameController:
                 self._flip_memoria_card()
 
         elif state in (STATE_MEMORIA_FIN, STATE_MEMORIA_VILATGE_FIN):
-            self.go_to_menu()
+            self._after_fin()
 
         elif state == STATE_QUIZ:
             if action == "back":
@@ -717,7 +739,181 @@ class GameController:
                 self._handle_quiz_answer(action[-1])
 
         elif state == STATE_QUIZ_FIN:
+            self._after_fin()
+
+        elif state == STATE_INITIALS:
+            if action in INITIALS_SKIP_ACTIONS:
+                self._skip_initials()
+            elif action in ("up", "down"):
+                self._change_initial(-1 if action == "up" else 1)
+            elif action in ("left", "right"):
+                self._move_initial(-1 if action == "left" else 1)
+            elif action in ("select", "vertadier_yes", "quiz_a"):
+                self._save_initials()
+
+        elif state == STATE_RECORDS:
+            if action in ("left", "right"):
+                self._move_records_board(-1 if action == "left" else 1)
+            elif action in ("up", "down"):
+                with self._lock:
+                    if self.records_view is not None:
+                        self.records_view["scope"] = "all" if self.records_view["scope"] == "day" else "day"
+                self._broadcast_state()
+                self._reset_idle_timer(RECORDS_DISPLAY_SECONDS)
+            else:
+                self.go_to_menu()
+
+    # --- v1.8 : recòrds --------------------------------------------------------
+
+    def _records_enabled(self, board):
+        return bool(self._game_setting(records_manager.BOARD_SETTING.get(board, ""), "records", False))
+
+    def _prepare_record(self, board, score, total_ms, score_text, player=None):
+        """A la fin d'une partie : si le score entre au top 10 du jour, la
+        borne demandera les initiales (apres l'ecran de fin)."""
+        pending = None
+        if self._records_enabled(board):
+            with self.app.app_context():
+                rank = records_manager.qualifies(board, score, total_ms)
+            if rank:
+                pending = {"board": board, "score": int(score), "total_ms": int(total_ms or 0),
+                           "score_text": score_text, "player": player, **rank}
+        with self._lock:
+            self.pending_record = pending
+
+    def _after_fin(self):
+        """Fin de l'ecran de fin : initiales si recòrd, sinon menu."""
+        with self._lock:
+            pending = self.pending_record
+        if not pending:
             self.go_to_menu()
+            return
+        self._cancel_all_timers()
+        with self._lock:
+            self._bump_epoch_locked()
+            self.state = STATE_INITIALS
+            self.initials = {"letters": [None, None, None, None], "pos": 0, **pending}
+            self.pending_record = None
+        self._broadcast_state()
+        self._reset_idle_timer(INITIALS_IDLE_SECONDS)
+
+    def _change_initial(self, delta):
+        alphabet = records_manager.ALPHABET
+        with self._lock:
+            if self.state != STATE_INITIALS or self.initials is None:
+                return
+            letters, pos = self.initials["letters"], self.initials["pos"]
+            # None = case vide (« · »), puis A..Z
+            current = -1 if letters[pos] is None else alphabet.index(letters[pos])
+            nxt = (current + 1 + delta) % (len(alphabet) + 1) - 1
+            letters[pos] = None if nxt < 0 else alphabet[nxt]
+        self._broadcast_state()
+        self._reset_idle_timer(INITIALS_IDLE_SECONDS)
+
+    def _move_initial(self, delta):
+        with self._lock:
+            if self.state != STATE_INITIALS or self.initials is None:
+                return
+            self.initials["pos"] = (self.initials["pos"] + delta) % 4
+        self._broadcast_state()
+        self._reset_idle_timer(INITIALS_IDLE_SECONDS)
+
+    def set_initials_text(self, text):
+        """Clavier (demo) : saisie directe des lettres."""
+        with self._lock:
+            if self.state != STATE_INITIALS or self.initials is None:
+                return
+            letters = [c for c in str(text).upper() if c in records_manager.ALPHABET][:4]
+            self.initials["letters"] = letters + [None] * (4 - len(letters))
+            self.initials["pos"] = min(len(letters), 3)
+        self._broadcast_state()
+
+    def _skip_initials(self):
+        """« 2 : passar » -- le score n'apparait pas au tableau."""
+        with self._lock:
+            if self.state != STATE_INITIALS:
+                return
+            self.initials = None
+        self.go_to_menu()
+
+    def _save_initials(self):
+        with self._lock:
+            if self.state != STATE_INITIALS or self.initials is None:
+                return
+            entry = dict(self.initials)
+        initials = "".join(l for l in entry["letters"] if l)
+        with self.app.app_context():
+            score_id = records_manager.add(entry["board"], initials, entry["score"], entry["total_ms"],
+                                           entry["score_text"])
+        self.open_records(entry["board"], highlight=score_id)
+
+    def _record_boards(self):
+        return [key for key, _, _ in records_manager.BOARDS if self._records_enabled(key)]
+
+    def open_records(self, board=None, highlight=None):
+        boards = self._record_boards()
+        if not boards:
+            self.go_to_menu(notice="Los recòrds son pas activats.")
+            return
+        self._cancel_all_timers()
+        with self._lock:
+            self._bump_epoch_locked()
+            self.state = STATE_RECORDS
+            self.initials = None
+            self.records_view = {"boards": boards, "index": boards.index(board) if board in boards else 0,
+                                 "scope": "day", "highlight": highlight}
+        self._broadcast_state()
+        self._reset_idle_timer(RECORDS_DISPLAY_SECONDS)
+
+    def _move_records_board(self, delta):
+        with self._lock:
+            if self.records_view is None:
+                return
+            view = self.records_view
+            view["index"] = (view["index"] + delta) % len(view["boards"])
+        self._broadcast_state()
+        self._reset_idle_timer(RECORDS_DISPLAY_SECONDS)
+
+    def _diaporama_records(self):
+        """v1.8 : diapositives « Los melhors del jorn » (option par jeu)."""
+        slides = []
+        for board in self._record_boards():
+            if not self._game_setting(records_manager.BOARD_SETTING[board], "records_diapo", False):
+                continue
+            with self.app.app_context():
+                rows = records_manager.top(board, "day", limit=5)
+            if rows:
+                slides.append({"label": records_manager.BOARD_LABELS[board],
+                               "rows": [{k: r[k] for k in ("rank", "initials", "score_text")} for r in rows]})
+        return slides
+
+    def _records_payload(self):
+        with self._lock:
+            view = dict(self.records_view or {})
+        if not view:
+            return {"state": STATE_MENU, "activities": MENU_ACTIVITIES, "selected_index": 0, "notice": None}
+        board = view["boards"][view["index"]]
+        with self.app.app_context():
+            day = records_manager.top(board, "day")
+            ever = records_manager.top(board, "all")
+        keep = ("id", "rank", "initials", "score_text", "time_text")
+        return {
+            "state": STATE_RECORDS,
+            "boards": [{"key": b, "label": records_manager.BOARD_LABELS[b]} for b in view["boards"]],
+            "index": view["index"], "scope": view["scope"], "highlight": view.get("highlight"),
+            "day": [{k: r[k] for k in keep} for r in day], "all": [{k: r[k] for k in keep} for r in ever],
+        }
+
+    def _initials_payload(self):
+        with self._lock:
+            entry = dict(self.initials or {})
+        if not entry:
+            return {"state": STATE_MENU, "activities": MENU_ACTIVITIES, "selected_index": 0, "notice": None}
+        return {
+            "state": STATE_INITIALS, "letters": entry["letters"], "pos": entry["pos"],
+            "board_label": records_manager.BOARD_LABELS.get(entry["board"], ""), "score_text": entry["score_text"],
+            "day_rank": entry["day_rank"], "all_rank": entry["all_rank"], "player": entry.get("player"),
+        }
 
     # --- transitions d'etat ---------------------------------------------------
 
@@ -754,6 +950,10 @@ class GameController:
             self.memoria = None
             self.memoria_choice = None
             self.quiz = None
+            self.quiz_players = None
+            self.pending_record = None
+            self.initials = None
+            self.records_view = None
         self._broadcast_state()
         # Pas de minuteur d'inactivite ici : le menu EST l'ecran d'accueil,
         # rien ne doit en faire sortir tout seul (voir docstring).
@@ -890,6 +1090,9 @@ class GameController:
         by_id = {a["id"]: a for a in MENU_ACTIVITIES}
         activities = [by_id[g] for g in ui["order"] if g in by_id and g not in ui["hidden"]]
         extras = [icon for icon, key in (("diaporama", "show_diapo_icon"), ("admin", "show_admin_icon")) if ui[key]]
+        # v1.8 : icone trophee des recòrds, si au moins un jeu les active
+        if any(games.get(g, {}).get("records") for g in ("troba_objecte", "vertadier", "quiz_calandreta", "memoria")):
+            extras.insert(0, "records")
         with self._lock:
             self.ui = ui
             self.diaporama_settings = diaporama
@@ -915,6 +1118,8 @@ class GameController:
                 # sur la veille/diaporama, exactement comme l'ancienne tuile
                 # (v1.31 : plus de bouton Start dedie, voir open_diaporama).
                 self.go_to_veille()
+            elif icon == "records":
+                self.open_records()
             elif icon == "admin":
                 # Icone Admin : pas un jeu, pas de changement d'etat -- un seul
                 # evenement ponctuel pour que kiosk.js redirige vers /admin
@@ -992,6 +1197,8 @@ class GameController:
                 self.troba["hint"] = False
             if seconds:
                 _arm_deadline_locked(self.troba, seconds)
+            elif self.troba is not None:
+                self.troba["q_started"] = time.monotonic()
         if seconds:
             self._start_epoch_timer("_troba_word_timer", seconds, self._on_troba_timeout)
         if self._game_setting("troba_objecte", "hint", False):
@@ -1011,6 +1218,7 @@ class GameController:
             if self.state != STATE_TROBA or self.troba is None or self.troba["feedback"] is not None:
                 return
             self.troba["feedback"] = "timeout"
+            _clock_stop_locked(self.troba)
         self._broadcast_state()
         # v1.03 (revue de code) : temps ecoule = on passe au mot SUIVANT
         # (l'image de l'objet attendu est revelee pendant le retour visuel,
@@ -1030,6 +1238,7 @@ class GameController:
             if self.state != STATE_TROBA or self.troba is None or self.troba["feedback"] is not None:
                 return
             self.troba["feedback"] = "skipped"
+            _clock_stop_locked(self.troba)
         self._cancel_troba_word_timer()
         self._broadcast_state()
         self._schedule_troba_feedback_end(advance=True)
@@ -1044,6 +1253,7 @@ class GameController:
             target = self.troba["words"][self.troba["index"]]
             correct = scanned_object["id"] == target["id"]
             self.troba["feedback"] = "correct" if correct else "wrong"
+            _clock_stop_locked(self.troba)
             if correct:
                 self.troba["score"] += 1
         self._cancel_troba_word_timer()
@@ -1084,9 +1294,12 @@ class GameController:
                 self.state = STATE_TROBA_FIN
 
         if finished:
+            with self._lock:
+                t = self.troba
+            self._prepare_record("troba_objecte", t["score"], t.get("total_ms", 0), f"{t['score']}/{len(t['words'])}")
             self._broadcast_state()
             # Retour a l'accueil (menu), pas a la veille -- voir docstring.
-            self._start_epoch_timer("_troba_fin_timer", config.TROBA_FIN_DISPLAY_SECONDS, self.go_to_menu)
+            self._start_epoch_timer("_troba_fin_timer", config.TROBA_FIN_DISPLAY_SECONDS, self._after_fin)
         else:
             self._broadcast_state()
             self._start_troba_word_timer()
@@ -1134,6 +1347,7 @@ class GameController:
             if self.state != STATE_VERTADIER or self.vertadier is None or self.vertadier["feedback"] is not None:
                 return
             self.vertadier["feedback"] = "timeout"
+            _clock_stop_locked(self.vertadier)
         self._broadcast_state()
         self._schedule_vertadier_feedback_end()
 
@@ -1146,6 +1360,7 @@ class GameController:
             target = self.vertadier["words"][self.vertadier["index"]]
             correct = bool(target["is_occitan"]) == answered_occitan
             self.vertadier["feedback"] = "correct" if correct else "wrong"
+            _clock_stop_locked(self.vertadier)
             if correct:
                 self.vertadier["score"] += 1
         self._cancel_vertadier_word_timer()
@@ -1169,11 +1384,14 @@ class GameController:
                 self.state = STATE_VERTADIER_FIN
 
         if finished:
+            with self._lock:
+                v = self.vertadier
+            self._prepare_record("vertadier", v["score"], v.get("total_ms", 0), f"{v['score']}/{len(v['words'])}")
             self._broadcast_state()
             # Retour a l'accueil (menu), pas a la veille -- meme choix que
             # Tròba l'objècte (voir docstring en tete de fichier).
             self._start_epoch_timer(
-                "_vertadier_fin_timer", config.VERTADIER_FIN_DISPLAY_SECONDS, self.go_to_menu
+                "_vertadier_fin_timer", config.VERTADIER_FIN_DISPLAY_SECONDS, self._after_fin
             )
         else:
             self._broadcast_state()
@@ -1247,6 +1465,9 @@ class GameController:
             if self.duel[key] is not None:
                 return
             self.duel[key] = choice
+            if self.duel.get("q_started") is not None:
+                self.duel[f"total_ms_{player}"] = self.duel.get(f"total_ms_{player}", 0) + int(
+                    (time.monotonic() - self.duel["q_started"]) * 1000)
             if self.duel["answered_p1"] is not None and self.duel["answered_p2"] is not None:
                 self._reveal_duel_locked()
                 revealed = True
@@ -1266,6 +1487,13 @@ class GameController:
             self.duel["score_p1"] += 1
         if self.duel["answered_p2"] == correct:
             self.duel["score_p2"] += 1
+        # v1.8 : un joueur qui n'a pas repondu compte le temps entier
+        if self.duel.get("q_started") is not None:
+            full = int((time.monotonic() - self.duel["q_started"]) * 1000)
+            for player in ("p1", "p2"):
+                if self.duel[f"answered_{player}"] is None:
+                    self.duel[f"total_ms_{player}"] = self.duel.get(f"total_ms_{player}", 0) + full
+            self.duel["q_started"] = None
         self.duel["feedback"] = "revealed"
 
     def _schedule_duel_feedback_end(self):
@@ -1285,10 +1513,17 @@ class GameController:
                 self.state = STATE_DUEL_FIN
 
         if finished:
+            with self._lock:
+                d = self.duel
+            # v1.8 : seul le ganhaire entre aux recòrds (pas d'egalite)
+            if d["score_p1"] != d["score_p2"]:
+                winner = "p1" if d["score_p1"] > d["score_p2"] else "p2"
+                self._prepare_record("duel_occitan", d[f"score_{winner}"], d.get(f"total_ms_{winner}", 0),
+                                     f"{d[f'score_{winner}']}/{len(d['questions'])}", player=winner)
             self._broadcast_state()
             # Retour a l'accueil (menu), pas a la veille -- meme choix que
             # Tròba l'objècte et Vertadièr (voir docstring en tete de fichier).
-            self._start_epoch_timer("_duel_fin_timer", config.DUEL_FIN_DISPLAY_SECONDS, self.go_to_menu)
+            self._start_epoch_timer("_duel_fin_timer", config.DUEL_FIN_DISPLAY_SECONDS, self._after_fin)
         else:
             self._broadcast_state()
             self._start_duel_question_timer()
@@ -1615,10 +1850,16 @@ class GameController:
                 self.state = MEMORIA_VARIANTS[self.memoria["activity_id"]]["state_fin"]
 
         if finished:
+            with self._lock:
+                m = self.memoria
+            result = m.get("result") or {}
+            board = "memoria_12" if m["total_pairs"] >= config.MEMORIA_PAIR_COUNT_LARGE else "memoria_6"
+            self._prepare_record(board, result.get("score", 0), m.get("elapsed", 0) * 1000,
+                                 f"{result.get('score', 0)} punts")
             self._broadcast_state()
             # Retour a l'accueil (menu), pas a la veille -- meme choix que les
             # autres jeux (voir docstring en tete de fichier).
-            self._start_epoch_timer("_memoria_fin_timer", config.MEMORIA_FIN_DISPLAY_SECONDS, self.go_to_menu)
+            self._start_epoch_timer("_memoria_fin_timer", config.MEMORIA_FIN_DISPLAY_SECONDS, self._after_fin)
         else:
             self._broadcast_state()
 
@@ -1660,6 +1901,7 @@ class GameController:
             if self.state != STATE_QUIZ or self.quiz is None or self.quiz["feedback"] is not None:
                 return
             self.quiz["feedback"] = "timeout"
+            _clock_stop_locked(self.quiz)
         self._broadcast_state()
         self._schedule_quiz_feedback_end()
 
@@ -1670,6 +1912,7 @@ class GameController:
             target = self.quiz["questions"][self.quiz["index"]]
             correct = choice == target["correct_choice"]
             self.quiz["feedback"] = "correct" if correct else "wrong"
+            _clock_stop_locked(self.quiz)
             if correct:
                 self.quiz["score"] += 1
         self._cancel_quiz_word_timer()
@@ -1691,8 +1934,12 @@ class GameController:
                 self.state = STATE_QUIZ_FIN
 
         if finished:
+            with self._lock:
+                q = self.quiz
+            self._prepare_record("quiz_calandreta", q["score"], q.get("total_ms", 0),
+                                 f"{q['score']}/{len(q['questions'])}")
             self._broadcast_state()
-            self._start_epoch_timer("_quiz_fin_timer", config.QUIZ_FIN_DISPLAY_SECONDS, self.go_to_menu)
+            self._start_epoch_timer("_quiz_fin_timer", config.QUIZ_FIN_DISPLAY_SECONDS, self._after_fin)
         else:
             self._broadcast_state()
             self._start_quiz_word_timer()
@@ -1930,6 +2177,24 @@ class GameController:
             }
 
     def get_state_payload(self):
+        payload = self._build_state_payload()
+        # v1.8 : ecran de fin -- annonce un recòrd (initiales a l'ecran suivant)
+        if str(payload.get("state", "")).endswith("_fin"):
+            with self._lock:
+                pending = self.pending_record
+            payload["record"] = ({"day_rank": pending["day_rank"], "all_rank": pending["all_rank"]}
+                                 if pending else None)
+            # temps total passe a repondre (departage les recòrds)
+            game = {"troba_fin": self.troba, "vertadier_fin": self.vertadier, "quiz_fin": self.quiz}.get(payload["state"])
+            if game is not None:
+                payload["time_text"] = "Temps total : " + records_manager.format_ms(game.get("total_ms", 0))
+            elif payload["state"] == "duel_fin" and self.duel is not None:
+                payload["time_text"] = "Temps total : J1 {} · J2 {}".format(
+                    records_manager.format_ms(self.duel.get("total_ms_p1", 0)),
+                    records_manager.format_ms(self.duel.get("total_ms_p2", 0)))
+        return payload
+
+    def _build_state_payload(self):
         """Reconstruit le payload complet a partir de l'etat courant --
         utilisee aussi bien pour la diffusion en direct que pour l'etat
         envoye a une (re)connexion (voir kiosk_connect() dans app.py), pour
@@ -1967,7 +2232,8 @@ class GameController:
                 media = [self._media_to_dict(m) for m in media_manager.list_media(only_active=True)]
             settings = self.diaporama_settings or {}
             return {"state": state, "media": media, "diaporama": {key: settings.get(key) for key in (
-                "banner", "banner_oc", "banner_fr", "banner_position", "transitions", "order", "seconds")}}
+                "banner", "banner_oc", "banner_fr", "banner_position", "transitions", "order", "seconds")},
+                "records": self._diaporama_records()}
 
         if state == STATE_DESCOBERTA:
             return {"state": state, "object": current_object}
@@ -1994,6 +2260,12 @@ class GameController:
 
         if state in (STATE_MEMORIA_CHOICE, STATE_MEMORIA_VILATGE_CHOICE):
             return self._memoria_choice_payload(state, memoria_choice)
+
+        if state == STATE_INITIALS:
+            return self._initials_payload()
+
+        if state == STATE_RECORDS:
+            return self._records_payload()
 
         if state == STATE_QUIZ_PLAYERS:
             with self._lock:

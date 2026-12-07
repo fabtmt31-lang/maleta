@@ -49,6 +49,26 @@ une des deux mauvaises, tirée au hasard. Les questions propres au Duèl des
 anciens exports sont ignorées à l'import, sans erreur. Les boutons de la
 manette restent propres à chaque jeu.
 
+## Recòrds (v1.8)
+
+À activer jeu par jeu, dans l'onglet **Recòrds** de la rubrique du jeu
+(*Configuracion > Jòcs e interfàcia > Régler →*). Ils sont désactivés par
+défaut.
+
+- **Fin de partie** : le temps total passé à répondre s'affiche. Si le score
+  entre dans le top 10 du jour, la borne annonce « Novèl recòrd ! ».
+- **Initiales** : jusqu'à 4 lettres.
+  - ▲▼ change la lettre, ◀▶ change de case, 1 valide.
+  - Au clavier, on peut aussi taper les lettres directement.
+  - Le bouton **2** passe : le score n'est pas inscrit.
+- **Tableaux** « Uèi » et « De totjorn », par l'icône 🏆 du menu.
+  - Classement : d'abord le score, puis le temps total le plus court.
+  - Il y a un tableau pour Tròba, Ven de l'occitan, Quiz 1 joueur, Duèl
+    (seul le gagnant est inscrit) et Memòria en 6 et en 12 paires.
+- **Diaporama** : en option, une diapositive « Los melhors del jorn ».
+- **Admin** : « Retirer » une ligne, remettre le jour à zéro, tout effacer.
+- Les recòrds ne partent pas dans l'export, et sont gardés 2 ans.
+
 ## Memòria et Quiz regroupés (v1.8)
 
 Le menu a désormais **4 tuiles** : Tròba, Ven de l'occitan, Memòria, Quiz.

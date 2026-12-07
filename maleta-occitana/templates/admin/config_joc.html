@@ -17,13 +17,13 @@
 
 <div class="card elev">
   <div class="joc-tabs" role="tablist">
-    {%- if settings %}<button type="button" class="joc-tab" data-tab="reglages">Réglages</button>{% endif %}
+    {%- if settings and settings.seconds is defined %}<button type="button" class="joc-tab" data-tab="reglages">Réglages</button>{% endif %}
     <button type="button" class="joc-tab" data-tab="contenu">Contenu</button>
     <button type="button" class="joc-tab" data-tab="boutons">Boutons</button>
     <button type="button" class="joc-tab" data-tab="records">Recòrds</button>
   </div>
 
-  {%- if settings %}
+  {%- if settings and settings.seconds is defined %}
   <form method="post" class="joc-panel" data-panel="reglages">
     <div class="joc-cols">
       <div>
@@ -93,7 +93,39 @@
     {%- if game_id == 'quiz_calandreta' %} <a class="button button-secondary" href="{{ url_for('admin.config_maneta') }}#volet-duel">Volet Duèl (2 joueurs) →</a>{% endif %}</p>
   </div>
   <div class="joc-panel" data-panel="records">
-    <p class="muted">Les recòrds (scores du jour et de toujours) arrivent avec la prochaine étape de la v1.8.</p>
+    {%- if settings and settings.records is defined %}
+    <form method="post" action="{{ url_for('admin.config_joc_records', game_id=game_id) }}">
+      <input type="hidden" name="action" value="settings">
+      <div class="opt-row"><label class="switch"><input type="checkbox" name="records" value="1" {{ 'checked' if settings.records }} onchange="this.form.submit()"><span></span></label>
+        <div class="opt-text"><strong>Recòrds</strong><small>en fin de partie, un score du top 10 du jour demande les initiales (jusqu'à 4 lettres, ou « 2 » pour ne pas s'inscrire). Classés par score, puis par temps total le plus court. Icône 🏆 dans le menu.</small></div></div>
+      <div class="opt-row"><label class="switch"><input type="checkbox" name="records_diapo" value="1" {{ 'checked' if settings.records_diapo }} onchange="this.form.submit()"><span></span></label>
+        <div class="opt-text"><strong>Afficher les recòrds dans le diaporama</strong><small>une diapositive « Los melhors del jorn » de temps en temps</small></div></div>
+    </form>
+    <div class="rec-grid">
+    {%- for board in record_boards %}
+      {%- for scope, title in [('day', "Aujourd'hui"), ('all', 'De toujours')] %}
+      <div>
+        <div class="card-kicker">{{ title }} · {{ board.label }}</div>
+        <table class="table rec-table">
+          <thead><tr><th>#</th><th>Initiales</th><th>Score</th><th>Temps</th><th></th></tr></thead>
+          <tbody>
+          {%- for r in board[scope] %}
+            <tr><td>{{ r.rank }}</td><td><strong>{{ r.initials }}</strong></td><td>{{ r.score_text or r.score }}</td><td>{{ r.time_text }}</td>
+              <td><form method="post" action="{{ url_for('admin.config_joc_records', game_id=game_id) }}" onsubmit="return confirm('Retirer ce recòrd ?')">
+                <input type="hidden" name="action" value="delete"><input type="hidden" name="score_id" value="{{ r.id }}">
+                <button class="link-danger" type="submit">Retirer</button></form></td></tr>
+          {%- else %}<tr><td colspan="5" class="muted">Aucun recòrd.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {%- endfor %}
+    {%- endfor %}
+    </div>
+    <div class="form-actions">
+      <form method="post" action="{{ url_for('admin.config_joc_records', game_id=game_id) }}" onsubmit="return confirm('Remettre à zéro les recòrds du jour ?')"><input type="hidden" name="action" value="reset_day"><button class="button button-secondary" type="submit">Remettre le jour à zéro</button></form>
+      <form method="post" action="{{ url_for('admin.config_joc_records', game_id=game_id) }}" onsubmit="return confirm('Effacer TOUS les recòrds de ce jeu ?')"><input type="hidden" name="action" value="reset_all"><button class="button button-secondary" style="color:var(--red, #B3141C)" type="submit">Tout effacer…</button></form>
+    </div>
+    {%- else %}<p class="muted">Pas de recòrds pour ce jeu.</p>{% endif %}
   </div>
 </div>
 

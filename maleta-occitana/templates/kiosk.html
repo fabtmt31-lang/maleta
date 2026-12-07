@@ -43,6 +43,8 @@
       {%- if detail_id %}
       <div class="fin-detail">{{ caller() if caller else '' }}</div>
       {%- endif %}
+      <div class="fin-time"></div>
+      <div class="fin-record hidden">{{ m.icon('trophy', sw=2) }}<span>Novèl recòrd ! Quin bouton per marcar tas inicialas</span></div>
       <div class="fin-cta">Descobrissètz mai sus las escòlas Calandreta — demandatz a l'equipa del estand !</div>
       <div class="fin-hint">{{ m.key(action_labels.select) }}<span>Quin bouton per tornar al menú</span></div>
     </div>
@@ -220,6 +222,7 @@
              virtuels apres les tuiles (MENU_EXTRA_ICONS cote serveur), dans
              cet ordre de gauche a droite. Cliquables aussi a la souris. -->
         <div class="menu-extra-icons">
+          <button type="button" id="menu-records-icon" class="icon-btn hidden" title="Recòrds" aria-label="Recòrds">{{ m.icon('trophy', sw=2) }}</button>
           <button type="button" id="menu-diaporama-icon" class="icon-btn" title="Cadre fotó" aria-label="Cadre fotó">{{ m.icon('image', sw=2) }}</button>
           <button type="button" id="menu-admin-icon" class="icon-btn" title="Administracion" aria-label="Administracion">{{ m.icon('gear', sw=2) }}</button>
         </div>
@@ -470,6 +473,39 @@
       <span class="fin-detail-sub" id="memoria-fin-score"></span>
       <span class="fin-detail-sub mem-calc" id="memoria-fin-calc"></span>
     {% endcall %}
+  </section>
+
+  <!-- ============ v1.8 : recòrds (initiales, tableaux) ============ -->
+  <section id="screen-initials" class="screen hidden">
+    <div class="stage rec-stage">
+      <div class="rec-eyebrow" id="initials-eyebrow"></div>
+      <h1 class="rec-title">Novèl recòrd !</h1>
+      <p class="rec-sub" id="initials-sub"></p>
+      <div class="initials-boxes" id="initials-boxes"></div>
+      <p class="rec-note">« · » = cas vida · Te vòls pas marcar : boton 2, lo score apareis pas al tablèu.</p>
+      <footer class="rec-foot hints">
+        <span class="hint">{{ m.key('▲▼') }}<span>letra</span></span>
+        <span class="hint">{{ m.key('◀▶') }}<span>cas</span></span>
+        <span class="hint">{{ m.key(action_labels.select, cls='key-accent') }}<span>validar</span></span>
+        <span class="hint">{{ m.key(action_labels.quiz_b or '2') }}<span>passar</span></span>
+      </footer>
+    </div>
+  </section>
+
+  <section id="screen-records" class="screen hidden">
+    <div class="stage rec-stage">
+      <div class="rec-eyebrow">{{ m.icon('trophy', sw=2) }} Recòrds</div>
+      <h1 class="rec-title" id="records-title"></h1>
+      <div class="rec-tabs" id="records-tabs"></div>
+      <div class="rec-boards">
+        <div class="rec-board" id="records-day-box"><h2>Uèi</h2><ol id="records-day"></ol></div>
+        <div class="rec-board" id="records-all-box"><h2>De totjorn</h2><ol id="records-all"></ol></div>
+      </div>
+      <footer class="rec-foot hints">
+        <span class="hint">{{ m.key('◀▶') }}<span>jòc</span></span>
+        <span class="hint">{{ m.key(action_labels.back) }}<span>tornar al menú</span></span>
+      </footer>
+    </div>
   </section>
 
   <!-- ============ Quiz Calandreta (3 reponses) ============ -->

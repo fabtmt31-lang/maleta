@@ -26,6 +26,8 @@ const screens = {
   duel: document.getElementById("screen-duel"),
   duelFin: document.getElementById("screen-duel-fin"),
   memoriaChoice: document.getElementById("screen-memoria-choice"),
+  initials: document.getElementById("screen-initials"),
+  records: document.getElementById("screen-records"),
   memoria: document.getElementById("screen-memoria"),
   memoriaFin: document.getElementById("screen-memoria-fin"),
   quiz: document.getElementById("screen-quiz"),
@@ -210,7 +212,7 @@ function renderState(payload) {
   if (payload.state === "descoberta" && payload.object) {
     showDescoberta(payload.object);
   } else if (payload.state === "veille") {
-    showVeille(payload.media || [], payload.diaporama || {});
+    showVeille(payload.media || [], Object.assign({}, payload.diaporama || {}, { records: payload.records || [] }));
   } else if (payload.state === "menu") {
     showMenu(payload);
   } else if (payload.state === "troba") {
@@ -225,6 +227,10 @@ function renderState(payload) {
     showDuel(payload);
   } else if (payload.state === "duel_fin") {
     showDuelFin(payload);
+  } else if (payload.state === "initials") {
+    showInitials(payload);
+  } else if (payload.state === "records") {
+    showRecords(payload);
   } else if (payload.state === "memoria_choice" || payload.state === "memoria_vilatge_choice"
              || payload.state === "quiz_players") {
     // v1.8 : meme ecran pour le theme de la Memòria et « Quants jogadors ? ».
@@ -243,6 +249,11 @@ function renderState(payload) {
     showExterne(payload);
   } else {
     showVeille([]);
+  }
+  // v1.8 : bandeau « Novèl recòrd ! » sur les ecrans de fin
+  if (String(payload.state).endsWith("_fin")) {
+    document.querySelectorAll(".fin-record").forEach((el) => el.classList.toggle("hidden", !payload.record));
+    document.querySelectorAll(".fin-time").forEach((el) => { el.textContent = payload.time_text || ""; });
   }
 }
 
@@ -324,6 +335,12 @@ function shuffled(list) {
 function takeDiaporamaItem() {
   if (!diaporamaQueue.length) {
     diaporamaQueue = diaporamaSettings.order === "list" ? diaporamaMedia.slice() : shuffled(diaporamaMedia);
+    // v1.8 : une diapositive de recòrds toutes les 5 photos environ
+    const boards = diaporamaSettings.records || [];
+    boards.forEach((board, i) => {
+      const pos = Math.min(diaporamaQueue.length, 4 + i * 5);
+      diaporamaQueue.splice(pos, 0, { media_type: "records", board: board });
+    });
   }
   return diaporamaQueue.shift();
 }
@@ -363,7 +380,25 @@ function nextDiaporamaSlide() {
   let duration = (item.display_seconds || seconds) * 1000;
   let video = null;
 
-  if (item.media_type === "video") {
+  if (item.media_type === "records") {
+    slide.classList.add("dslide-single", "dslide-records", "fx-fade");
+    const box = document.createElement("div");
+    box.className = "dslide-records-box";
+    const h = document.createElement("h2");
+    h.textContent = "🏆 Los melhors del jorn — " + item.board.label;
+    box.appendChild(h);
+    const ol = document.createElement("ol");
+    item.board.rows.forEach((r) => {
+      const li = document.createElement("li");
+      li.innerHTML = "<span></span><strong></strong><em></em>";
+      li.children[0].textContent = r.rank;
+      li.children[1].textContent = r.initials;
+      li.children[2].textContent = r.score_text;
+      ol.appendChild(li);
+    });
+    box.appendChild(ol);
+    slide.appendChild(box);
+  } else if (item.media_type === "video") {
     slide.classList.add("dslide-single", "fx-fade");
     video = document.createElement("video");
     video.muted = !settings.video_sound;   // v1.7 : Configuracion > Son
@@ -538,7 +573,7 @@ function showMenu(payload) {
   // (MENU_EXTRA_ICONS cote serveur) : "Cadre fotó" puis Admin. v1.5 : chacune
   // peut etre masquee (Configuracion > Jòcs e interfàcia) -- payload.extras.
   const extras = payload.extras || ["diaporama", "admin"];
-  [["diaporama", "menu-diaporama-icon"], ["admin", "menu-admin-icon"]].forEach(([name, id]) => {
+  [["records", "menu-records-icon"], ["diaporama", "menu-diaporama-icon"], ["admin", "menu-admin-icon"]].forEach(([name, id]) => {
     const pos = extras.indexOf(name);
     $(id).classList.toggle("hidden", pos === -1);
     $(id).classList.toggle("selected", pos !== -1 && payload.selected_index === payload.activities.length + pos);
@@ -982,6 +1017,64 @@ function showMemoriaFin(payload) {
   }
 }
 
+// --- v1.8 : recòrds -----------------------------------------------------------
+
+function showInitials(payload) {
+  stopDiaporama();
+  typedInitials = payload.letters.filter((l) => l).join("");
+  showOnly("initials");
+  $("initials-eyebrow").textContent = payload.board_label + " · " + payload.score_text;
+  const who = payload.player ? "Jogador " + payload.player.slice(1) + ", ganhaire ! " : "";
+  const rank = payload.day_rank === 1 ? "Siás 1èr uèi" : "Siás " + payload.day_rank + "en uèi";
+  $("initials-sub").textContent = who + rank + (payload.all_rank === 1 ? ", e 1èr de totjorn !" : ".")
+    + " Escriu tas inicialas (fins a 4) :";
+  const boxes = $("initials-boxes");
+  boxes.innerHTML = "";
+  payload.letters.forEach((letter, index) => {
+    const box = document.createElement("div");
+    box.className = "initial-box" + (index === payload.pos ? " selected" : "") + (letter ? "" : " empty");
+    box.innerHTML = '<span class="initial-arrow up">▲</span><span class="initial-letter"></span><span class="initial-arrow down">▼</span>';
+    box.querySelector(".initial-letter").textContent = letter || "·";
+    boxes.appendChild(box);
+  });
+}
+
+function showRecords(payload) {
+  stopDiaporama();
+  showOnly("records");
+  const board = payload.boards[payload.index] || { label: "" };
+  $("records-title").textContent = board.label;
+  const tabs = $("records-tabs");
+  tabs.innerHTML = "";
+  payload.boards.forEach((b, i) => {
+    const t = document.createElement("span");
+    t.className = "rec-tab" + (i === payload.index ? " selected" : "");
+    t.textContent = b.label;
+    tabs.appendChild(t);
+  });
+  [["day", "records-day"], ["all", "records-all"]].forEach(([scope, id]) => {
+    const list = $(id);
+    list.innerHTML = "";
+    const rows = payload[scope] || [];
+    if (!rows.length) {
+      const li = document.createElement("li");
+      li.className = "rec-empty";
+      li.textContent = "Encara degun : a tu de jogar !";
+      list.appendChild(li);
+    }
+    rows.forEach((r) => {
+      const li = document.createElement("li");
+      li.className = r.id === payload.highlight ? "is-new" : "";
+      li.innerHTML = '<span class="rec-rank"></span><span class="rec-name"></span><span class="rec-score"></span><span class="rec-time"></span>';
+      li.querySelector(".rec-rank").textContent = r.rank;
+      li.querySelector(".rec-name").textContent = r.initials;
+      li.querySelector(".rec-score").textContent = r.score_text;
+      li.querySelector(".rec-time").textContent = r.time_text;
+      list.appendChild(li);
+    });
+  });
+}
+
 // --- Quiz Calandreta (v0.8) -------------------------------------------------
 //
 // Meme structure que « Ven de l'occitan ? », generalisee a 3 reponses (A/B/C).
@@ -1136,6 +1229,21 @@ window.addEventListener("keydown", (event) => {
   fetch("/externe/quitter", { method: "POST" });
 }, true);
 
+// v1.8 : saisie directe des initiales au clavier (lettres A-Z, Retour arriere)
+let typedInitials = "";
+window.addEventListener("keydown", (event) => {
+  if (screens.initials.classList.contains("hidden") || event.ctrlKey || event.altKey || event.repeat) return;
+  let next = null;
+  if (/^[a-zA-Z]$/.test(event.key) && typedInitials.length < 4) next = typedInitials + event.key.toUpperCase();
+  else if (event.key === "Backspace") next = typedInitials.slice(0, -1);
+  if (next === null) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  typedInitials = next;
+  fetch("/records/letters", { method: "POST", headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ text: typedInitials }) });
+}, true);
+
 renderState(window.MALETA_INITIAL_STATE);
 
 // Raccourci admin (Ctrl+Alt+A) : le kiosque tourne en Chromium --kiosk, sans
@@ -1161,6 +1269,10 @@ document.addEventListener("DOMContentLoaded", () => {
     adminIcon.addEventListener("click", () => {
       window.location.href = "/admin";
     });
+  }
+  const recordsIcon = document.getElementById("menu-records-icon");
+  if (recordsIcon) {
+    recordsIcon.addEventListener("click", () => fetch("/records/open", { method: "POST" }));
   }
   const diaporamaIcon = document.getElementById("menu-diaporama-icon");
   if (diaporamaIcon) {

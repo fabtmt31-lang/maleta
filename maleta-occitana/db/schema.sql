@@ -223,3 +223,18 @@ CREATE TABLE IF NOT EXISTS object_labels (
 );
 
 CREATE INDEX IF NOT EXISTS idx_object_labels_label ON object_labels(label_id);
+
+-- v1.8 : recòrds (scores du jour et de toujours). Jamais exportes (comme
+-- les statistiques), gardes 2 ans. Classement : score decroissant, puis
+-- temps total le plus court (total_ms), puis le plus ancien.
+CREATE TABLE IF NOT EXISTS scores (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    game TEXT NOT NULL,
+    initials TEXT NOT NULL,
+    score INTEGER NOT NULL,
+    total_ms INTEGER,
+    score_text TEXT,
+    day TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_scores_game_day ON scores (game, day);

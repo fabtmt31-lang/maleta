@@ -765,3 +765,7 @@ mark { background: #F5C518; color: inherit; border-radius: 3px; }
 .lab-check input:checked + .lab-chip { opacity: 1; box-shadow: 0 0 0 2px var(--ink, #1c1210); }
 .joc-sub { margin: 4px 0 10px; font-size: 15px; }
 .joc-themes { margin: 0 0 14px; padding-left: 18px; line-height: 1.8; }
+.rec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 18px 0; }
+@media (max-width: 900px) { .rec-grid { grid-template-columns: 1fr; } }
+.rec-table td, .rec-table th { padding: 8px 10px; }
+.form-actions form { display: inline-block; margin-right: 10px; }

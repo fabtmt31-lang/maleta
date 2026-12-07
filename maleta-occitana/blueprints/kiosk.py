@@ -80,6 +80,26 @@ def diaporama():
     return jsonify({"ok": True})
 
 
+@kiosk_bp.route("/records/open", methods=["POST"])
+def records_open():
+    """v1.8 : clic sur l'icone trophee du menu (tableaux des recòrds)."""
+    controller = current_app.extensions["game_controller"]
+    with controller._dispatch_lock:
+        if controller.state == "menu":
+            controller.open_records()
+    return jsonify({"ok": True})
+
+
+@kiosk_bp.route("/records/letters", methods=["POST"])
+def records_letters():
+    """v1.8 : initiales tapees au clavier (demo, clavier branche)."""
+    controller = current_app.extensions["game_controller"]
+    text = (request.get_json(silent=True) or {}).get("text", "")
+    with controller._dispatch_lock:
+        controller.set_initials_text(text)
+    return jsonify({"ok": True})
+
+
 @kiosk_bp.route("/dev/action/<action>", methods=["POST"])
 def dev_action(action):
     """Simule une action manette (mode dev, sans manette branchee) : back,

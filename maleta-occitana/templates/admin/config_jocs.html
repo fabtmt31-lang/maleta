@@ -21,7 +21,7 @@
       <strong>{{ games[game_id].label_oc }}</strong>
       <label class="switch" title="Afficher dans le menu"><input type="checkbox" name="show_{{ game_id }}" value="1" {{ 'checked' if game_id not in ui.hidden }}><span></span></label>
     </div>
-    <small class="muted">{{ summaries[game_id] }}{% if gs %} · {{ seconds_label(gs.seconds) }}{% if gs.count %} · {{ gs.count }} par partie{% else %} · tous{% endif %}{% endif %}</small>
+    <small class="muted">{{ summaries[game_id] }}{% if gs and gs.seconds is defined %} · {{ seconds_label(gs.seconds) }}{% if gs.count %} · {{ gs.count }} par partie{% else %} · tous{% endif %}{% endif %}{% if gs and gs.records %} · 🏆{% endif %}</small>
     <a class="game-card-link" href="{{ url_for('admin.config_joc', game_id=game_id) }}">Régler →</a>
   </div>
 {%- endfor %}

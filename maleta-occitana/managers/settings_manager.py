@@ -1091,7 +1091,13 @@ def _game_defaults():
         "vertadier": {"seconds": config.VERTADIER_SECONDS_PER_WORD, "count": config.VERTADIER_ROUND_WORD_COUNT},
         "quiz_calandreta": {"seconds": config.QUIZ_SECONDS_PER_QUESTION, "count": config.QUIZ_ROUND_QUESTION_COUNT},
         "duel_occitan": {"seconds": config.DUEL_SECONDS_PER_QUESTION, "count": config.DUEL_ROUND_QUESTION_COUNT},
+        "memoria": {},
     }
+
+
+# v1.8 : recòrds actives (et visibles dans le diaporama) jeu par jeu
+RECORD_DEFAULTS = {"records": False, "records_diapo": False}  # a activer jeu par jeu
+RECORD_GAMES = ("troba_objecte", "vertadier", "quiz_calandreta", "memoria")
 
 
 def _clean_int(value, default, minimum, maximum, allow_zero=False):
@@ -1110,9 +1116,14 @@ def get_game_settings(game_id=None):
     for gid, defaults in _game_defaults().items():
         saved = stored.get(gid) if isinstance(stored.get(gid), dict) else {}
         game = dict(defaults)
-        game["seconds"] = _clean_int(saved.get("seconds"), defaults["seconds"], 5, 300,
-                                     allow_zero=gid == "troba_objecte")
-        game["count"] = _clean_int(saved.get("count"), defaults["count"], 1, 50, allow_zero=gid == "troba_objecte")
+        if gid in RECORD_GAMES:
+            for key, default in RECORD_DEFAULTS.items():
+                game[key] = bool(saved[key]) if key in saved else default
+        if "seconds" in defaults:
+            game["seconds"] = _clean_int(saved.get("seconds"), defaults["seconds"], 5, 300,
+                                         allow_zero=gid == "troba_objecte")
+            game["count"] = _clean_int(saved.get("count"), defaults["count"], 1, 50,
+                                       allow_zero=gid == "troba_objecte")
         if gid == "troba_objecte":
             labels = saved.get("labels")
             game["labels"] = [int(x) for x in labels if str(x).isdigit()] if isinstance(labels, list) else []

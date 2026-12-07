@@ -72,8 +72,9 @@ def test_invalid_values_and_toggle(tmp_path):
     with app.app_context():
         from managers import settings_manager
         quiz = settings_manager.get_game_settings("quiz_calandreta")
-        assert quiz == {"seconds": 15, "count": 6}
-        assert settings_manager.get_game_settings("vertadier") == {"seconds": 20, "count": 8}
+        assert (quiz["seconds"], quiz["count"]) == (15, 6)
+        vert = settings_manager.get_game_settings("vertadier")
+        assert (vert["seconds"], vert["count"]) == (20, 8)
     gc = app.extensions["game_controller"]
     assert gc._game_setting("vertadier", "count", None) == 8
     client.post("/admin/config/jocs/memoria/actiu", data={})

@@ -19,7 +19,7 @@ from flask import (
 
 import config
 from managers import (
-    content_transfer, hidden_games, label_manager, update_manager, stats_manager, rom_manager, sound_manager, wifi_manager, media_manager, mediatheque_manager, object_manager, quiz_manager, settings_manager,
+    content_transfer, hidden_games, label_manager, records_manager, update_manager, stats_manager, rom_manager, sound_manager, wifi_manager, media_manager, mediatheque_manager, object_manager, quiz_manager, settings_manager,
     vertadier_manager, village_manager,
 )
 from managers.tag_reader import SimulatedTagReader
@@ -1069,7 +1069,7 @@ def _game_summaries():
     return {
         "troba_objecte": f"{tagged} objet(s) avec tag",
         "vertadier": f"{words} mot(s)",
-        "quiz_calandreta": f"{questions} question(s) · 1 ou 2 joueurs",
+        "quiz_calandreta": f"{questions} question(s)",
         "memoria": f"{len(_memoria_themes())} thème(s) · {villages} vilatge(s)",
     }
 
@@ -1096,7 +1096,7 @@ def config_joc(game_id):
     all_settings = settings_manager.get_game_settings()
     settings = all_settings.get(game_id)
     if request.method == "POST" and settings is not None:
-        values = {"seconds": request.form.get("seconds"), "count": request.form.get("count")}
+        values = {"seconds": request.form.get("seconds"), "count": request.form.get("count")} if "seconds" in settings else {}
         if game_id == "quiz_calandreta":
             # v1.8 : la rubrique Quiz regle aussi le Duèl (« 2 jogadors »)
             duel = {}
@@ -1138,7 +1138,36 @@ def config_joc(game_id):
         duel=all_settings["duel_occitan"] if game_id == "quiz_calandreta" else None,
         themes=_memoria_themes() if game_id == "memoria" else [],
         memoria_min=6,
+        record_boards=[{"key": b, "label": records_manager.BOARD_LABELS[b],
+                        "day": records_manager.top(b, "day"), "all": records_manager.top(b, "all")}
+                       for b in records_manager.boards_for_setting(game_id)],
     )
+
+
+@admin_bp.route("/config/jocs/<game_id>/records", methods=["POST"])
+@login_required
+def config_joc_records(game_id):
+    """v1.8 : onglet Recòrds -- activer, diaporama, retirer, remettre a zero."""
+    if game_id not in settings_manager.RECORD_GAMES:
+        abort(404)
+    action = request.form.get("action")
+    boards = records_manager.boards_for_setting(game_id)
+    if action == "settings":
+        settings_manager.set_game_settings(game_id, {"records": bool(request.form.get("records")),
+                                                     "records_diapo": bool(request.form.get("records_diapo"))})
+        current_app.extensions["game_controller"].reload_settings()
+        flash("Recòrds enregistrés : la borne est à jour.")
+    elif action == "delete":
+        try:
+            records_manager.delete(int(request.form.get("score_id", "")))
+            flash("Recòrd retiré.")
+        except ValueError:
+            pass
+    elif action in ("reset_day", "reset_all"):
+        records_manager.reset(boards, "day" if action == "reset_day" else "all")
+        flash("Recòrds du jour remis à zéro." if action == "reset_day" else "Tous les recòrds de ce jeu sont effacés.")
+    resp = redirect(url_for("admin.config_joc", game_id=game_id))
+    return resp
 
 
 @admin_bp.route("/config/jocs/<game_id>/actiu", methods=["POST"])
