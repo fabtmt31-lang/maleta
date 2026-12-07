@@ -1,49 +1,73 @@
 # Habillage physique : la Maleta en vraie valise — étude
 
-Statut : **étude, rien n'est fabriqué ni développé**. Révisée après les
-questions de Fabien : stabilité une fois ouverte, fixation de l'écran,
-fermeture avec le manche (§ 3.1, § 4.4, § 6). Maquettes dans
+Statut : **étude, rien n'est fabriqué ni développé**. Maquettes dans
 [`docs/maquettes/habillage/`](maquettes/habillage/). Les cotes, les poids
 et les prix sont des **ordres de grandeur** : ils sont à vérifier sur le
 matériel réellement choisi.
+
+Historique :
+
+- **révision 1** : première proposition (2 postes de joueur, haut-parleurs
+  intégrés) ;
+- **révision 1 bis** : stabilité une fois ouverte, fixation de l'écran,
+  fermeture avec le manche (§ 3.1, § 4.4, § 6) ;
+- **révision 2** (ce document) : choix de Fabien, résumés au § 0.
+
+## 0. Choix de Fabien (révision 2)
+
+| Élément | Choix |
+|---|---|
+| Écran | 24″ standard du commerce, avec fixation **VESA** |
+| PC | **Lenovo ThinkCentre M920q** (mini-PC « Tiny ») |
+| Son | **pas de haut-parleurs** : une **prise jack** (enceinte ou casque) |
+| Ports | on garde **2 USB** accessibles de l'extérieur |
+| Commandes | **1 manche**, **une rangée de 4 boutons**, **Select**, **Start** |
+
+Conséquences :
+
+- **Plus aucun développement à prévoir.** Une seule carte encodeur,
+  donc une seule manette pour le PC : c'est exactement ce qu'attend le
+  logiciel. Le Duèl se joue à deux sur la même rangée : boutons 1-2 pour
+  le joueur 1, boutons 3-4 pour le joueur 2 (§ 4.2).
+- **La taille ne change pas** : c'est maintenant l'écran 24″ qui la fixe
+  (≈ 62 × 46 × 25 cm fermée).
+- **Le M920q apporte lui-même les 2 USB et la prise jack** sur sa façade :
+  on la fait affleurer dans une fenêtre de la paroi, sans rallonge (§ 7.2).
+- Plus de haut-parleurs, d'ampli ni de hub USB : moins de câbles, moins de
+  poids, moins cher.
 
 ## 1. Le principe
 
 Une grosse valise qui s'ouvre comme un ordinateur portable :
 
-- **le couvercle** porte l'écran ;
-- **le fond** sert de plateau de jeu :
-  - les commandes arcade des deux joueurs ;
-  - la zone où l'on pose les cartes (lecteur NFC caché dessous) ;
-  - un bac pour ranger les cartes ;
-- **sous le plateau**, on cache le mini-PC, les alimentations, le son et
+- **le couvercle** porte l'écran, et au-dessus le fronton « La Maleta
+  Occitana » ;
+- **le fond** sert de plateau : le manche, les boutons, la zone où l'on
+  pose les cartes (lecteur NFC caché dessous) et un bac pour ranger les
+  cartes ;
+- **sous le plateau**, on cache le mini-PC, les alimentations et
   l'électronique des boutons.
 
 Sur le stand, il n'y a qu'**un câble à brancher** (la prise secteur) et
-**un interrupteur**. Valise fermée, tout est protégé pour le transport.
+**un interrupteur**.
 
 Maquette `1-coupe.png` : la valise ouverte, vue de côté.
 
-## 2. La taille : c'est le plateau à 2 joueurs qui la fixe
+## 2. La taille
 
-Le Duèl Occitan et les jeux du centre de jòcs se jouent à deux. Un poste
-de joueur (un manche + 6 boutons) demande environ **21 cm de large** pour
-qu'on ne se cogne pas les mains. Avec la zone « carte » au centre
-(≈ 14 cm), le plateau fait donc **au moins 56 à 58 cm de large**.
+Un écran 24″ sans pied mesure ≈ 54 × 32,5 cm. Avec les parois et la
+bande du fronton (§ 4.4), le couvercle fait ≈ 62 × 46 cm, et le fond
+aussi.
 
-Un couvercle de cette largeur accueille naturellement un écran de **24″**
-(dalle ≈ 54 × 32 cm). Prendre plus petit ne fait pas gagner de place.
+| | Valeur estimée |
+|---|---|
+| Valise fermée | **≈ 62 × 46 × 25 cm** (fond 15 cm + couvercle 10 cm) |
+| Poids | **≈ 12–13 kg** |
+| Plateau utile | ≈ 58 × 42 cm |
 
-| | Compacte (écran 15,6″) | **Référence (écran 24″)** |
-|---|---|---|
-| Valise fermée | ≈ 45 × 35 × 15 cm | **≈ 62 × 46 × 25 cm** |
-| Poids estimé | ≈ 6–8 kg | **≈ 13–14 kg** |
-| Joueurs | 1 seul poste confortable, Duèl serré | **2 postes complets** |
-| Écran | moniteur portable USB-C | moniteur de bureau sans son pied |
-| Vu de loin sur un stand | peu | **oui, attire du monde** |
-
-Proposition : **la version de référence, écran 24″** (ou 21,5″ si le
-poids devient gênant : le plateau garde la même taille).
+Le plateau a maintenant de la place en trop : on la garde pour le décor
+(logo Calandreta, croix occitane, consignes en occitan) et pour bien
+séparer la zone « carte » des boutons.
 
 ## 3. La valise elle-même
 
@@ -55,23 +79,22 @@ Trois pistes :
    - le bois ne gêne pas le lecteur NFC ;
    - facile à percer, à visser, à réparer ;
    - on fait les dimensions exactes de l'écran choisi.
-2. **Valise aluminium du commerce** (valise à outils / flight case
-   ≈ 60 × 45 × 20 cm). Plus simple à acheter, mais :
+2. **Valise aluminium du commerce** (≈ 60 × 45 × 20 cm). Plus simple à
+   acheter, mais :
    - le métal bloque le NFC : il faut **un plateau en bois** au-dessus du
      lecteur, sans aluminium à moins de 3 cm ;
    - une coque métallique doit être **reliée à la terre** (230 V à
      l'intérieur) ;
    - les cotes intérieures imposent l'écran.
 3. **Valise plastique rigide étanche.** Très solide mais chère dans cette
-   taille, et difficile à découper proprement pour les prises.
+   taille, et difficile à découper proprement.
 
-Dans tous les cas : **fermetures à clé** si la valise reste seule la nuit
-sur un salon.
+**Fermetures à clé** si la valise reste seule la nuit sur un salon.
 
 ### 3.1 Stabilité une fois ouverte
 
-Maquette `4-stabilite.png`. Estimation : fond ≈ 8 kg, couvercle avec
-l'écran ≈ 6 kg.
+Maquette `4-stabilite.png`. Estimation : fond ≈ 7–8 kg, couvercle avec
+l'écran ≈ 5–6 kg.
 
 - **Au repos, elle tient.** Couvercle ouvert à 100–105°, son poids tombe
   presque à l'aplomb de la charnière (1 à 2 cm derrière) : il ne tire
@@ -102,9 +125,9 @@ Les parades, de la plus importante à la moins importante :
    un tasseau collé (pas seulement dans le chant du contreplaqué).
 5. **Pieds caoutchouc + tapis antidérapant** : la valise ne glisse pas
    quand on joue fort.
-6. **Mettre le lourd vers l'avant** du fond, quand c'est possible (PC,
-   multiprise) : ça aide un peu, mais ne remplace pas les points 1 et 2.
-   Placer l'écran contre la charnière (§ 4.4) le rapproche aussi du pivot.
+6. Placer l'écran contre la charnière (§ 4.4) le rapproche aussi du pivot,
+   et le M920q est déjà à l'avant du fond (§ 7.2) : ça aide un peu, sans
+   remplacer les points 1 et 2.
 
 ## 4. Le plateau et les commandes
 
@@ -112,66 +135,60 @@ Maquette `2-plateau.png`.
 
 ### 4.1 Disposition
 
-- **Joueur 1 à gauche, joueur 2 à droite** : un manche 8 directions et
-  6 boutons Ø 30 mm chacun (2 rangées de 3, la disposition arcade
-  classique), **à l'avant du plateau** : manche à ≈ 7 cm du bord (voir
-  § 4.4).
-- **Au centre** :
-  - la zone **« Pausa la carta aquí »**, à la taille d'une carte bancaire
-    avec de la marge ;
-  - au-dessus : **Start J1**, **Menu**, **Start J2** ;
-  - en dessous : **Passar**, pour sauter un objet dans Tròba l'objècte.
-- **Côté charnière** : les deux grilles de haut-parleurs et le **bac à
-  cartes** encastré.
+- **À l'avant, dans la bande sous le fronton** (≈ 7 cm du bord) :
+  - à gauche, **le manche** 8 directions ;
+  - au milieu, **la rangée de 4 boutons** Ø 30 mm, avec un écart un peu
+    plus grand entre le 2 et le 3 : deux enfants côte à côte pour le Duèl.
+- **Juste derrière la rangée** : **Select** (retour) et **Start**
+  (valider), un peu plus petits (Ø 24 mm) pour ne pas les confondre avec
+  les boutons de réponse.
+- **À droite** : la zone **« Pausa la carta aquí »**, à la taille d'une
+  carte bancaire avec de la marge, le lecteur NFC dessous.
+- **Côté charnière** : le **bac à cartes** encastré au centre, et du décor
+  de part et d'autre.
 - Le plateau : contreplaqué 6 mm recouvert d'un **vinyle imprimé** (croix
   occitane, couleurs du modèle d'interface, nom de la Maleta), avec une
-  **plaque de plexi 2–3 mm** par-dessus pour résister aux mains d'enfants.
+  **plaque de plexi 2 mm** par-dessus pour résister aux mains d'enfants.
 
-### 4.2 Une couleur = un rôle, dans tous les jeux
+### 4.2 Le rôle de chaque bouton
 
-Les boutons sont déjà réglables jeu par jeu dans *Configuracion >
-Manette*. Il suffit de toujours suivre la même logique de couleurs :
+Tout se règle déjà dans *Configuracion > Manette*, jeu par jeu, sans
+développement. Proposition de réglage :
 
-| Bouton | Ven de l'occitan ? | Quiz | Duèl | Menu, Memòria | Consoles |
+| Commande | Menu, Memòria | Ven de l'occitan ? | Quiz | Duèl | Tròba l'objècte |
 |---|---|---|---|---|---|
-| Manche | — | — | — | se déplacer | croix |
-| 1 vert | Vertadièr | A | réponse 1 | Valider | bouton |
-| 2 rouge | Fals | B | réponse 2 | — | bouton |
-| 3 jaune | — | C | — | — | bouton |
-| 4 · 5 · 6 | — | — | — | — | boutons en plus (SNES) |
-| Menu | retour | retour | retour | retour au menu | — |
-| Start J1 / J2 | — | — | — | Valider | Start |
-| Passar | — | — | — | Tròba : passer | — |
+| Manche | se déplacer | — | — | — | — |
+| Start | **valider** | — | — | — | — |
+| Select | **retour au menu** | retour | retour | retour | retour |
+| 1 vert | — | Vertadièr | A | joueur 1, réponse 1 | — |
+| 2 rouge | — | Fals | B | joueur 1, réponse 2 | — |
+| 3 jaune | — | — | C | joueur 2, réponse 1 | — |
+| 4 bleu | — | — | — | joueur 2, réponse 2 | passer l'objet |
 
-Pour le Duèl, le joueur 1 utilise ses boutons 1 et 2, le joueur 2 les
-siens. Pour sortir d'un jeu de console : Select + Start, comme aujourd'hui
-(Start + Menu sur le plateau).
+- Un même bouton sert dans plusieurs jeux : la page de réglage l'affiche
+  comme « partagé ». C'est normal, les jeux ne tournent jamais en même
+  temps.
+- **Centre de jòcs (consoles)** : les 4 boutons sont les boutons de la
+  console, Select et Start les siens. La sortie d'un jeu reste
+  **Select + Start**, comme aujourd'hui.
+  - **NES, Mega Drive, Atari 2600** : tout se joue avec 4 boutons.
+  - **Super NES** : il manque L et R. Les jeux qui en ont besoin ne seront
+    pas jouables entièrement.
+  - **2 joueurs sur console** : brancher la manette Super NES USB actuelle
+    sur un des 2 USB de façade.
 
-### 4.3 L'électronique des boutons : un point à trancher
+### 4.3 L'électronique des boutons
 
-Les boutons sont reliés à une petite **carte encodeur** USB, que le PC voit
-comme une manette ou comme un clavier. Il faut choisir en sachant une
-chose sur le logiciel actuel :
+**Une seule carte encodeur USB** (type *Zero Delay*, livrée avec la
+plupart des kits arcade « 1 joueur ») : elle accepte un manche et jusqu'à
+une dizaine de boutons, et le PC la voit comme **une manette**.
 
-> Le kiosque (menu et jeux occitans) reconnaît **un numéro de bouton**,
-> sans savoir **de quelle manette** il vient. Si les deux joueurs ont
-> chacun leur carte « manette », le bouton 1 du joueur 1 et le bouton 1 du
-> joueur 2 font la même chose : le Duèl ne peut plus savoir qui a répondu.
-> Le centre de jòcs (émulateur), lui, distingue déjà les deux manettes.
-
-| Option | Matériel | Ce qu'il faut côté logiciel |
-|---|---|---|
-| **A. Deux cartes « manette »** (type *Zero Delay*, livrées avec la plupart des kits arcade 2 joueurs) | le plus courant, le moins cher | **petit développement** : reconnaître la manette du joueur 1 et celle du joueur 2 dans *Configuracion > Manette* |
-| B. Une carte « 2 joueurs » vue comme **une seule** manette | plus rare, à vérifier sous Debian avant achat | rien : chaque bouton a son propre numéro |
-| C. Une carte **« clavier »** (chaque bouton = une touche) | un peu plus cher | rien : le clavier est déjà réglable dans le kiosque et dans l'émulateur |
-
-Proposition : **option A**, avec le petit développement (une future
-version). C'est le matériel le plus simple à trouver et à remplacer, et
-l'émulateur à 2 joueurs fonctionne déjà avec. L'option C évite tout
-développement si on préfère ne rien toucher au logiciel.
-
-Un **port USB en façade** permet toujours de brancher la manette Super NES
-actuelle en plus.
+- Le manche arrive sur la carte comme une croix directionnelle (ou des
+  axes, selon le modèle) : le logiciel gère les deux depuis la v0.4.
+- Les 6 boutons ont chacun leur numéro : le Duèl distingue bien le
+  joueur 1 (boutons 1-2) du joueur 2 (boutons 3-4).
+- **Rien à développer.** Il reste à tout régler une fois dans
+  *Configuracion > Manette* (§ 4.2) et dans *Manèta de l'emulator*.
 
 ### 4.4 Fermer la valise sans que le manche gêne
 
@@ -190,9 +207,9 @@ contre le plateau : il faut de la place pour le manche.
   Occitana »**, comme sur une borne d'arcade (imprimé, rétroéclairé en
   option).
 - Valise fermée, elle tombe au-dessus de **l'avant du plateau**. On y met
-  les manches, à ≈ 7 cm du bord avant : ils ont tout le creux du
-  couvercle (≈ 8 cm) pour eux, et il reste ≈ 2 cm de marge.
-- Sous l'écran, il ne reste que des boutons (≈ 1 cm de haut) et la zone
+  le manche et la rangée de boutons, à ≈ 7 cm du bord avant : ils ont tout
+  le creux du couvercle (≈ 8 cm) pour eux, et il reste ≈ 2 cm de marge.
+- Sous l'écran, il ne reste que Select, Start (≈ 1 cm de haut) et la zone
   carte, plate. Avec un couvercle de 10 cm, il reste **2 cm de vide**
   devant le plexi de l'écran.
 - Des **butées en caoutchouc** dans les 4 coins du couvercle : si
@@ -202,15 +219,9 @@ contre le plateau : il faut de la place pour le manche.
 La règle à vérifier partout, une fois le matériel en main :
 **vide disponible ≥ ce qui dépasse + 1 cm**.
 
-Autres solutions possibles, si le matériel ne rentre pas :
-
-- **Boules de manche dévissables** (la plupart se dévissent à la main) :
-  on les range dans le bac à cartes, il ne dépasse plus que la tige
-  (≈ 3 cm).
-- **Plateau en creux** : on descend le plateau de 3 à 4 cm sous le bord
-  du fond. C'est efficace, mais le bord avant gêne les poignets.
-- **Manette sans manche** : 4 boutons pour les directions, tout est plat.
-  Plus de souci à la fermeture, mais c'est moins intuitif pour les petits.
+Si le matériel ne rentre pas : **boule de manche dévissable** (la plupart
+se dévissent à la main), rangée dans le bac à cartes pour le transport. Il
+ne dépasse plus que la tige (≈ 3 cm).
 
 ## 5. Le lecteur NFC et les cartes
 
@@ -219,7 +230,8 @@ Autres solutions possibles, si le matériel ne rentre pas :
   bois + 2 mm de plexi, ça doit passer, **mais c'est le premier test à
   faire** (§ 10).
 - **Aucun métal** à moins de 3 cm du lecteur : ni vis, ni équerre, ni
-  aluminium, ni le boîtier du PC.
+  aluminium. Le M920q est dessous, mais ≈ 9 cm plus bas : c'est suffisant,
+  à confirmer pendant le test.
 - On garde une **petite fenêtre** (ou un guide de lumière) pour voir le
   voyant du lecteur : l'enfant voit que sa carte est lue.
 - **Les cartes** : cartes NFC au format carte bancaire (type MIFARE ou
@@ -240,12 +252,12 @@ Maquette `5-fixation-ecran.png`.
 **Le choix de l'écran** : un moniteur de bureau 24″ du commerce, sans son
 pied. À vérifier avant l'achat :
 
-- des **trous VESA 100 × 100** au dos (indispensables : beaucoup d'écrans
-  bon marché n'en ont pas) ;
+- des **trous VESA 100 × 100** au dos ;
 - l'**épaisseur** sans pied (≈ 4,5 cm maximum) et le **poids** (≈ 3 kg) ;
 - une dalle **mate** et lumineuse (reflets des stands) ;
-- une **alimentation intégrée en 230 V** (un câble de moins) et l'entrée
-  **HDMI**.
+- une **alimentation intégrée en 230 V** si possible (un bloc de moins
+  dans la valise) ;
+- une entrée **DisplayPort**, ou sinon HDMI : voir § 7.2 pour le câble.
 
 **La fixation.** Le poids de l'écran doit passer par **les côtés** du
 couvercle, jamais par la dalle :
@@ -266,7 +278,7 @@ couvercle, jamais par la dalle :
    le fronton et tient une **plaque de plexi 3 mm**, à 5 mm devant la
    dalle. Le plexi protège des doigts et des chocs ; il se dévisse pour
    nettoyer.
-5. **Les câbles** HDMI et secteur descendent vers la charnière, attachés,
+5. **Les câbles** vidéo et secteur descendent vers la charnière, attachés,
    avec une boucle de mou pour ne pas être pincés à la fermeture.
 6. Les **boutons de réglage** de l'écran restent accessibles (une encoche
    dans une cale), ou on règle une fois pour toutes avant le montage.
@@ -274,8 +286,7 @@ couvercle, jamais par la dalle :
 **Épaisseurs** : fond 0,9 + traverse 1,8 + écran 4,5 + vide 0,5 + plexi
 0,3 = **8 cm**. Avec un couvercle de 10 cm, il reste 2 cm de vide (§ 4.4).
 Pour un couvercle plus mince, des plats en aluminium à la place des
-traverses font gagner ≈ 1,5 cm. L'aluminium ne gêne pas ici : le lecteur
-NFC ne lit que valise ouverte, et il est loin.
+traverses font gagner ≈ 1,5 cm.
 
 Côté logiciel : rien à changer, la résolution est déjà forcée par
 `install.sh` (`xrandr --auto`).
@@ -286,41 +297,62 @@ Maquette `3-interieur.png`.
 
 ### 7.1 Courant
 
-- **Une prise secteur châssis** (IEC, avec interrupteur et fusible) sur le
-  côté droit, puis une **petite multiprise** fixée au fond pour l'écran,
-  le PC et le hub USB.
-- **Démarrage** : régler le BIOS du PC sur *« Restore on AC power loss :
-  On »*. L'interrupteur allume tout, la borne démarre seule.
-- **Arrêt** : on prolonge le bouton marche du PC jusqu'à la façade.
-  Debian éteint proprement sur un appui ; on coupe l'interrupteur quand
-  l'écran est noir. Couper directement le courant reste possible, mais
-  c'est la base de données qui risque d'en souffrir.
+- **Une prise secteur châssis** (IEC, avec interrupteur et fusible) à
+  l'arrière du côté droit, puis une **petite multiprise** (2–3 prises)
+  fixée au fond : l'écran et le bloc d'alimentation du PC.
+- **Démarrage** : dans le BIOS du M920q, régler *After Power Loss* sur
+  *Power On*. L'interrupteur allume tout, la borne démarre seule.
+- **Arrêt** : un appui court sur le bouton marche du M920q (§ 7.2) ;
+  Debian s'éteint proprement. On coupe l'interrupteur quand l'écran est
+  noir. Couper directement le courant reste possible, mais c'est la base
+  de données qui risque d'en souffrir.
 - **Sécurité** : le 230 V reste dans le compartiment fermé, aucun fil
   apparent, câbles fixés au fond.
 
-### 7.2 Le PC
+### 7.2 Le Lenovo ThinkCentre M920q
 
-- Le **mini-PC actuel**, posé à plat et vissé au fond, loin du lecteur
-  NFC.
-- Un **hub USB alimenté** regroupe : lecteur NFC, cartes encodeur, son,
-  ports de façade.
-- **2 ports USB de façade** (rallonges à visser) : clé USB pour la mise à
-  jour ou l'import / export, manette en plus.
+- Format « Tiny » : **≈ 18 × 18 × 3,5 cm**, ≈ 1,3 kg, alimenté par un
+  **bloc externe Lenovo** (65 W ou 90 W selon le processeur, ≈ 11 × 5 ×
+  3 cm), à fixer au fond lui aussi.
+- **Posé à plat, à l'avant du côté droit**, sa **façade contre la paroi**,
+  dans une **fenêtre découpée** à sa taille (≈ 18 × 3,5 cm). Sa façade
+  donne directement, sans rallonge :
+  - les **2 ports USB** (clé de mise à jour, import / export, manette en
+    plus) ;
+  - la **prise jack** (enceinte ou casque, § 7.3) ;
+  - le **bouton marche**.
+  Un **petit volet aimanté** couvre la fenêtre : les enfants n'éteignent
+  pas la borne par erreur, l'animateur l'ouvre en un geste.
+- Ports à vérifier sur ta machine, car ils changent selon les versions :
+  - **façade** : 2 USB et prise casque ;
+  - **arrière** : sorties **DisplayPort** (le HDMI n'existe qu'en option
+    sur ce modèle), USB, réseau, alimentation. Si l'écran n'a que du HDMI,
+    prendre un câble **DisplayPort → HDMI** ;
+  - les **USB arrière** reçoivent le lecteur NFC et la carte encodeur :
+    **pas besoin de hub USB**.
+- Il reste ≈ 9 cm entre le dessus du PC et le lecteur NFC : à confirmer
+  pendant le test NFC (§ 10).
 
 ### 7.3 Le son
 
-- Les haut-parleurs intégrés des moniteurs sont faibles. Proposition :
-  **2 haut-parleurs 3–5 W** sous les grilles du plateau, avec un **petit
-  ampli 5 V** branché sur la sortie jack du PC (ou des enceintes USB).
-- La **prise casque USB** en façade (rallonge) profite de la bascule
-  automatique de la v1.7 : on branche le casque, le son passe dessus.
+- **Pas de haut-parleurs dans la valise** : on branche une **enceinte
+  amplifiée** ou un **casque** sur la prise jack de la façade.
+- La page *Configuracion > Son* (v1.7) choisit déjà la sortie jack et règle
+  le volume général.
+- À vérifier sur la borne : quand on branche un casque en jack, c'est en
+  général la carte son elle-même qui coupe l'autre sortie. La bascule
+  automatique de la v1.7 vise, elle, un **casque USB**, qui reste
+  possible sur un des 2 USB.
 
 ### 7.4 L'air
 
-- Valise fermée sur un stand au soleil, ça chauffe. Un **ventilateur
-  80 mm en 5 V** souffle l'air frais par une grille à gauche (avec filtre
-  mousse), l'air chaud sort par une grille à droite.
-- Un PC sans ventilateur (processeur basse consommation) est un plus.
+- Le M920q a son propre ventilateur. Son air frais **entre par sa façade**,
+  donc par la fenêtre de la paroi. L'air chaud **sort à l'arrière, dans la
+  valise**. À vérifier sur ta machine : le sens de passage de l'air.
+- Il faut donc une **grille de sortie** sur la paroi gauche. Un
+  **ventilateur 80 mm en 5 V** derrière la grille est utile en option :
+  valise au soleil, stand fermé, longues journées.
+- Ne rien poser contre l'arrière du PC.
 
 ### 7.5 Maintenance
 
@@ -328,73 +360,71 @@ Maquette `3-interieur.png`.
   se dévisse avec 4 vis quart de tour).
 - Les boutons sont branchés avec des **cosses** : un bouton cassé se
   change en 2 minutes.
+- Le M920q se dévisse du fond en 4 vis : on le sort pour une réparation ou
+  une réinstallation.
 
 ## 8. Transport
 
-- Poids estimé de la version de référence : **13 à 14 kg** (valise bois
-  avec traverses et plateau ≈ 6 kg, écran 3 kg, plexis 1,5 kg, commandes
-  1,5 kg, PC et alimentations 1,5 kg).
+- Poids estimé : **≈ 12–13 kg** (valise bois avec traverses et plateau
+  ≈ 6 kg, écran ≈ 3 kg, plexis ≈ 1,5 kg, M920q et son bloc ≈ 1,6 kg,
+  commandes ≈ 0,5 kg).
+- **Une poignée solide** sur la tranche ; en option, **2 roulettes** et une
+  poignée trolley.
 - Portée par la poignée, la valise est sur la tranche : l'écran pend de
   côté. C'est pour ça que les cales du § 6 sont sur les 4 côtés.
-- **Une poignée solide** sur le dessus ; en option, **2 roulettes** et une
-  poignée trolley sur la tranche.
-- Les cartes, les boules de manche et le câble secteur voyagent dans la
-  valise (bac à cartes + une pochette dans le couvercle).
+- Les cartes, la boule du manche si elle se dévisse et le câble secteur
+  voyagent dans la valise (bac à cartes + une pochette dans le couvercle).
 
 ## 9. Budget, ordre de grandeur
 
-Hors mini-PC et lecteur OMNIKEY, déjà là. Prix à vérifier au moment de
+Hors M920q et lecteur OMNIKEY, déjà là. Prix à vérifier au moment de
 commander.
 
 | Poste | Ordre de grandeur |
 |---|---|
 | Valise (contreplaqué + quincaillerie, ou valise alu) | 80 – 150 € |
-| Écran 24″ | 100 – 160 € |
-| Kit arcade 2 joueurs (2 manches, ≈ 20 boutons, encodeurs) | 40 – 80 € |
-| Haut-parleurs + ampli | 15 – 35 € |
-| Prise châssis, multiprise, hub USB, rallonges de façade | 40 – 70 € |
-| Ventilateur, grilles, 2 compas verrouillables, charnière piano, béquilles, pieds, butées | 40 – 70 € |
+| Écran 24″ VESA | 100 – 160 € |
+| Kit arcade 1 joueur (manche, 6 boutons, carte encodeur) | 15 – 35 € |
+| Prise châssis, multiprise, câble DisplayPort | 25 – 45 € |
+| Grille, ventilateur, 2 compas verrouillables, charnière piano, béquilles, pieds, butées, volet | 40 – 70 € |
 | Plexi (écran + plateau) | 25 – 50 € |
-| Vinyle imprimé du plateau et décor extérieur | 30 – 70 € |
+| Vinyle imprimé du plateau, fronton et décor extérieur | 30 – 70 € |
 | 50 cartes NFC + impression | 25 – 60 € |
-| **Total** | **≈ 395 – 745 €** |
+| **Total** | **≈ 340 – 640 €** |
 
 ## 10. Par où commencer
 
 1. **Test NFC** (gratuit, à faire en premier) : poser une chute de bois
-   de 6 mm + un plexi sur le lecteur OMNIKEY, et vérifier dans
-   `/dev/panel` ou la découverte d'objets qu'une carte est bien lue, et à
-   quelle distance.
-2. **Choisir l'écran**, puis noter ses cotes exactes : elles fixent celles
-   de la valise.
-3. **Mesurer le manche acheté** (hauteur au-dessus du plateau, boule
+   de 6 mm + un plexi sur le lecteur OMNIKEY, le M920q ≈ 9 cm dessous, et
+   vérifier dans `/dev/panel` ou la découverte d'objets qu'une carte est
+   bien lue, et à quelle distance.
+2. **Vérifier le M920q** : ports de façade et d'arrière, sens de l'air,
+   réglage *After Power Loss* du BIOS.
+3. **Choisir l'écran** (VESA 100, épaisseur, entrée DisplayPort), puis
+   noter ses cotes exactes : elles fixent celles de la valise.
+4. **Mesurer le manche acheté** (hauteur au-dessus du plateau, boule
    comprise) et vérifier la règle du § 4.4.
-4. **Maquette à taille réelle du plateau** : imprimer `2-plateau.png` à
-   l'échelle (ou le tracer sur un carton) et faire jouer deux enfants
-   dessus, pour vérifier les écarts entre les mains.
-5. Trancher les questions du § 11, puis commander.
-6. Fabriquer la caisse, puis le plateau ; câbler ; régler les boutons
-   dans *Configuracion > Manette*.
+5. **Maquette à taille réelle du plateau** : imprimer `2-plateau.png` à
+   l'échelle (ou le tracer sur un carton), et faire jouer deux enfants au
+   Duèl côte à côte sur la rangée de 4 boutons.
+6. Trancher les questions du § 11, puis commander.
+7. Fabriquer la caisse, puis le plateau ; câbler ; régler les boutons
+   dans *Configuracion > Manette* et *Manèta de l'emulator*.
 
 ## 11. Questions à trancher
 
-1. **Taille** : version de référence avec écran 24″, ou plus petite ?
-2. **Valise** : caisse en contreplaqué faite sur mesure, ou valise
+1. **Valise** : caisse en contreplaqué faite sur mesure, ou valise
    aluminium du commerce ?
-3. **Électronique des boutons** (§ 4.3) : deux cartes « manette » avec un
-   petit développement (option A), ou une carte « clavier » sans
-   développement (option C) ?
-4. **Nombre de boutons** : 6 par joueur (jeux Super NES), ou 4 suffisent
-   (NES, Mega Drive, jeux occitans) ?
-5. **Cartes** : remplacent-elles complètement les objets réels, ou les deux
+2. **Fenêtre du M920q** : sur le côté droit (proposé), ou en face avant,
+   côté joueurs (plus pratique pour un casque, mais le bouton marche est
+   alors à portée des enfants) ?
+3. **Super NES** : accepte-t-on qu'il manque L et R, ou faut-il 2 boutons
+   de plus (sur la carte encodeur, il reste de la place) ?
+4. **Cartes** : remplacent-elles complètement les objets réels, ou les deux
    cohabitent ?
-6. **Son** : haut-parleurs dans le plateau (proposé), ou de chaque côté de
-   l'écran dans le couvercle ?
-7. **Options** : roulettes, fermetures à clé, liseré lumineux autour de la
-   zone carte ?
-8. **Stabilité** : la table du stand peut-elle recevoir des serre-joints
+5. **Stabilité** : la table du stand peut-elle recevoir des serre-joints
    ou une sangle, ou faut-il compter sur les béquilles arrière seules ?
-9. **Fronton** : simplement imprimé, ou rétroéclairé (une bande LED en
+6. **Fronton** : simplement imprimé, ou rétroéclairé (une bande LED en
    plus) ?
-10. **Manche** : manche classique rangé sous le fronton (proposé), boules
-    dévissables, ou manette sans manche ?
+7. **Options** : roulettes, fermetures à clé, liseré lumineux autour de la
+   zone carte, ventilateur ?
