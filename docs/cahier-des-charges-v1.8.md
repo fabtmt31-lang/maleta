@@ -1,8 +1,13 @@
 # v1.8 — scores, jeux regroupés, étiquettes, Polet golut : proposition
 
-Statut : **proposition, pas de développement** (en attente des choix de
-Fabien). Maquettes dans [`docs/maquettes/v1.8/`](maquettes/v1.8/) (données
-fictives).
+Statut : **proposition revue** après les réponses de Fabien (§10). Pas de
+développement pour l'instant. Maquettes :
+
+- première version : [`docs/maquettes/v1.8/`](maquettes/v1.8/) ;
+- version revue : [`docs/maquettes/v1.8-revue/`](maquettes/v1.8-revue/).
+
+Toutes les données des maquettes sont fictives. **Le §10 remplace ce qui le
+contredit plus haut.**
 
 Le menu passe de 6 jeux à 5, plus l'arcade épinglée (maquette
 `1-menu-regroupe.png`) :
@@ -224,3 +229,137 @@ Maquette `5-memoria-fin-score.png`.
    | v1.8 | étiquettes, rubriques des jeux, Memòria à thèmes et score, Quiz regroupé |
    | v1.81 | recòrds, épinglage arcade |
    | v1.9 | Polet golut |
+
+## 10. Réponses de Fabien et proposition revue
+
+Maquettes dans [`docs/maquettes/v1.8-revue/`](maquettes/v1.8-revue/).
+
+### Choix retenus
+
+1. **Duèl** : seul le **gagnant** est inscrit aux recòrds.
+2. **Temps total pour départager** : à la fin des **quiz**, on affiche le
+   temps total passé à répondre aux questions (maquettes
+   `8-quiz-fin-temps.png` et `15-records-quiz-admin.png`).
+   - Classement : d'abord les bonnes réponses, puis le temps le plus court.
+   - C'est la même règle pour Tròba et Ven de l'occitan, et elle remplace
+     le « bonus de rapidité ».
+3. **Initiales** : jusqu'à **4 lettres**, et on peut **ne pas s'inscrire**
+   avec le bouton 2 (maquette `9-initiales-4.png`). Dans ce cas, le score
+   n'apparaît pas au tableau.
+4. **Recòrds dans le diaporama** : une option, à activer dans l'onglet
+   Recòrds du jeu.
+5. **Thèmes Memòria** : **toutes** les étiquettes qui ont au moins 6 objets
+   avec image (maquette `5-memoria-themes-paires.png`). Le choix « 12
+   parelhs » apparaît seulement si le thème a au moins 12 objets avec image.
+6. **Arcade** : **une tuile par jeu** épinglé (maquette `1-menu.png`).
+7. **Le nouveau jeu s'appelle « Calandreta golut »**, l'alouette vorace, en
+   clin d'œil aux Calandretas.
+   - Le personnage a été redessiné : une alouette avec sa huppe et une
+     écharpe jaune et rouge (maquette `3-calandreta-personnage.png`).
+   - Le saut est gardé, avec des parties de 1 min et des tours de 8 s.
+8. **Ordre de livraison** : en attente.
+
+### Score de la Memòria : précision et séries
+
+Maquettes `6-memoria-serie.png` et `7-memoria-fin.png`.
+
+- « Jamais sous 0 » voulait dire ceci : quand la partie est très longue, le
+  calcul pourrait donner un nombre négatif. Dans ce cas, on affiche 0. Ça
+  n'arrive qu'en cas de très nombreux essais ou de très longue durée.
+- **Séries** :
+  - 3 paires trouvées d'affilée rapportent **+100**, et le bonus s'affiche
+    en grand pendant le jeu ;
+  - 4 d'affilée rapportent +150, 5 d'affilée +200, et ainsi de suite.
+- **Fin de partie** : elle détaille le calcul.
+  - Exemple : 1000 − 200 (essais en trop) − 288 (temps) + 100 (série) =
+    **612**.
+  - Une grande partie de 12 paires compte double.
+- Même principe dans Calandreta golut :
+  - 3 bons objets d'affilée lancent une **série** ;
+  - chaque bon objet attrapé pendant la série rapporte +5 de plus ;
+  - la série s'affiche à l'écran ;
+  - elle s'arrête au premier mauvais objet.
+
+### Dessin pour les jeux (nouvelle entrée des objets)
+
+Maquette `4-objet-dessin.png`.
+
+- Un nouveau champ **« Dessin pour les jeux »** dans l'objet : un PNG à fond
+  transparent, carré conseillé (512 × 512).
+- La page vérifie la **transparence** :
+  - « fond transparent détecté » ;
+  - ou « fond blanc détecté » : dans ce cas, le dessin n'est pas validé.
+- Un interrupteur **« Utiliser dans Calandreta golut »** : seuls les objets
+  avec un dessin validé **et** coché tombent dans le jeu.
+- La liste des objets a un filtre « avec dessin » / « sans dessin ».
+- L'export du contenu inclut les dessins.
+
+### Tròba l'objècte : temps plus long et nombre d'objets
+
+Maquette `13-troba-reglages.png`.
+
+- **Temps par objet** : de 10 s à **2 min**, ou **sans limite**. Sans
+  limite, la barre de temps disparaît et le bouton « passer » reste.
+- **Nombre d'objets par partie** : 3, 5, 8, 10, 15, 20 ou tous. S'il y a
+  moins d'objets disponibles que demandé, la partie les prend tous.
+- Option : un **indice** à la moitié du temps (la 1re lettre du mot
+  français).
+
+### Nouvelle idée de jeu : « Qué ausisses ? » (écoute et choisis)
+
+Maquette `10-que-ausisses.png`.
+
+- La borne **fait entendre** le mot occitan d'un objet (son enregistré),
+  puis affiche **4 images**. Il faut choisir la bonne.
+- C'est un vrai exercice d'**écoute** : jusqu'ici, les jeux se lisent
+  surtout.
+- **Aides** :
+  - réécouter avec le bouton 2 ;
+  - le mot écrit s'affiche après 5 s.
+- **Partie** : 10 mots, avec le temps total pour départager et les recòrds.
+- **Contenu** : il n'y a rien à créer. Le jeu prend les objets qui ont **un
+  son et une image**, et on peut le limiter à des étiquettes.
+- **Variante NFC** : « pose sur la maleta l'objet que tu entends ».
+- **Autre idée possible**, pour plus tard : « L'intrús ». 4 images, dont 3
+  ont la même étiquette, et il faut trouver l'intrus. Ce jeu se sert
+  directement des nouvelles étiquettes.
+
+### Tuile « Escota occitan » : sons et vidéos en occitan
+
+Maquettes `11-escota-occitan.png`, `12-escota-lecture.png` et
+`14-escota-admin.png`.
+
+- **Sur la borne** :
+  - une tuile « Escota occitan » ;
+  - une grille de vignettes (chansons, contes, vidéos, entretiens), avec un
+    filtre par rubrique ;
+  - la lecture se fait en grand : pause, avance ou recul de 10 s, paroles
+    ou résumé en option ;
+  - le retour au menu se fait au bout du temps d'inactivité habituel,
+    jamais pendant une lecture.
+- **Dans l'admin** : une nouvelle section **Contengut > Escota occitan**.
+  - On y ajoute un fichier (mp3, ogg, wav, m4a, mp4, webm) avec :
+    - un titre ;
+    - une rubrique (gérée comme les étiquettes, sans doublon) ;
+    - une vignette, facultative ;
+    - des paroles ou un résumé, facultatifs.
+  - Chaque élément a son interrupteur actif / inactif.
+  - Le contenu fait partie de l'export.
+- La tuile s'active et se règle dans Configuracion > Jòcs, comme les jeux.
+- Les statistiques comptent les écoutes.
+
+### Questions restantes
+
+1. **Qué ausisses ?** : 4 images, ou 3 pour aller plus vite ? Faut-il la
+   variante NFC ?
+2. **Escota occitan** : quelles rubriques de départ (Cançons, Contes,
+   Vidèos, Entrevistas) ? Faut-il afficher les paroles ?
+3. **Séries** : les valeurs (+100 en Memòria, +5 par objet dans Calandreta
+   golut) vous vont-elles ?
+4. **Ordre de livraison**. Proposition :
+
+   | Version | Contenu |
+   |---|---|
+   | v1.8 | étiquettes, dessin des objets, rubriques des jeux (réglages de Tròba compris), Memòria à thèmes, séries et score, Quiz regroupé |
+   | v1.81 | recòrds (avec le temps total), arcade épinglée, Escota occitan |
+   | v1.9 | Calandreta golut, puis Qué ausisses ? |
