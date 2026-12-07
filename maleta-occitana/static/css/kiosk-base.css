@@ -408,3 +408,22 @@ img { display: block; }
   animation: trobaHintIn 0.35s ease-out;
 }
 @keyframes trobaHintIn { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* v1.8 : Memòria -- bonus de serie affiche en grand, detail du score */
+.mem-streak {
+  position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 5;
+  padding: 14px 30px; border-radius: 999px; background: #F5C518; color: #1c1210;
+  font-size: 2.2rem; font-weight: 900; box-shadow: 0 8px 0 rgba(0, 0, 0, 0.25); pointer-events: none;
+}
+.mem-streak.pop { animation: memStreak 1.4s ease-out forwards; }
+@keyframes memStreak {
+  0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
+  20% { transform: translate(-50%, -50%) scale(1.12); opacity: 1; }
+  75% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -60%) scale(0.95); opacity: 0; }
+}
+.mem-board { position: relative; }
+.mem-calc { display: block; margin-top: 6px; font-size: 0.95em; opacity: 0.85; }
+.tiles-choice-many { flex-wrap: wrap; overflow-y: auto; max-height: 62vh; }
+.tile-choice[style*="--theme-color"] .tile-icon { color: var(--theme-color); }
+.tiles-choice .tile-long .tile-label-oc { font-size: 26px; line-height: 1.05; }

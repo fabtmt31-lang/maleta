@@ -622,7 +622,9 @@ body {
   letter-spacing: -.02em;
 }
 .mem-desc { margin-top: 14px; font-size: 19px; font-weight: 600; line-height: 1.45; }
-.mem-stats { display: flex; flex-direction: column; gap: 14px; margin-top: 44px; }
+.mem-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 30px; }
+.mem-stats .mem-stat { padding: 10px 14px 8px; }
+.mem-stats .mem-stat-value { font-size: 32px; }
 .mem-stat {
   display: flex;
   flex-direction: column;

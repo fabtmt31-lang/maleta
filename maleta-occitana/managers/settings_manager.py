@@ -949,7 +949,9 @@ def _delete(key):
 # --- v1.5 : jeux & interface (Configuracion > Jòcs e interfàcia) ---------------------
 
 KEY_UI = "ui_settings"
-GAME_IDS = ["troba_objecte", "vertadier", "duel_occitan", "memoria", "memoria_vilatge", "quiz_calandreta"]
+# v1.8 : Memòria vilatge et Duèl ne sont plus des tuiles (themes de la Memòria,
+# « 2 jogadors » du Quiz) -- voir game_controller.MENU_ACTIVITIES.
+GAME_IDS = ["troba_objecte", "vertadier", "memoria", "quiz_calandreta"]
 UI_COLUMNS = ("auto", "2", "3", "4")
 UI_RETURN_SECONDS = (20, 40, 60, 120)
 UI_DEFAULTS = {

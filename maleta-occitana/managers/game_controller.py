@@ -186,6 +186,9 @@ STATE_MEMORIA_CHOICE = "memoria_choice"
 STATE_MEMORIA_VILATGE_CHOICE = "memoria_vilatge_choice"
 STATE_QUIZ = "quiz"
 STATE_QUIZ_FIN = "quiz_fin"
+# v1.8 : une seule tuile Quiz -- on choisit d'abord 1 jogador (Quiz, 3
+# reponses) ou 2 jogadors (Duèl). Meme ecran de choix que la Memòria.
+STATE_QUIZ_PLAYERS = "quiz_players"
 # v1.3 : jeu cache en cours (aprene, centre de jocs), lance depuis l'admin
 # seulement -- voir managers/hidden_games.py. La borne ignore alors ses
 # actions habituelles : c'est le jeu cache qui a la main.
@@ -232,14 +235,45 @@ GAME_IN_PROGRESS_STATES = (
 # rejoignent le menu, meme principe que les jeux precedents : la tuile est
 # toujours visible, un menu_notice s'affiche si pas assez de contenu plutot
 # que de planter.
+#
+# v1.8 : regroupement -- une seule tuile Memòria (themes : tous les objets,
+# vilatges, etiquettes) et une seule tuile Quiz (1 ou 2 joueurs). Les
+# variantes "memoria_vilatge" et "duel_occitan" restent des jeux a part
+# entiere (etats, statistiques, reglages), mais ne sont plus des tuiles.
 MENU_ACTIVITIES = [
     {"id": "troba_objecte", "label_oc": "Tròba l'objècte", "label_fr": "Trouve l'objet"},
     {"id": "vertadier", "label_oc": "Ven de l'occitan ?", "label_fr": "Vient de l'occitan ?"},
-    {"id": "duel_occitan", "label_oc": "Duèl Occitan", "label_fr": "Duel à 2 joueurs"},
     {"id": "memoria", "label_oc": "Memòria", "label_fr": "Jeu de mémoire"},
-    {"id": "memoria_vilatge", "label_oc": "Memòria vilatge", "label_fr": "Vilas e vilatges"},
-    {"id": "quiz_calandreta", "label_oc": "Quiz Calandreta", "label_fr": "Quiz culture occitane"},
+    {"id": "quiz_calandreta", "label_oc": "Quiz", "label_fr": "1 ou 2 joueurs"},
 ]
+
+# Libelles des jeux qui ne sont plus des tuiles (admin, statistiques).
+SUB_ACTIVITIES = [
+    {"id": "duel_occitan", "label_oc": "Duèl Occitan", "label_fr": "Quiz à 2 joueurs"},
+    {"id": "memoria_vilatge", "label_oc": "Memòria vilatge", "label_fr": "Vilas e vilatges"},
+]
+
+# v1.8 : score de la Memòria (proposition revue, §10 du cahier des charges)
+MEMORIA_SCORE_BASE = 1000
+MEMORIA_SCORE_PER_EXTRA_ATTEMPT = 25
+MEMORIA_SCORE_PER_SECOND = 4
+MEMORIA_STREAK_MIN = 3          # 3 paires d'affilee : +100, 4 : +150, 5 : +200...
+MEMORIA_MIN_THEME_IMAGES = 6
+
+
+def memoria_streak_bonus(streak):
+    return 50 * (streak - 1) if streak >= MEMORIA_STREAK_MIN else 0
+
+
+def memoria_score(total_pairs, attempts, seconds, bonus, large):
+    """Detail du score de fin de Memòria. Jamais sous 0 ; x2 en grande partie."""
+    extra = max(0, attempts - total_pairs)
+    penalty_attempts = MEMORIA_SCORE_PER_EXTRA_ATTEMPT * extra
+    penalty_time = MEMORIA_SCORE_PER_SECOND * int(seconds)
+    subtotal = max(0, MEMORIA_SCORE_BASE - penalty_attempts - penalty_time + bonus)
+    multiplier = 2 if large else 1
+    return {"base": MEMORIA_SCORE_BASE, "extra_attempts": extra, "penalty_attempts": penalty_attempts,
+            "penalty_time": penalty_time, "bonus": bonus, "multiplier": multiplier, "score": subtotal * multiplier}
 
 # v0.8 : les deux icones virtuelles apres les tuiles de jeu (Cadre fotó, puis
 # Admin) -- ni l'une ni l'autre n'est un "jeu" au sens de MENU_ACTIVITIES,
@@ -363,6 +397,7 @@ class GameController:
         # pendant que l'ecran de choix "Quantas cartas ?" est affiche (entre
         # le menu et start_memoria) -- voir _open_memoria_choice.
         self.memoria_choice = None
+        self.quiz_players = None  # v1.8 : ecran « Quants jogadors ? »
         self.quiz = None  # dict {questions, index, score, feedback} pendant une manche -- v0.8
         # v1.3 : jeu cache en cours (STATE_EXTERNE). `external` : infos
         # affichees par le kiosque {kind, title, step, error} ;
@@ -526,11 +561,15 @@ class GameController:
                     with self._lock:
                         self.menu_index = index
                     self._select_menu_activity()
-            elif kind == "memoria_choice" and state in (STATE_MEMORIA_CHOICE, STATE_MEMORIA_VILATGE_CHOICE):
-                if isinstance(index, int) and 0 <= index < len(MEMORIA_CHOICE_OPTIONS):
-                    with self._lock:
-                        if self.memoria_choice is not None:
-                            self.memoria_choice["selected_index"] = index
+            elif kind == "memoria_choice" and state in (STATE_MEMORIA_CHOICE, STATE_MEMORIA_VILATGE_CHOICE,
+                                                         STATE_QUIZ_PLAYERS):
+                with self._lock:
+                    valid = isinstance(index, int) and 0 <= index < self._choice_option_count_locked()
+                    if valid and state == STATE_QUIZ_PLAYERS and self.quiz_players is not None:
+                        self.quiz_players["selected_index"] = index
+                    elif valid and self.memoria_choice is not None:
+                        self.memoria_choice["selected_index"] = index
+                if valid:
                     self._confirm_memoria_choice()
             elif kind == "memoria_card" and state in (STATE_MEMORIA, STATE_MEMORIA_VILATGE):
                 with self._lock:
@@ -631,7 +670,7 @@ class GameController:
         elif state == STATE_DUEL_FIN:
             self.go_to_menu()
 
-        elif state in (STATE_MEMORIA_CHOICE, STATE_MEMORIA_VILATGE_CHOICE):
+        elif state in (STATE_MEMORIA_CHOICE, STATE_MEMORIA_VILATGE_CHOICE, STATE_QUIZ_PLAYERS):
             # v0.9 : ecran "Quantas cartas ?" -- un choix binaire (petite/
             # grande taille), gauche/droite ET haut/bas font tous les deux
             # basculer entre les 2 options (peu importe l'orientation visuelle
@@ -897,7 +936,17 @@ class GameController:
         elif activity_id == "memoria_vilatge":
             self._open_memoria_choice("memoria_vilatge")
         elif activity_id == "quiz_calandreta":
-            self.start_quiz()
+            self._open_quiz_players()
+
+    def _open_quiz_players(self):
+        """v1.8 : tuile Quiz -- 1 jogador (Quiz) ou 2 jogadors (Duèl)."""
+        self._cancel_all_timers()
+        with self._lock:
+            self._bump_epoch_locked()
+            self.state = STATE_QUIZ_PLAYERS
+            self.quiz_players = {"selected_index": 0}
+        self._broadcast_state()
+        self._reset_idle_timer(config.MEMORIA_CHOICE_IDLE_SECONDS)
 
     # --- Tròba l'objècte -------------------------------------------------------
 
@@ -1265,7 +1314,7 @@ class GameController:
     # meme pair_id, l'une en francais, l'autre en occitan (plus une image).
 
     @staticmethod
-    def _list_memoria_eligible(activity_id):
+    def _list_memoria_eligible(activity_id, label_id=None):
         """Contenu eligible pour la variante donnee -- objets actifs pour
         "memoria", vilatges actifs pour "memoria_vilatge". A appeler depuis un
         `with self.app.app_context():` (utilise object_manager/village_manager,
@@ -1273,8 +1322,28 @@ class GameController:
         et start_memoria pour ne jamais avoir deux implementations de ce
         calcul qui pourraient diverger (v0.9)."""
         if activity_id == "memoria":
-            return [dict(o) for o in object_manager.list_objects(only_active=True)]
+            objects = [dict(o) for o in object_manager.list_objects(only_active=True)]
+            if label_id:
+                # v1.8 : theme = une etiquette, objets actifs avec image
+                allowed = label_manager.object_ids_with_labels([label_id]) or set()
+                objects = [o for o in objects if o["id"] in allowed and o.get("image_filename")]
+            return objects
         return [dict(v) for v in village_manager.list_villages(only_active=True)]
+
+    def _memoria_themes(self):
+        """v1.8 : themes proposes par la tuile Memòria (dans l'app context)."""
+        themes = [
+            {"activity_id": "memoria", "label_id": None, "label": "Totes los objèctes", "icon": "memoria",
+             "count": len(self._list_memoria_eligible("memoria"))},
+            {"activity_id": "memoria_vilatge", "label_id": None, "label": "Vilas e vilatges", "icon": "memoria_vilatge",
+             "count": len(self._list_memoria_eligible("memoria_vilatge"))},
+        ]
+        for label in label_manager.list_labels():
+            if label["n_images"] >= MEMORIA_MIN_THEME_IMAGES:
+                themes.append({"activity_id": "memoria", "label_id": label["id"], "label": label["name_oc"],
+                               "icon": "memoria", "count": len(self._list_memoria_eligible("memoria", label["id"])),
+                               "color": label["color"]})
+        return [t for t in themes if t["count"] >= config.MEMORIA_PAIR_COUNT_SMALL]
 
     def _open_memoria_choice(self, activity_id):
         """v0.9 : premiere etape du lancement de Memòria/Memòria vilatge --
@@ -1287,9 +1356,15 @@ class GameController:
         self._cancel_all_timers()
         variant = MEMORIA_VARIANTS[activity_id]
         with self.app.app_context():
+            if activity_id == "memoria":
+                themes = self._memoria_themes()
+            else:
+                count = len(self._list_memoria_eligible(activity_id))
+                themes = [{"activity_id": activity_id, "label_id": None, "label": variant["label_oc"],
+                           "icon": activity_id, "count": count}] if count >= config.MEMORIA_PAIR_COUNT_SMALL else []
             eligible_count = len(self._list_memoria_eligible(activity_id))
 
-        if eligible_count < config.MEMORIA_PAIR_COUNT_SMALL:
+        if not themes:
             notice = variant["not_enough_notice"].format(
                 count=eligible_count, needed=config.MEMORIA_PAIR_COUNT_SMALL
             )
@@ -1298,27 +1373,54 @@ class GameController:
 
         with self._lock:
             self._bump_epoch_locked()
-            self.state = variant["state_choice"]
+            self.state = STATE_MEMORIA_CHOICE
+            self.memoria_choice = {"step": "theme", "themes": themes, "selected_index": 0, "notice": None}
+        if len(themes) == 1:
+            # un seul theme jouable : directement le choix de la taille
+            self._open_memoria_size_choice(themes[0])
+            return
+        self._broadcast_state()
+        self._reset_idle_timer(config.MEMORIA_CHOICE_IDLE_SECONDS)
+
+    def _open_memoria_size_choice(self, theme):
+        """v1.8 : 2e etape -- « Quantas cartas ? ». 12 parelhs seulement si le
+        theme a assez de contenu."""
+        options = [p for p in MEMORIA_CHOICE_OPTIONS if p <= theme["count"]] or [MEMORIA_CHOICE_OPTIONS[0]]
+        with self._lock:
+            self.state = MEMORIA_VARIANTS[theme["activity_id"]]["state_choice"]
             self.memoria_choice = {
-                "activity_id": activity_id,
-                "eligible_count": eligible_count,
+                "step": "size",
+                "theme": theme,
+                "themes": (self.memoria_choice or {}).get("themes", []),
+                "activity_id": theme["activity_id"],
+                "label_id": theme["label_id"],
+                "eligible_count": theme["count"],
+                "options": options,
                 "selected_index": 0,
                 "notice": None,
             }
         self._broadcast_state()
         self._reset_idle_timer(config.MEMORIA_CHOICE_IDLE_SECONDS)
 
+    def _choice_option_count_locked(self):
+        if self.state == STATE_QUIZ_PLAYERS:
+            return 2
+        choice = self.memoria_choice or {}
+        return len(choice.get("themes") if choice.get("step") == "theme" else choice.get("options") or [])
+
     def _move_memoria_choice_selection(self, delta):
         with self._lock:
-            if self.memoria_choice is None or self.state not in (
+            if self.state == STATE_QUIZ_PLAYERS and self.quiz_players is not None:
+                self.quiz_players["selected_index"] = (self.quiz_players["selected_index"] + delta) % 2
+            elif self.memoria_choice is None or self.state not in (
                 STATE_MEMORIA_CHOICE,
                 STATE_MEMORIA_VILATGE_CHOICE,
             ):
                 return
-            self.memoria_choice["selected_index"] = (
-                self.memoria_choice["selected_index"] + delta
-            ) % len(MEMORIA_CHOICE_OPTIONS)
-            self.memoria_choice["notice"] = None
+            else:
+                count = self._choice_option_count_locked() or 1
+                self.memoria_choice["selected_index"] = (self.memoria_choice["selected_index"] + delta) % count
+                self.memoria_choice["notice"] = None
         self._broadcast_state()
         self._reset_idle_timer(config.MEMORIA_CHOICE_IDLE_SECONDS)
 
@@ -1330,14 +1432,32 @@ class GameController:
         rare en pratique, mais mieux vaut un message clair sur l'ecran de
         choix lui-meme qu'un plantage ou une partie tronquee sans prevenir)."""
         with self._lock:
+            if self.state == STATE_QUIZ_PLAYERS:
+                players = 2 if (self.quiz_players or {}).get("selected_index") == 1 else 1
+            else:
+                players = None
+        if players is not None:
+            self.start_duel() if players == 2 else self.start_quiz()
+            return
+        with self._lock:
             if self.memoria_choice is None or self.state not in (
                 STATE_MEMORIA_CHOICE,
                 STATE_MEMORIA_VILATGE_CHOICE,
             ):
                 return
-            activity_id = self.memoria_choice["activity_id"]
-            eligible_count = self.memoria_choice["eligible_count"]
-            pair_count = MEMORIA_CHOICE_OPTIONS[self.memoria_choice["selected_index"]]
+            choice = self.memoria_choice
+            if choice.get("step") == "theme":
+                theme = choice["themes"][choice["selected_index"] % len(choice["themes"])]
+            else:
+                theme = None
+                activity_id = choice["activity_id"]
+                label_id = choice.get("label_id")
+                eligible_count = choice["eligible_count"]
+                options = choice.get("options") or MEMORIA_CHOICE_OPTIONS
+                pair_count = options[choice["selected_index"] % len(options)]
+        if theme is not None:
+            self._open_memoria_size_choice(theme)
+            return
 
         if pair_count > eligible_count:
             with self._lock:
@@ -1351,13 +1471,14 @@ class GameController:
             self._reset_idle_timer(config.MEMORIA_CHOICE_IDLE_SECONDS)
             return
 
-        self.start_memoria(activity_id, pair_count)
+        self.start_memoria(activity_id, pair_count, label_id=label_id,
+                           theme_label=(choice.get("theme") or {}).get("label"))
 
     # v0.83 (16/09/2026, signale par Fabien) : chaque carte porte un "pair_id"
     # (au lieu de "object_id") + un "kind" ("fr" ou "oc") + son "text" -- les
     # 2 cartes d'une paire partagent le meme pair_id, l'une en francais,
     # l'autre en occitan.
-    def start_memoria(self, activity_id, pair_count):
+    def start_memoria(self, activity_id, pair_count, label_id=None, theme_label=None):
         """Lance effectivement la partie -- appele une fois la taille choisie
         sur l'ecran "Quantas cartas ?" (voir _confirm_memoria_choice ci-dessus).
         `pair_count` doit normalement toujours etre l'une des deux valeurs de
@@ -1367,7 +1488,7 @@ class GameController:
         self._cancel_all_timers()
         variant = MEMORIA_VARIANTS[activity_id]
         with self.app.app_context():
-            eligible = self._list_memoria_eligible(activity_id)
+            eligible = self._list_memoria_eligible(activity_id, label_id)
 
         if len(eligible) < config.MEMORIA_PAIR_COUNT_SMALL:
             notice = variant["not_enough_notice"].format(
@@ -1400,6 +1521,14 @@ class GameController:
                 "attempts": 0,
                 "feedback": None,
                 "total_pairs": len(chosen),
+                # v1.8 : chrono (depuis la 1re carte retournee), series, score
+                "theme_label": theme_label,
+                "started_at": None,
+                "elapsed": 0,
+                "streak": 0,
+                "bonus": 0,
+                "last_bonus": 0,
+                "result": None,
             }
         self._broadcast_state()
         self._reset_idle_timer(config.MEMORIA_IDLE_SECONDS)
@@ -1438,6 +1567,9 @@ class GameController:
                 return
 
             memoria["flipped"].append(cursor)
+            if memoria.get("started_at") is None:
+                memoria["started_at"] = time.monotonic()
+            memoria["last_bonus"] = 0
             if len(memoria["flipped"]) < 2:
                 # Premiere carte de la paire : simplement revelee, on attend
                 # la seconde -- pas de minuteur tant qu'il n'y a qu'une carte.
@@ -1453,6 +1585,18 @@ class GameController:
                     memoria["matched"].add(first_idx)
                     memoria["matched"].add(second_idx)
                     finished = len(memoria["matched"]) == len(memoria["cards"])
+                    memoria["streak"] = memoria.get("streak", 0) + 1
+                    gained = memoria_streak_bonus(memoria["streak"])
+                    memoria["bonus"] = memoria.get("bonus", 0) + gained
+                    memoria["last_bonus"] = gained
+                else:
+                    memoria["streak"] = 0
+                if finished:
+                    seconds = int(time.monotonic() - (memoria.get("started_at") or time.monotonic()))
+                    memoria["elapsed"] = seconds
+                    memoria["result"] = memoria_score(
+                        memoria["total_pairs"], memoria["attempts"], seconds, memoria["bonus"],
+                        memoria["total_pairs"] >= config.MEMORIA_PAIR_COUNT_LARGE)
                 reveal_pending = True
         self._broadcast_state()
         self._reset_idle_timer(config.MEMORIA_IDLE_SECONDS)
@@ -1851,6 +1995,18 @@ class GameController:
         if state in (STATE_MEMORIA_CHOICE, STATE_MEMORIA_VILATGE_CHOICE):
             return self._memoria_choice_payload(state, memoria_choice)
 
+        if state == STATE_QUIZ_PLAYERS:
+            with self._lock:
+                selected = (self.quiz_players or {}).get("selected_index", 0)
+            return {
+                "state": state, "eyebrow": "Quiz", "title": "Quants jogadors ?", "selected_index": selected,
+                "notice": None,
+                "options": [
+                    {"label": "1 jogador", "sub": "3 responsas", "icon": "quiz_calandreta", "available": True},
+                    {"label": "2 jogadors", "sub": "Duèl : lo mai rapid ganha", "icon": "duel_occitan", "available": True},
+                ],
+            }
+
         if state in (STATE_MEMORIA, STATE_MEMORIA_FIN, STATE_MEMORIA_VILATGE, STATE_MEMORIA_VILATGE_FIN):
             return self._memoria_payload(state, memoria)
 
@@ -2004,17 +2160,30 @@ class GameController:
             # autres jeux ci-dessous.
             return {"state": STATE_MENU, "activities": MENU_ACTIVITIES, "selected_index": 0, "notice": None}
 
-        activity_label_oc = MEMORIA_VARIANTS[choice["activity_id"]]["label_oc"]
+        if choice.get("step") == "theme":
+            return {
+                "state": state, "eyebrow": "Memòria", "title": "Quin tèma ?", "activity_label_oc": "Memòria",
+                "options": [{"label": t["label"], "sub": f"{t['count']} parelhs possibles", "icon": t["icon"],
+                             "available": True, "color": t.get("color")} for t in choice["themes"]],
+                "selected_index": choice["selected_index"], "notice": choice["notice"],
+            }
+        theme_label = (choice.get("theme") or {}).get("label")
+        activity_label_oc = theme_label or MEMORIA_VARIANTS[choice["activity_id"]]["label_oc"]
         options = [
             {
                 "pairs": pairs,
                 "cards": pairs * 2,
                 "available": pairs <= choice["eligible_count"],
+                "label": f"{pairs} parelhs",
+                "sub": f"{pairs * 2} cartas" + (" · score × 2" if pairs >= config.MEMORIA_PAIR_COUNT_LARGE else ""),
+                "icon": choice["activity_id"],
             }
-            for pairs in MEMORIA_CHOICE_OPTIONS
+            for pairs in choice.get("options") or MEMORIA_CHOICE_OPTIONS
         ]
         return {
             "state": state,
+            "eyebrow": "Memòria · " + activity_label_oc if theme_label else activity_label_oc,
+            "title": "Quantas cartas ?",
             "activity_label_oc": activity_label_oc,
             "options": options,
             "selected_index": choice["selected_index"],
@@ -2035,12 +2204,16 @@ class GameController:
         # distincts -- les deux variantes partagent le meme gabarit HTML/JS
         # (voir MEMORIA_VARIANTS en tete de fichier).
         activity_label_oc = MEMORIA_VARIANTS[memoria["activity_id"]]["label_oc"]
+        if memoria.get("theme_label"):
+            activity_label_oc = memoria["theme_label"]
         if state in (STATE_MEMORIA_FIN, STATE_MEMORIA_VILATGE_FIN):
             return {
                 "state": state,
                 "attempts": memoria["attempts"],
                 "total_pairs": total_pairs,
                 "activity_label_oc": activity_label_oc,
+                "seconds": memoria.get("elapsed", 0),
+                "result": memoria.get("result"),
             }
 
         matched = memoria["matched"]
@@ -2073,6 +2246,13 @@ class GameController:
             "attempts": memoria["attempts"],
             "feedback": memoria["feedback"],
             "activity_label_oc": activity_label_oc,
+            # v1.8 : chrono (secondes ecoulees, None avant la 1re carte), serie
+            "elapsed": (round(time.monotonic() - memoria["started_at"], 1)
+                        if memoria.get("started_at") is not None and memoria.get("result") is None
+                        else memoria.get("elapsed") if memoria.get("result") else None),
+            "streak": memoria.get("streak", 0),
+            "bonus": memoria.get("bonus", 0),
+            "last_bonus": memoria.get("last_bonus", 0),
         }
 
     def _quiz_payload(self, state, quiz):

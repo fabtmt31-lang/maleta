@@ -36,11 +36,13 @@ def test_mouse_pointer(tmp_path):
     controller.go_to_menu()
     quiz_index = [a["id"] for a in gc.MENU_ACTIVITIES].index("quiz_calandreta")
     assert client.post("/demo/pointer", json={"kind": "menu", "index": quiz_index}).status_code == 200
+    assert controller.state == gc.STATE_QUIZ_PLAYERS  # v1.8 : 1 ou 2 jogadors
+    client.post("/demo/pointer", json={"kind": "memoria_choice", "index": 0})
     assert controller.state == gc.STATE_QUIZ
 
     controller.go_to_menu()
-    duel_index = [a["id"] for a in gc.MENU_ACTIVITIES].index("duel_occitan")
-    client.post("/demo/pointer", json={"kind": "menu", "index": duel_index})
+    client.post("/demo/pointer", json={"kind": "menu", "index": quiz_index})
+    client.post("/demo/pointer", json={"kind": "memoria_choice", "index": 1})
     assert controller.state == gc.STATE_DUEL
     client.post("/demo/pointer", json={"kind": "duel", "choice": "a"})
     client.post("/demo/pointer", json={"kind": "duel", "choice": "b"})

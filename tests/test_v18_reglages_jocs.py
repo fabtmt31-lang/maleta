@@ -24,7 +24,7 @@ def test_pages_and_defaults(tmp_path):
     app, client = make_client(tmp_path, demo=False)
     page = client.get("/admin/config/jocs").get_data(as_text=True)
     assert "Régler →" in page and "/admin/config/jocs/troba_objecte" in page
-    for game in ("troba_objecte", "vertadier", "quiz_calandreta", "duel_occitan", "memoria", "memoria_vilatge"):
+    for game in ("troba_objecte", "vertadier", "quiz_calandreta", "memoria"):
         assert client.get(f"/admin/config/jocs/{game}").status_code == 200
     assert client.get("/admin/config/jocs/nope").status_code == 404
     with app.app_context():

@@ -1053,10 +1053,8 @@ def config_jocs():
 GAME_PAGES = {
     "troba_objecte": {"content": ("admin.objects_list", "Objets avec tag NFC"), "buttons": "troba"},
     "vertadier": {"content": ("admin.vertadier_list", "Mots"), "buttons": "vertadier"},
-    "quiz_calandreta": {"content": ("admin.quiz_list", "Questions (communes au Duèl)"), "buttons": "quiz"},
-    "duel_occitan": {"content": ("admin.quiz_list", "Questions (communes au Quiz)"), "buttons": "duel"},
-    "memoria": {"content": ("admin.objects_list", "Objets avec image"), "buttons": "memoria"},
-    "memoria_vilatge": {"content": ("admin.villages_list", "Vilatges"), "buttons": "memoria"},
+    "quiz_calandreta": {"content": ("admin.quiz_list", "Questions (1 et 2 joueurs)"), "buttons": "quiz"},
+    "memoria": {"content": ("admin.labels_list", "Thèmes (étiquettes)"), "buttons": "memoria"},
 }
 
 
@@ -1071,11 +1069,14 @@ def _game_summaries():
     return {
         "troba_objecte": f"{tagged} objet(s) avec tag",
         "vertadier": f"{words} mot(s)",
-        "quiz_calandreta": f"{questions} question(s)",
-        "duel_occitan": f"{questions} question(s)",
-        "memoria": f"{images} objet(s) avec image",
-        "memoria_vilatge": f"{villages} vilatge(s)",
+        "quiz_calandreta": f"{questions} question(s) · 1 ou 2 joueurs",
+        "memoria": f"{len(_memoria_themes())} thème(s) · {villages} vilatge(s)",
     }
+
+
+def _memoria_themes():
+    """v1.8 : themes que proposera la tuile Memòria (meme calcul que le kiosque)."""
+    return current_app.extensions["game_controller"]._memoria_themes()
 
 
 def _seconds_label(seconds):
@@ -1096,6 +1097,15 @@ def config_joc(game_id):
     settings = all_settings.get(game_id)
     if request.method == "POST" and settings is not None:
         values = {"seconds": request.form.get("seconds"), "count": request.form.get("count")}
+        if game_id == "quiz_calandreta":
+            # v1.8 : la rubrique Quiz regle aussi le Duèl (« 2 jogadors »)
+            duel = {}
+            for key in ("seconds", "count"):
+                try:
+                    duel[key] = int(request.form.get(f"duel_{key}"))
+                except (TypeError, ValueError):
+                    pass
+            settings_manager.set_game_settings("duel_occitan", duel)
         if game_id == "troba_objecte":
             values["skip"] = bool(request.form.get("skip"))
             values["hint"] = bool(request.form.get("hint"))
@@ -1125,6 +1135,9 @@ def config_joc(game_id):
         content_endpoint=page["content"][0], content_label=page["content"][1], buttons_section=page["buttons"],
         seconds_choices=seconds_choices, count_choices=count_choices, seconds_label=_seconds_label,
         labels=label_manager.list_labels() if game_id == "troba_objecte" else [],
+        duel=all_settings["duel_occitan"] if game_id == "quiz_calandreta" else None,
+        themes=_memoria_themes() if game_id == "memoria" else [],
+        memoria_min=6,
     )
 
 

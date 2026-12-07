@@ -49,6 +49,26 @@ une des deux mauvaises, tirée au hasard. Les questions propres au Duèl des
 anciens exports sont ignorées à l'import, sans erreur. Les boutons de la
 manette restent propres à chaque jeu.
 
+## Memòria et Quiz regroupés (v1.8)
+
+Le menu a désormais **4 tuiles** : Tròba, Ven de l'occitan, Memòria, Quiz.
+
+- **Memòria** : on choisit d'abord le thème.
+  - Les thèmes sont « Totes los objèctes », « Vilas e vilatges » (l'ancienne
+    Memòria vilatge), et chaque étiquette qui a au moins 6 objets actifs
+    avec image.
+  - On choisit ensuite la taille de la partie. « 12 parelhs » n'est proposé
+    que si le thème a au moins 12 éléments.
+  - Pendant la partie s'affichent le **temps** (depuis la 1re carte) et les
+    **séries** : 3 paires d'affilée = +100, 4 = +150, 5 = +200…
+  - La fin de partie donne le **score** et son calcul :
+    1000 − 25 par essai en trop − 4 par seconde + séries.
+    Il ne descend jamais sous 0, et il est × 2 en 12 paires.
+- **Quiz** : « 1 jogador » (le Quiz, 3 réponses) ou « 2 jogadors » (le
+  Duèl). Ce sont les mêmes questions ; les boutons de chaque jeu restent
+  séparés dans Manèta & clavièr. La rubrique Quiz de Configuracion règle les
+  deux modes.
+
 ## Une rubrique par jeu (v1.8)
 
 *Admin > Configuracion > Jòcs e interfàcia* : une carte par jeu, avec son

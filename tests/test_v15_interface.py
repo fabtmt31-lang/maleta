@@ -59,23 +59,25 @@ def test_games_order_hidden_and_vertical_navigation(tmp_path):
     controller = _controller(app)
     page = client.get("/admin/config/jocs").get_data(as_text=True)
     assert "Ordre des tuiles" in page and "Disposition des tuiles" in page
-    # Duèl et Vilatges masques, Quiz en premier, 2 colonnes, sans icone Admin
+    # Ven de l'occitan masque, Quiz en premier, 2 colonnes, sans icone Admin
+    # (v1.8 : Duèl et Vilatges ne sont plus des tuiles -- ids ignores)
     form = {"order": "quiz_calandreta,troba_objecte,vertadier,duel_occitan,memoria,memoria_vilatge",
-            "columns": "2", "show_quiz_calandreta": "1", "show_troba_objecte": "1", "show_vertadier": "1",
+            "columns": "2", "show_quiz_calandreta": "1", "show_troba_objecte": "1",
             "show_memoria": "1", "show_pose_banner": "1", "show_diapo_icon": "1", "return_seconds": "40"}
     client.post("/admin/config/jocs", data=form, follow_redirects=True)
     payload = controller.get_state_payload()
-    assert [a["id"] for a in payload["activities"]] == ["quiz_calandreta", "troba_objecte", "vertadier", "memoria"]
+    assert [a["id"] for a in payload["activities"]] == ["quiz_calandreta", "troba_objecte", "memoria"]
     assert payload["extras"] == ["diaporama"] and payload["ui"]["columns"] == "2"
     assert controller.menu_columns == 2 and controller.ui["return_seconds"] == 40
 
     controller.go_to_menu()
-    for action, expected in [("down", 2), ("down", 2), ("right", 3), ("up", 1), ("up", 4), ("down", 0), ("left", 4)]:
+    # 3 tuiles (2 colonnes) + icone Cadre fotó (index 3, en haut)
+    for action, expected in [("down", 2), ("down", 2), ("right", 3), ("up", 3), ("down", 0), ("right", 1), ("down", 2), ("up", 0), ("left", 3)]:
         controller.on_action(action)
         assert controller.menu_index == expected, (action, controller.menu_index)
     controller.menu_index = 0
     controller.on_action("select")
-    assert controller.state == "quiz" or controller.menu_notice  # 1re tuile = Quiz (pas de question -> message)
+    assert controller.state == "quiz_players"  # 1re tuile = Quiz : « Quants jogadors ? »
     # Au moins un jeu
     page = client.post("/admin/config/jocs", data={"order": "quiz_calandreta", "columns": "auto"}, follow_redirects=True)
     assert "au moins un jeu" in page.get_data(as_text=True)
@@ -89,7 +91,7 @@ def test_menu_columns_reported_by_kiosk(tmp_path):
     controller.on_action("down")
     assert controller.menu_index == 0                  # rien en dessous
     controller.on_action("up")
-    assert controller.menu_index == 6                  # icone « Cadre fotó »
+    assert controller.menu_index == 4                  # icone « Cadre fotó » (v1.8 : 4 tuiles)
     controller.set_menu_columns("x")                   # valeur invalide ignoree
     assert controller.menu_columns == 6
 

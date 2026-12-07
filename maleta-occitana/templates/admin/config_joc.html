@@ -27,6 +27,7 @@
   <form method="post" class="joc-panel" data-panel="reglages">
     <div class="joc-cols">
       <div>
+        {%- if duel %}<h3 class="joc-sub">1 jogador (3 réponses)</h3>{% endif %}
         <div class="field-block"><span class="field-label">{{ 'Temps pour trouver un objet' if game_id == 'troba_objecte' else 'Temps par question' }}</span>
           <div class="chips">{% for sec in seconds_choices %}<label class="chip-radio"><input type="radio" name="seconds" value="{{ sec }}" {{ 'checked' if settings.seconds == sec }}><span>{{ seconds_label(sec) }}</span></label>{% endfor %}
           {%- if settings.seconds not in seconds_choices %}<label class="chip-radio"><input type="radio" name="seconds" value="{{ settings.seconds }}" checked><span>{{ seconds_label(settings.seconds) }}</span></label>{% endif %}</div>
@@ -37,6 +38,15 @@
           {%- if settings.count not in count_choices %}<label class="chip-radio"><input type="radio" name="count" value="{{ settings.count }}" checked><span>{{ settings.count }}</span></label>{% endif %}</div>
           <small class="muted">{{ summary }} disponible(s). S'il y en a moins que demandé, la partie les prend tous.</small>
         </div>
+        {%- if duel %}
+        <h3 class="joc-sub">2 jogadors (Duèl)</h3>
+        <div class="field-block"><span class="field-label">Temps par question</span>
+          <div class="chips">{% for sec in seconds_choices %}<label class="chip-radio"><input type="radio" name="duel_seconds" value="{{ sec }}" {{ 'checked' if duel.seconds == sec }}><span>{{ seconds_label(sec) }}</span></label>{% endfor %}
+          {%- if duel.seconds not in seconds_choices %}<label class="chip-radio"><input type="radio" name="duel_seconds" value="{{ duel.seconds }}" checked><span>{{ seconds_label(duel.seconds) }}</span></label>{% endif %}</div></div>
+        <div class="field-block"><span class="field-label">Questions par partie</span>
+          <div class="chips">{% for n in count_choices %}<label class="chip-radio"><input type="radio" name="duel_count" value="{{ n }}" {{ 'checked' if duel.count == n }}><span>{{ n }}</span></label>{% endfor %}
+          {%- if duel.count not in count_choices %}<label class="chip-radio"><input type="radio" name="duel_count" value="{{ duel.count }}" checked><span>{{ duel.count }}</span></label>{% endif %}</div></div>
+        {%- endif %}
         {%- if game_id == 'troba_objecte' %}
         <div class="field-block"><span class="field-label">Objets utilisés</span>
           <div class="chips">
@@ -68,12 +78,19 @@
   {%- endif %}
 
   <div class="joc-panel" data-panel="contenu">
+    {%- if game_id == 'memoria' %}
+    <p>Thèmes proposés sur la borne : « Totes los objèctes », « Vilas e vilatges », et chaque étiquette qui a au moins {{ memoria_min }} objets actifs avec image. « 12 parelhs » n'est proposé que si le thème a au moins 12 éléments.</p>
+    <ul class="joc-themes">{% for t in themes %}<li><strong>{{ t.label }}</strong> — {{ t.count }} élément(s){{ ' · 6 ou 12 parelhs' if t.count >= 12 else ' · 6 parelhs' }}</li>{% else %}<li class="muted">Aucun thème jouable pour l'instant.</li>{% endfor %}</ul>
+    <p><a class="button button-secondary" href="{{ url_for('admin.labels_list') }}">Étiquettes →</a> <a class="button button-secondary" href="{{ url_for('admin.villages_list') }}">Vilatges →</a></p>
+    {%- else %}
     <p>{{ content_label }} : <strong>{{ summary }}</strong>.</p>
     <p><a class="button button-secondary" href="{{ url_for(content_endpoint) }}">Ouvrir la liste →</a></p>
+    {%- endif %}
   </div>
   <div class="joc-panel" data-panel="boutons">
     <p>Les boutons de ce jeu se règlent dans <strong>Manèta & clavièr</strong>, volet « {{ game.label_oc }} ».</p>
-    <p><a class="button button-secondary" href="{{ url_for('admin.config_maneta') }}#volet-{{ buttons_section }}">Ouvrir le volet →</a></p>
+    <p><a class="button button-secondary" href="{{ url_for('admin.config_maneta') }}#volet-{{ buttons_section }}">Ouvrir le volet →</a>
+    {%- if game_id == 'quiz_calandreta' %} <a class="button button-secondary" href="{{ url_for('admin.config_maneta') }}#volet-duel">Volet Duèl (2 joueurs) →</a>{% endif %}</p>
   </div>
   <div class="joc-panel" data-panel="records">
     <p class="muted">Les recòrds (scores du jour et de toujours) arrivent avec la prochaine étape de la v1.8.</p>

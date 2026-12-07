@@ -763,3 +763,5 @@ mark { background: #F5C518; color: inherit; border-radius: 3px; }
 .lab-check input { position: absolute; opacity: 0; }
 .lab-check .lab-chip { cursor: pointer; opacity: 0.5; }
 .lab-check input:checked + .lab-chip { opacity: 1; box-shadow: 0 0 0 2px var(--ink, #1c1210); }
+.joc-sub { margin: 4px 0 10px; font-size: 15px; }
+.joc-themes { margin: 0 0 14px; padding-left: 18px; line-height: 1.8; }

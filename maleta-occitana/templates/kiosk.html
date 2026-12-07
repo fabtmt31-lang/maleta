@@ -411,7 +411,7 @@
       <header class="topbar">{{ m.brand(texts, branding, template) }}</header>
       <div class="menu-heading choice-heading">
         <div class="choice-eyebrow" id="memoria-choice-eyebrow">Memòria</div>
-        <h1 class="menu-title">Quantas cartas ?</h1>
+        <h1 class="menu-title" id="memoria-choice-title">Quantas cartas ?</h1>
       </div>
       <div class="tiles tiles-choice" id="memoria-choice-tiles"></div>
       <div class="notice hidden" id="memoria-choice-notice"></div>
@@ -438,6 +438,9 @@
         <div class="mem-stats">
           <div class="mem-stat mem-stat-pairs"><span class="mem-stat-label">Parelhs</span><span class="mem-stat-value" id="memoria-progress"></span></div>
           <div class="mem-stat mem-stat-attempts"><span class="mem-stat-label">Ensages</span><span class="mem-stat-value" id="memoria-attempts"></span></div>
+          <!-- v1.8 : chrono (depuis la 1re carte) et bonus de serie -->
+          <div class="mem-stat mem-stat-time"><span class="mem-stat-label">Temps</span><span class="mem-stat-value" id="memoria-time">0:00</span></div>
+          <div class="mem-stat mem-stat-bonus"><span class="mem-stat-label">Bonus</span><span class="mem-stat-value" id="memoria-bonus">0</span></div>
         </div>
         <div class="hints mem-hints">
           <span class="hint">{{ m.key(m.icon('dpad', sw=0), cls='key-dpad') }}<span>causir</span></span>
@@ -447,6 +450,7 @@
       </aside>
       <div class="mem-board">
         <div class="mem-feedback" id="memoria-feedback"></div>
+        <div class="mem-streak hidden" id="memoria-streak"></div>
         <!-- grille construite par kiosk.js (colonnes fixes : voir
              config.MEMORIA_GRID_COLUMNS, navigation haut/bas cote serveur) -->
         <div class="memoria-grid" id="memoria-grid" style="--mem-cols: {{ memoria_grid_columns }}"></div>
@@ -464,6 +468,7 @@
   <section id="screen-memoria-fin" class="screen hidden">
     {% call fin_screen('memoria', texts.fin_title, 'Memòria', detail_id=True, score_id='memoria-fin-attempts') %}
       <span class="fin-detail-sub" id="memoria-fin-score"></span>
+      <span class="fin-detail-sub mem-calc" id="memoria-fin-calc"></span>
     {% endcall %}
   </section>
 

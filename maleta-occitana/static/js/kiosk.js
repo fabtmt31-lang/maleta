@@ -225,7 +225,9 @@ function renderState(payload) {
     showDuel(payload);
   } else if (payload.state === "duel_fin") {
     showDuelFin(payload);
-  } else if (payload.state === "memoria_choice" || payload.state === "memoria_vilatge_choice") {
+  } else if (payload.state === "memoria_choice" || payload.state === "memoria_vilatge_choice"
+             || payload.state === "quiz_players") {
+    // v1.8 : meme ecran pour le theme de la Memòria et « Quants jogadors ? ».
     // v0.9 : ecran "Quantas cartas ?" (un seul gabarit pour les 2 variantes).
     showMemoriaChoice(payload);
   } else if (payload.state === "memoria" || payload.state === "memoria_vilatge") {
@@ -797,22 +799,30 @@ function showMemoriaChoice(payload) {
   stopDiaporama();
   showOnly("memoriaChoice");
 
-  $("memoria-choice-eyebrow").textContent = payload.activity_label_oc || "Memòria";
+  $("memoria-choice-eyebrow").textContent = payload.eyebrow || payload.activity_label_oc || "Memòria";
+  $("memoria-choice-title").textContent = payload.title || "Quantas cartas ?";
 
   const tiles = $("memoria-choice-tiles");
   tiles.innerHTML = "";
-  tiles.style.setProperty("--tile-count", payload.options.length);
+  tiles.style.setProperty("--tile-count", Math.min(payload.options.length, 4));
+  tiles.classList.toggle("tiles-choice-many", payload.options.length > 4);
   payload.options.forEach((option, index) => {
     const selected = index === payload.selected_index;
-    let className = "tile tile-choice tile-memoria" + (selected ? " selected" : "");
+    const icon = option.icon || "memoria";
+    let className = "tile tile-choice tile-" + icon + (selected ? " selected" : "");
     if (!option.available) className += " unavailable";
     const tile = buildTile(
-      className, tileNumber(index), tileIcon("memoria"),
-      option.pairs + " parelhs",
-      option.cards + " cartas" + (option.available ? "" : " — pas pro de contengut")
+      className, tileNumber(index), tileIcon(icon),
+      option.label || (option.pairs + " parelhs"),
+      (option.sub || (option.cards + " cartas")) + (option.available ? "" : " — pas pro de contengut")
     );
+    if (option.color) tile.style.setProperty("--theme-color", option.color);
+    if ((option.label || "").length > 12) tile.classList.add("tile-long");
     tiles.appendChild(tile);
   });
+  // v1.8 : un nom de theme long (« Totes los objèctes ») tient dans sa tuile
+  tiles.querySelectorAll(".tile-label-oc").forEach((el) => fitText(el, 18));
+  selected_tile_scroll(tiles);
 
   setNotice($("memoria-choice-notice"), payload.notice);
 }
@@ -844,9 +854,48 @@ function memoriaCheckIcon() {
   return svg;
 }
 
+function selected_tile_scroll(tiles) {
+  const el = tiles.querySelector(".tile.selected");
+  if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest" });
+  return !!el;
+}
+
+// v1.8 : chrono de la Memòria -- le serveur envoie les secondes ecoulees,
+// le kiosque fait avancer l'affichage entre deux etats.
+let memoriaClock = null;
+function formatClock(seconds) {
+  const s = Math.max(0, Math.floor(seconds));
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+}
+function setMemoriaClock(elapsed, running) {
+  if (memoriaClock) { clearInterval(memoriaClock.id); memoriaClock = null; }
+  const el = $("memoria-time");
+  if (elapsed === null || elapsed === undefined) { el.textContent = "0:00"; return; }
+  const origin = performance.now() - elapsed * 1000;
+  const tick = () => { el.textContent = formatClock((performance.now() - origin) / 1000); };
+  tick();
+  if (running) memoriaClock = { id: setInterval(tick, 500) };
+}
+
+let lastStreakKey = null;
 function showMemoria(payload) {
   stopDiaporama();
   showOnly("memoria");
+  setMemoriaClock(payload.elapsed, payload.elapsed !== null && payload.elapsed !== undefined);
+  $("memoria-bonus").textContent = payload.bonus ? "+" + payload.bonus : "0";
+  const streakEl = $("memoria-streak");
+  if (payload.last_bonus) {
+    const key = payload.matched_pairs + ":" + payload.last_bonus;
+    streakEl.textContent = "Seria de " + payload.streak + " ! +" + payload.last_bonus;
+    if (lastStreakKey !== key) {
+      lastStreakKey = key;
+      streakEl.classList.remove("hidden", "pop");
+      void streakEl.offsetWidth; // relance l'animation
+      streakEl.classList.add("pop");
+    }
+  } else if (!payload.feedback) {
+    streakEl.classList.add("hidden");
+  }
 
   // v0.8 : titre = libelle de la variante en cours ("Memòria" ou "Memòria vilatge").
   $("memoria-eyebrow").textContent = payload.activity_label_oc || "Memòria";
@@ -911,13 +960,26 @@ function showMemoriaFin(payload) {
   stopDiaporama();
   showOnly("memoriaFin");
   screens.memoriaFin.querySelector(".fin-eyebrow span").textContent = payload.activity_label_oc || "Memòria";
+  setMemoriaClock(null, false);
+  const r = payload.result;
   $("memoria-fin-score").textContent =
-    payload.total_pairs + " parelhs trobats en " + payload.attempts + " ensages";
+    payload.total_pairs + " parelhs trobats en " + payload.attempts + " ensages, "
+    + formatClock(payload.seconds || 0);
   // Etoiles (modele Mercat) : moins il a fallu d'essais par paire, mieux c'est.
   const perPair = payload.total_pairs ? payload.attempts / payload.total_pairs : 99;
   const stars = perPair <= 1.5 ? 3 : perPair <= 2.5 ? 2 : 1;
-  setFin(screens.memoriaFin, $("memoria-fin-attempts"), $("memoria-fin-total"),
-    String(payload.attempts), "ensages", stars);
+  if (r) {
+    // v1.8 : score total, avec le detail du calcul
+    let calc = r.base + " − " + r.penalty_attempts + " (ensages en mai) − " + r.penalty_time + " (temps)";
+    if (r.bonus) calc += " + " + r.bonus + " (serias)";
+    if (r.multiplier > 1) calc = "(" + calc + ") × " + r.multiplier;
+    $("memoria-fin-calc").textContent = calc + " = " + r.score;
+    setFin(screens.memoriaFin, $("memoria-fin-attempts"), $("memoria-fin-total"), String(r.score), "punts", stars);
+  } else {
+    $("memoria-fin-calc").textContent = "";
+    setFin(screens.memoriaFin, $("memoria-fin-attempts"), $("memoria-fin-total"),
+      String(payload.attempts), "ensages", stars);
+  }
 }
 
 // --- Quiz Calandreta (v0.8) -------------------------------------------------
