@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Maleta en 3D</title>
+<meta name="claude:search" content="Maquette 3D interactive d'une valise-borne de jeu : on l'ouvre et la ferme, on relève le plateau, on retire le cadre de l'écran, on déplie les béquilles. Vue en relief qu'on fait tourner à la souris ou au doigt, valise rouge avec croix occitane dorée, poignée et fermetures papillon. Maquette d'étude, comme un plan de menuiserie ou de flight-case.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  : atelier, maquette d'étude claire et concrète, pour décider avant de fabriquer.
+   IDEA   : la valise posée sur un établi, qu'on manipule comme un vrai objet.
+   PICTURE: la valise en 3D, grande, au centre ; commandes de manipulation juste dessous.
+   COLOUR and TYPE : rouge occitan + or, fond pierre chaude ; Barlow Condensed / Barlow.
+   LAYOUT : titre court, scène pleine largeur, barre d'actions, puis notes en deux colonnes. */
+:root{color-scheme:light dark;--bg:light-dark(#efe7da,#17120f);--ink:light-dark(#2a211b,#f1e7da);--mute:light-dark(#6d5f53,#b9a998);
+--red:#b3262d;--gold:#e8b419;--line:light-dark(#d6c9b6,#3a2f28);--btn:light-dark(#fffaf2,#261e19)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,40px) max(5vw,16px)}
+header.band{padding-bottom:10px}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "Barlow Condensed",sans-serif;margin:0;text-wrap:balance}
+h1 b{color:var(--red)}
+.sub{color:var(--mute);margin:6px 0 0;max-width:70ch}
+.stage{position:relative;height:clamp(420px,68vh,760px);margin:0 max(5vw,16px);border-radius:14px;overflow:hidden;
+ background:radial-gradient(120% 90% at 50% 20%,light-dark(#fbf6ee,#2b221c),light-dark(#d9ccb8,#0f0b09));touch-action:none;cursor:grab}
+.stage:active{cursor:grabbing}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-weight:600}
+.lab{position:absolute;left:0;top:0;transform:translate(-50%,-100%);pointer-events:none;white-space:nowrap;font:600 13px/1.2 Barlow,sans-serif;
+ color:#fff;background:rgba(32,22,18,.82);padding:4px 8px;border-radius:6px;transition:opacity .25s}
+.lab::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:10px;background:rgba(32,22,18,.82)}
+.cap{position:absolute;left:14px;bottom:14px;right:14px;max-width:560px;background:light-dark(rgba(255,250,242,.92),rgba(30,23,19,.9));
+ border-radius:10px;padding:10px 14px;font-size:15px;box-shadow:0 4px 18px rgba(0,0,0,.12)}
+.cap b{color:var(--red)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:14px max(5vw,16px) 0}
+.bar button{font:600 15px Barlow,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--btn);color:var(--ink);cursor:pointer}
+.bar button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.bar button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.bar .sep{flex-basis:100%;height:0}
+.bar .views button{min-height:40px;padding:6px 12px;font-size:14px}
+.views{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--mute);font-size:14px}
+.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px;max-width:1240px}
+.notes h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:0 0 6px}
+.notes p,.notes li{max-width:62ch}.notes ul{padding-left:20px;margin:0}
+.small{font-size:13px;color:var(--mute)}
+@media(max-width:700px){.notes{grid-template-columns:minmax(0,1fr)}.lab{font-size:12px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>La Maleta <b>en 3D</b></h1>
+  <p class="sub">Valise de 62 × 46 × 25 cm, écran 24″, un manche et quatre boutons, lecteur NFC caché sous la zone carte. Faites-la tourner à la souris ou au doigt, la molette ou deux doigts pour zoomer.</p>
+</header>
+
+<div class="stage" id="stage">
+  <div id="load">Chargement de la maquette 3D…</div>
+  <div class="cap" id="cap">Valise fermée : la <b>croix occitane</b> sur le dessus, la <b>poignée</b> et les deux <b>fermetures papillon</b> à l'avant.</div>
+</div>
+
+<div class="bar" role="toolbar" aria-label="Manipuler la valise">
+  <button id="bOpen" aria-pressed="false">Ouvrir la valise</button>
+  <button id="bPlat" aria-pressed="false">Relever le plateau</button>
+  <button id="bCadre" aria-pressed="false">Retirer le cadre de l'écran</button>
+  <button id="bBeq" aria-pressed="false">Déplier les béquilles</button>
+  <button id="bVolet" aria-pressed="false">Ouvrir le volet du PC</button>
+  <button id="bLab" aria-pressed="true">Légendes</button>
+  <span class="sep"></span>
+  <div class="views">Vue :
+    <button data-v="34">3/4</button><button data-v="face">Face</button><button data-v="cote">Côté</button>
+    <button data-v="dessus">Dessus</button><button data-v="arriere">Arrière</button>
+  </div>
+</div>
+
+<section class="band notes">
+  <div>
+    <h2>Fixer l'écran proprement</h2>
+    <ul>
+      <li>Deux traverses de 18 mm vissées et collées dans les côtés du couvercle, avec des inserts M6.</li>
+      <li>Une plaque alu vissée une fois pour toutes au dos de l'écran (VESA 100).</li>
+      <li>Écran et plaque serrés sur les traverses par 4 molettes à main : on le sort sans outil.</li>
+      <li>Berceau feutré en bas, cales sur les côtés ; câbles coudés, goulotte, gaine spirale à la charnière.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Le cadre aimanté</h2>
+    <p>Le cadre noir tient le plexi et cache les bords, les traverses et les câbles. Huit aimants et deux ergots de centrage le tiennent ; une encoche en haut permet de le tirer. Bouton « Retirer le cadre » pour le voir partir.</p>
+  </div>
+  <div>
+    <h2>Stable sans fixation</h2>
+    <p>Deux béquilles rangées sous le fond pivotent vers l'arrière et dépassent d'environ 15 cm : il faut alors environ 6,5 kg de poussée en haut de l'écran pour la faire basculer, au lieu de 3. Deux compas bloquent le couvercle à 100°.</p>
+  </div>
+  <div>
+    <h2>Fermée, rien ne touche</h2>
+    <p>L'écran est collé côté charnière ; la bande libre en haut du couvercle (le fronton) passe au-dessus du manche et des quatre boutons. Sous l'écran, seuls Select et Start dépassent d'un centimètre.</p>
+    <p class="small">Maquette d'étude : cotes et proportions approchées, à vérifier sur le matériel réel.</p>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const stage=document.getElementById('stage'),cap=document.getElementById('cap'),load=document.getElementById('load');
+if(!window.THREE){load.textContent="La bibliothèque 3D n'a pas pu se charger (connexion nécessaire).";}
+else{
+load.remove();
+const T=THREE,R=Math.PI/180;
+const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+renderer.outputEncoding=T.sRGBEncoding;
+stage.prepend(renderer.domElement);
+const scene=new T.Scene();
+const camera=new T.PerspectiveCamera(38,1,1,2000);
+scene.add(new T.HemisphereLight(0xfff4e6,0x6b5a4a,0.75));
+const sun=new T.DirectionalLight(0xffffff,0.85);sun.position.set(60,120,80);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-90,right:90,top:90,bottom:-90,near:10,far:400});sun.shadow.bias=-0.0006;
+scene.add(sun);const fill=new T.DirectionalLight(0xffe2c0,0.3);fill.position.set(-80,40,-40);scene.add(fill);
+
+/* ---------- matériaux ---------- */
+const M=(c,o={})=>{const m=new T.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:0},o));m.color.convertSRGBToLinear();return m};
+const mRed=M(0x9e2329,{roughness:.55}),mAlu=M(0xc8ccd2,{metalness:.85,roughness:.32}),mBlack=M(0x1c1b1d,{roughness:.7}),
+mWood=M(0xd9c09a,{roughness:.8}),mDark=M(0x2b2b2e,{roughness:.5}),mPC=M(0x1f2023,{roughness:.45,metalness:.2}),
+mGrey=M(0x6d6f73),mFelt=M(0x3a5f45,{roughness:1}),mRubber=M(0x111111,{roughness:.9}),mGold=M(0xe8b419,{metalness:.5,roughness:.35}),
+mPlexi=new T.MeshPhysicalMaterial({color:0xddeeff,transparent:true,opacity:.18,roughness:.05,metalness:0,clearcoat:1}),
+mCard=M(0xfffaf0),mInside=M(0x141414,{roughness:.95});
+const box=(w,h,d,m,x,y,z,p)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o};
+const cyl=(r,h,m,x,y,z,p,ax)=>{const o=new T.Mesh(new T.CylinderGeometry(r,r,h,28),m);o.position.set(x,y,z);if(ax==='x')o.rotation.z=Math.PI/2;if(ax==='z')o.rotation.x=Math.PI/2;o.castShadow=o.receiveShadow=true;p.add(o);return o};
+const canvasTex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t};
+
+/* croix occitane : croix cléchée, vidée et pommetée (12 pommettes) */
+function croix(g,cx,cy,r,fill,inner){
+  g.save();g.translate(cx,cy);
+  const arm=(s)=>{g.beginPath();g.moveTo(-r*.07*s,0);g.lineTo(-r*.30*s,-r*.70*s);g.quadraticCurveTo(-r*.20*s,-r*.80*s,0,-r*.78*s);
+    g.quadraticCurveTo(r*.20*s,-r*.80*s,r*.30*s,-r*.70*s);g.lineTo(r*.07*s,0);g.closePath();};
+  for(let k=0;k<4;k++){g.save();g.rotate(k*Math.PI/2);
+    g.fillStyle=fill;arm(1);g.fill();g.beginPath();g.arc(0,-r*.06,r*.12,0,7);g.fill();
+    for(const [x,y] of [[0,-r*.90],[-r*.34,-r*.78],[r*.34,-r*.78]]){g.beginPath();g.arc(x,y,r*.1,0,7);g.fill()}
+    g.fillStyle=inner;g.save();g.translate(0,-r*.06);arm(.72);g.restore();g.fill();g.restore();}
+  g.fillStyle=fill;g.beginPath();g.arc(0,0,r*.11,0,7);g.fill();g.restore();
+}
+
+/* ---------- table ---------- */
+const table=box(150,3,100,M(0x8a6443,{roughness:.85}),0,-2.5,8,scene);table.castShadow=false;
+
+/* ---------- fond (base) ---------- */
+const base=new T.Group();scene.add(base);
+const W=62,D=46,HB=15,t=.9,hw=W/2,hd=D/2;
+box(W,t,D,mRed,0,t/2,0,base);
+box(W,HB,t,mRed,0,HB/2,hd-t/2,base);box(W,HB,t,mRed,0,HB/2,-hd+t/2,base);
+box(t,HB,D-2*t,mRed,-hw+t/2,HB/2,0,base);
+// paroi droite avec fenêtre du PC (z 1..19, y .9..4.4)
+box(t,HB-4.4,D-2*t,mRed,hw-t/2,4.4+(HB-4.4)/2,0,base);
+box(t,3.5,23.1,mRed,hw-t/2,2.65,(-22.1+1)/2,base);box(t,3.5,3.1,mRed,hw-t/2,2.65,(19+22.1)/2,base);
+// intérieur du fond en bois
+box(W-2*t-.02,.05,D-2*t-.02,mWood,0,t+.03,0,base);
+// profilés alu (arêtes verticales + lèvre du haut)
+for(const sx of[-1,1])for(const sz of[-1,1]){box(1.4,HB,1.4,mAlu,sx*(hw-.5),HB/2,sz*(hd-.5),base);box(2.6,2.6,2.6,mBlack,sx*(hw-.9),1.2,sz*(hd-.9),base);}
+box(W+.2,.7,1.2,mAlu,0,HB-.35,hd-.45,base);box(W+.2,.7,1.2,mAlu,0,HB-.35,-hd+.45,base);
+box(1.2,.7,D,mAlu,-hw+.45,HB-.35,0,base);box(1.2,.7,D,mAlu,hw-.45,HB-.35,0,base);
+// pieds
+for(const sx of[-1,1])for(const sz of[-1,1])cyl(1.6,1,mRubber,sx*(hw-5),-.5,sz*(hd-5),base);
+// grille d'aération (paroi gauche) et prise secteur (paroi droite, arrière)
+for(let i=0;i<7;i++)box(.2,.5,9,mBlack,-hw-.08,5+i*1.2,-8,base);
+const iec=box(.4,4,5,mBlack,hw+.15,9,-17,base);box(.3,1.2,1.4,M(0xc0392b),hw+.4,10,-17.8,base);
+// poignée (face avant, encastrée)
+box(18,6,.4,mBlack,0,8.5,hd+.2,base);
+const handle=new T.Group();handle.position.set(0,10.6,hd+.6);base.add(handle);
+cyl(.65,13,mBlack,0,-3.2,1.4,handle,'x');box(1.4,1.4,2.2,mBlack,-6.8,-2.6,.7,handle);box(1.4,1.4,2.2,mBlack,6.8,-2.6,.7,handle);
+// fermetures papillon (partie basse)
+const latchBase=[];for(const x of[-19,19]){box(5,4.4,.5,mAlu,x,12.6,hd+.25,base);const lv=cyl(1.4,.5,mAlu,x,12.9,hd+.65,base,'z');latchBase.push(lv);box(1,2.6,.5,mAlu,x,14.2,hd+.6,base);}
+// charnière piano
+cyl(.38,W-2,mAlu,0,HB,-hd-.15,base,'x');
+
+/* ---------- PC M920q, alims, câbles ---------- */
+box(18.3,3.5,17.9,mPC,31-18.3/2,t+1.75,9.95,base);
+// façade du PC dans la fenêtre : 2 USB, jack, bouton marche
+for(const z of[5,7.4])box(.1,.7,1.5,M(0x2f6db5),31.03,2.6,z,base);
+cyl(.35,.1,mBlack,31.04,2.6,10.2,base,'x');cyl(.6,.1,M(0x9aa0a6,{metalness:.6}),31.04,2.6,16.5,base,'x');
+box(11,3,5,mGrey,2.5,t+1.5,2.5,base);box(14,3.6,5,M(0xf2f2f2),20,t+1.8,-16.5,base);
+const tube=(pts,r,m)=>{const c=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)));const o=new T.Mesh(new T.TubeGeometry(c,40,r,8),m);o.castShadow=true;base.add(o)};
+tube([[12.6,3,6],[8,3,-6],[5,4,-18],[4,10,-21.5],[4,14.6,-22.2]],.35,M(0x222266));
+tube([[13,3,-16.5],[8,6,-20],[6,12,-21.6],[6,14.6,-22.2]],.4,mBlack);
+tube([[27,3,-16.5],[29,6,-17],[30.5,9,-17]],.4,mBlack);
+
+/* ---------- béquilles ---------- */
+const beq=[];for(const s of[-1,1]){const g=new T.Group();g.position.set(s*22,-.55,-19);base.add(g);
+  box(18,.9,3,mAlu,-s*9,0,0,g);cyl(1.3,.8,mRubber,-s*17.2,-.25,0,g);cyl(.6,1.2,mBlack,0,0,0,g);beq.push([g,s]);}
+
+/* ---------- plateau (charnière à l'arrière) ---------- */
+const plat=new T.Group();plat.position.set(0,14,-21.5);base.add(plat);
+const P=(X,Y)=>[X-29,Y+.5];        // plan (cm depuis la gauche, depuis la charnière) -> local
+const platTex=canvasTex(1160,860,(g,w,h)=>{
+  const s=20;g.fillStyle='#e9d6ad';g.fillRect(0,0,w,h);
+  g.fillStyle='rgba(179,38,45,.08)';for(let i=0;i<w;i+=60)for(let j=0;j<h;j+=60){g.beginPath();g.arc(i+30,j+30,3,0,7);g.fill()}
+  g.fillStyle='rgba(244,211,94,.35)';g.fillRect(0,31*s,w,h-31*s);
+  // bac
+  g.fillStyle='#b89a6a';g.beginPath();g.roundRect?g.roundRect(22*s,1.5*s,14*s,8*s,16):g.rect(22*s,1.5*s,14*s,8*s);g.fill();
+  croix(g,9.5*s,5.5*s,3.6*s,'#b3262d','#e9d6ad');
+  g.fillStyle='#7a2a20';g.font='700 34px Barlow Condensed, sans-serif';g.textAlign='center';g.fillText('Benvenguda !',48*s,5*s);
+  g.font='600 24px Barlow, sans-serif';g.fillText('Juga, pausa una carta, apren l\'occitan',48*s,6.6*s);
+  // zone carte
+  g.strokeStyle='#2c6a95';g.lineWidth=6;g.setLineDash([22,12]);g.fillStyle='#d6ebf5';
+  g.beginPath();g.roundRect?g.roundRect(41*s,24*s,14*s,11*s,24):g.rect(41*s,24*s,14*s,11*s);g.fill();g.stroke();g.setLineDash([]);
+  g.fillStyle='#2c5f80';g.font='700 30px Barlow, sans-serif';g.fillText('Pausa la carta aquí',48*s,23.2*s);
+  g.fillStyle='#4a3a2c';g.font='600 22px Barlow, sans-serif';
+  g.fillText('Select',23.5*s,30.2*s);g.fillText('Start',30*s,30.2*s);
+  g.fillText('Duèl : jogaire 1',21.25*s,38.9*s);g.fillText('jogaire 2',32.25*s,38.9*s);
+  g.strokeStyle='#6b5a48';g.lineWidth=3;for(const[a,b]of[[17.6,24.9],[28.6,35.9]]){g.beginPath();g.moveTo(a*s,37.3*s);g.lineTo(a*s,37.8*s);g.lineTo(b*s,37.8*s);g.lineTo(b*s,37.3*s);g.stroke()}
+});
+const platTop=new T.Mesh(new T.BoxGeometry(58,.6,43),[mWood,mWood,new T.MeshStandardMaterial({map:platTex,roughness:.55}),mWood,mWood,mWood]);
+platTop.position.set(0,-.3,21.5);platTop.castShadow=platTop.receiveShadow=true;plat.add(platTop);
+const plexiP=box(58,.2,43,mPlexi,0,.1,21.5,plat);plexiP.castShadow=false;
+// manche
+{const[x,z]=P(9,35);cyl(2.6,.1,mBlack,x,.25,z,plat);cyl(.4,2.4,mAlu,x,1.4,z,plat);
+ const ball=new T.Mesh(new T.SphereGeometry(1.75,32,24),M(0xc0392b,{roughness:.3}));ball.position.set(x,3.8,z);ball.castShadow=true;plat.add(ball);
+ box(5,6,5,mGrey,x,-3.6,z,plat);}
+// boutons
+const btns=[[19,0x2e8b57],[23.5,0xc0392b],[30,0xe8c12a],[34.5,0x2f6db5]];
+for(const[X,c]of btns){const[x,z]=P(X,35);cyl(1.55,.35,M(c,{roughness:.35}),x,.37,z,plat);cyl(1.15,.5,M(c,{roughness:.25}),x,.7,z,plat);cyl(1,4,mGrey,x,-2.4,z,plat);}
+for(const X of[23.5,30]){const[x,z]=P(X,27.5);cyl(1.25,.3,M(0xf4f1ea,{roughness:.35}),x,.35,z,plat);cyl(.95,.45,M(0xffffff,{roughness:.25}),x,.62,z,plat);cyl(.9,3.5,mGrey,x,-2.1,z,plat);}
+// cartes : une posée, une pile dans le bac
+const cardTex=canvasTex(344,216,(g,w,h)=>{g.fillStyle='#fffaf0';g.fillRect(0,0,w,h);g.fillStyle='#f4d35e';g.beginPath();g.arc(w/2,h/2-6,58,0,7);g.fill();
+  g.fillStyle='#8b5a2b';g.fillRect(w/2-46,h/2-10,92,40);g.fillStyle='#c0392b';g.beginPath();g.moveTo(w/2-56,h/2-10);g.lineTo(w/2,h/2-56);g.lineTo(w/2+56,h/2-10);g.fill();});
+const mCardT=new T.MeshStandardMaterial({map:cardTex,roughness:.5});
+{const[x,z]=P(48,29.5);const c=new T.Mesh(new T.BoxGeometry(8.6,.08,5.4),[mCard,mCard,mCardT,mCard,mCard,mCard]);c.position.set(x,.26,z);c.rotation.y=.08;c.castShadow=true;plat.add(c);}
+for(let i=0;i<6;i++){const[x,z]=P(29,5.5);const c=new T.Mesh(new T.BoxGeometry(8.6,.08,5.4),[mCard,mCard,i==5?mCardT:mCard,mCard,mCard,mCard]);c.position.set(x+i*.15,.25+i*.09,z+i*.08);c.castShadow=true;plat.add(c);}
+// dessous : lecteur NFC, carte encodeur
+{const[x,z]=P(48,29.5);box(8,1.2,5.5,M(0x3d7ea6),x,-1.2,z,plat);const[a,b]=P(17.5,36);box(11,.3,4,M(0x6b5b8a),a,-6.2,b,plat);}
+
+/* ---------- couvercle (pivot sur la charnière) ---------- */
+const lid=new T.Group();lid.position.set(0,HB,-hd);scene.add(lid);
+const HL=10;
+const crossTex=canvasTex(1024,1024,(g,w,h)=>{g.clearRect(0,0,w,h);croix(g,w/2,h/2-40,380,'#e8b419','#9e2329');
+  g.fillStyle='#e8b419';g.font='700 64px Barlow Condensed, sans-serif';g.textAlign='center';g.fillText('LA MALETA OCCITANA',w/2,h-40);});
+box(W,t,D,mRed,0,HL-t/2,hd,lid);
+const cross=new T.Mesh(new T.PlaneGeometry(36,36),new T.MeshStandardMaterial({map:crossTex,transparent:true,metalness:.4,roughness:.35}));
+cross.rotation.x=-Math.PI/2;cross.position.set(0,HL+.03,hd-.5);lid.add(cross);
+box(W,HL,t,mRed,0,HL/2,t/2,lid);box(W,HL,t,mRed,0,HL/2,D-t/2,lid);box(t,HL,D-2*t,mRed,-hw+t/2,HL/2,hd,lid);box(t,HL,D-2*t,mRed,hw-t/2,HL/2,hd,lid);
+box(W-2*t-.02,.05,D-2*t-.02,mInside,0,HL-t-.03,hd,lid);
+for(const sx of[-1,1])for(const sz of[0,1]){box(1.4,HL,1.4,mAlu,sx*(hw-.5),HL/2,sz?D-.5:.5,lid);box(2.6,2.6,2.6,mBlack,sx*(hw-.9),HL-1.2,sz?D-.9:.9,lid);}
+box(W+.2,.7,1.2,mAlu,0,.35,D-.45,lid);box(W+.2,.7,1.2,mAlu,0,.35,.45,lid);box(1.2,.7,D,mAlu,-hw+.45,.35,hd,lid);box(1.2,.7,D,mAlu,hw-.45,.35,hd,lid);
+// fermetures papillon (partie haute = gâche) sur la face avant du couvercle
+for(const x of[-19,19])box(3.4,2,.45,mAlu,x,1.6,D+.22,lid);
+// traverses, plaque alu, molettes
+for(const z of[13.75,23.75])box(W-2*t,1.8,4,mWood,0,8.2,z,lid);
+box(30,.3,20,mAlu,0,7.15,18.75,lid);
+for(const x of[-12,12])for(const z of[13.75,23.75])cyl(1.1,.8,mBlack,x,6.6,z,lid);
+// écran
+box(54,4.5,32.5,mDark,0,4.75,18.75,lid);
+box(50,4.5,1.6,mFelt,0,4.75,1.7,lid);
+for(const sx of[-1,1])box(1.4,3.5,14,mFelt,sx*28.1,5,18.75,lid);
+const screenTex=canvasTex(1054,592,(g,w,h)=>{
+  const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#5b0f14');gr.addColorStop(1,'#a3242c');g.fillStyle=gr;g.fillRect(0,0,w,h);
+  croix(g,70,64,44,'#e8b419','#7a1a1f');
+  g.fillStyle='#fff6e0';g.font='700 58px Barlow Condensed, sans-serif';g.fillText('Tria un jòc',130,86);
+  const names=['Tròba l\'objècte','Ven de l\'occitan ?','Duèl Occitan','Memòria','Memòria vilatge','Quiz Calandreta'];
+  names.forEach((n,i)=>{const x=70+(i%3)*312,y=150+Math.floor(i/3)*200;g.fillStyle=i==0?'#e8b419':'rgba(255,246,224,.12)';
+    g.beginPath();g.roundRect?g.roundRect(x,y,290,170,22):g.rect(x,y,290,170);g.fill();
+    g.fillStyle=i==0?'#4a0d10':'#fff6e0';g.font='700 34px Barlow Condensed, sans-serif';g.fillText(n,x+22,y+150);
+    g.beginPath();g.arc(x+60,y+62,34,0,7);g.fillStyle=i==0?'#7a1a1f':'#e8b419';g.fill();});
+  g.fillStyle='rgba(255,246,224,.75)';g.font='600 24px Barlow, sans-serif';g.fillText('Pausa una carta sus la maleta o causís amb lo manche',70,h-22);
+});
+const scr=new T.Mesh(new T.PlaneGeometry(52.7,29.6),new T.MeshBasicMaterial({map:screenTex}));
+scr.rotation.x=Math.PI/2;scr.position.set(0,2.47,18.75);lid.add(scr);
+// fronton (au fond de la bande haute)
+const frontTex=canvasTex(1160,172,(g,w,h)=>{g.fillStyle='#9e2329';g.fillRect(0,0,w,h);g.fillStyle='#e8b419';
+  g.font='700 92px Barlow Condensed, sans-serif';g.textAlign='center';g.fillText('La Maleta Occitana',w/2,h/2+32);croix(g,110,h/2,62,'#e8b419','#9e2329');croix(g,w-110,h/2,62,'#e8b419','#9e2329');});
+const fr=new T.Mesh(new T.PlaneGeometry(58,8.6),new T.MeshStandardMaterial({map:frontTex,emissive:0x331005,roughness:.6}));
+fr.rotation.x=Math.PI/2;fr.position.set(0,8.2,40.8);lid.add(fr);
+// butées caoutchouc
+for(const sx of[-1,1])for(const z of[2,44])box(1.5,1.2,1.5,mRubber,sx*29,.6,z,lid);
+// cadre avant amovible (aimants), avec son plexi
+const cadre=new T.Group();lid.add(cadre);
+const fy=1.6,fh=.8;
+box(60.2,fh,2.0,mBlack,0,fy,1.9,cadre);box(60.2,fh,2.0,mBlack,0,fy,35.6,cadre);
+box(3.6,fh,31.7,mBlack,-28.3,fy,18.75,cadre);box(3.6,fh,31.7,mBlack,28.3,fy,18.75,cadre);
+box(8,fh,.6,mInside,0,fy+.05,36.4,cadre);
+const pl=box(56,.3,33.4,mPlexi,0,2.0,18.75,cadre);pl.castShadow=false;
+const mags=[];for(const[x,z]of[[-28.3,4],[-28.3,18.75],[-28.3,33.5],[28.3,4],[28.3,18.75],[28.3,33.5],[-10,35.6],[10,35.6]])mags.push(cyl(.5,.3,mAlu,x,fy+.55,z,cadre));
+for(const x of[-14,14])cyl(.35,1.2,mAlu,x,fy+.5,1.2,cadre);
+
+/* ---------- compas (télescopiques) ---------- */
+const comp=[];for(const s of[-1,1]){const a=cyl(.45,1,mAlu,0,0,0,scene),b=cyl(.3,1,mGrey,0,0,0,scene);comp.push([a,b,s]);}
+const tmpA=new T.Vector3(),tmpB=new T.Vector3(),up=new T.Vector3(0,1,0);
+function rod(m,p1,p2){const d=tmpB.copy(p2).sub(p1);const L=d.length();m.position.copy(p1).addScaledVector(d,.5);m.scale.set(1,Math.max(L,.01),1);m.quaternion.setFromUnitVectors(up,d.normalize());}
+
+/* ---------- état et animation ---------- */
+const st={open:0,plat:0,cadre:0,beq:0,volet:0},tg={open:0,plat:0,cadre:0,beq:0,volet:0};
+const volet=new T.Group();volet.position.set(hw+.45,4.6,10);base.add(volet);box(.4,4.1,18.8,mRed,0,-2.05,0,volet);box(.5,.6,3,mBlack,.15,-3.6,0,volet);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ease=x=>x<.5?2*x*x:1-(-2*x+2)**2/2;
+const texts={
+  closed:"Valise fermée : la <b>croix occitane</b> sur le dessus, la <b>poignée</b> et les deux <b>fermetures papillon</b> à l'avant.",
+  open:"Ouverte à 100°, tenue par <b>deux compas</b>. L'écran est collé côté charnière ; au-dessus, le <b>fronton</b>. Le manche et les 4 boutons sont à l'avant.",
+  plat:"Plateau relevé sur sa charnière : <b>M920q</b> à plat (façade dans la paroi droite), bloc d'alimentation, multiprise, <b>lecteur NFC</b> et carte encodeur sous le plateau.",
+  cadre:"Cadre retiré : 8 <b>aimants</b> et 2 ergots. Derrière : l'écran sur sa plaque alu, serré sur les <b>traverses</b> par 4 molettes, berceau feutré en bas.",
+  beq:"<b>Béquilles</b> dépliées : elles dépassent d'environ 15 cm à l'arrière. Il faut alors environ 6,5 kg de poussée en haut de l'écran pour la faire basculer.",
+  volet:"<b>Volet</b> ouvert : la façade du M920q avec ses 2 USB (clé, manette), la prise jack et le bouton marche."};
+function say(k){cap.innerHTML=texts[k]}
+const btn=id=>document.getElementById(id);
+function sync(){btn('bOpen').textContent=tg.open?'Fermer la valise':'Ouvrir la valise';btn('bOpen').setAttribute('aria-pressed',!!tg.open);
+  for(const[k,id]of[['plat','bPlat'],['cadre','bCadre'],['beq','bBeq'],['volet','bVolet']])btn(id).setAttribute('aria-pressed',!!tg[k]);}
+btn('bOpen').onclick=()=>{if(tg.open){tg.plat=0;tg.cadre=0;tg.open=0;say('closed')}else{tg.open=1;say('open')}sync()};
+btn('bPlat').onclick=()=>{tg.plat=tg.plat?0:1;if(tg.plat){tg.open=1;tg.cadre=0;say('plat')}else say('open');sync()};
+btn('bCadre').onclick=()=>{tg.cadre=tg.cadre?0:1;if(tg.cadre){tg.open=1;tg.plat=0;say('cadre')}else say('open');sync()};
+btn('bBeq').onclick=()=>{tg.beq=tg.beq?0:1;say(tg.beq?'beq':(tg.open?'open':'closed'));sync()};
+btn('bVolet').onclick=()=>{tg.volet=tg.volet?0:1;say(tg.volet?'volet':(tg.open?'open':'closed'));sync()};
+
+/* ---------- caméra orbitale ---------- */
+const views={'34':[38,64,150],face:[0,72,135],cote:[90,78,150],dessus:[0,8,150],arriere:[148,72,200]};
+let az=38*R,po=64*R,rad=150,taz=az,tpo=po,trad=rad;const target=new T.Vector3(0,16,0);
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const v=views[b.dataset.v];taz=v[0]*R;tpo=v[1]*R;trad=v[2];
+  if(b.dataset.v==='arriere'&&!tg.beq){tg.beq=1;say('beq');sync()} if(b.dataset.v==='cote'&&!tg.volet){} });
+const pts=new Map();let pinch=0;
+stage.addEventListener('pointerdown',e=>{stage.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY])});
+stage.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const p=pts.get(e.pointerId);
+  if(pts.size===1){taz-=(e.clientX-p[0])*.008;tpo=Math.min(88*R,Math.max(6*R,tpo-(e.clientY-p[1])*.006));}
+  pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===2){const[a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)trad=Math.min(280,Math.max(70,trad*pinch/d));pinch=d;}});
+const up_=e=>{pts.delete(e.pointerId);pinch=0};stage.addEventListener('pointerup',up_);stage.addEventListener('pointercancel',up_);
+stage.addEventListener('wheel',e=>{e.preventDefault();trad=Math.min(280,Math.max(70,trad*(1+Math.sign(e.deltaY)*.08)))},{passive:false});
+
+/* ---------- légendes ---------- */
+const L=[
+ ['Croix occitane',cross,[0,0,0],s=>s.open<.3],
+ ['Poignée',handle,[0,-2,2],s=>s.open<.95],
+ ['Fermetures papillon',base,[19,13.2,hd+.8],s=>s.open<.3],
+ ['Écran 24″',lid,[0,2.4,24],s=>s.open>.8&&s.plat<.5],
+ ['Fronton',lid,[0,8,40.8],s=>s.open>.8&&s.plat<.5],
+ ['Cadre aimanté',cadre,[-28.3,1.6,30],s=>s.open>.8&&s.plat<.5],
+ ['Traverses + molettes',lid,[12,6.4,23.75],s=>s.cadre>.8],
+ ['Manche',plat,[...(()=>{const[x,z]=P(9,35);return[x,5.6,z]})()],s=>s.open>.8],
+ ['4 boutons',plat,[...(()=>{const[x,z]=P(26.75,35);return[x,1.2,z]})()],s=>s.open>.8&&s.plat<.5],
+ ['Select · Start',plat,[...(()=>{const[x,z]=P(26.75,27.5);return[x,1,z]})()],s=>s.open>.8&&s.plat<.5],
+ ['Zone carte (NFC dessous)',plat,[...(()=>{const[x,z]=P(48,27);return[x,.5,z]})()],s=>s.open>.8&&s.plat<.5],
+ ['Bac à cartes',plat,[...(()=>{const[x,z]=P(29,3);return[x,1,z]})()],s=>s.open>.8&&s.plat<.5],
+ ['Compas',lid,[-29.4,3,14],s=>s.open>.8&&s.plat<.5],
+ ['Lenovo M920q',base,[21,4.6,10],s=>s.plat>.8],
+ ['Lecteur NFC',plat,[...(()=>{const[x,z]=P(48,29.5);return[x,-1.9,z]})()],s=>s.plat>.8],
+ ['Alim PC',base,[2.5,4.2,2.5],s=>s.plat>.8],
+ ['Multiprise',base,[20,4.8,-16.5],s=>s.plat>.8],
+ ['USB · jack · marche',base,[31.2,3.4,10],s=>s.volet>.8],
+ ['Grille d\'air',base,[-hw-.2,10,-8],()=>true],
+ ['Prise secteur',base,[hw+.4,11.3,-17],()=>true],
+ ['Béquille',base,[-22,-.2,-36],s=>s.beq>.8],
+];
+const labs=L.map(([t])=>{const d=document.createElement('div');d.className='lab';d.textContent=t;stage.appendChild(d);return d});
+let showLab=true;btn('bLab').onclick=()=>{showLab=!showLab;btn('bLab').setAttribute('aria-pressed',showLab)};
+const v3=new T.Vector3(),camDir=new T.Vector3(),ray=new T.Raycaster();let meshes=[],tick=0;const hid=L.map(()=>false);
+
+/* ---------- boucle ---------- */
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  if(w<560){views['34'][2]=190}}
+new ResizeObserver(resize).observe(stage);resize();
+let last=performance.now();
+function step(k,dt,spd){const d=tg[k]-st[k];if(reduce){st[k]=tg[k];return}const m=dt*spd;st[k]+=Math.abs(d)<m?d:Math.sign(d)*m;}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  // fermeture : on attend que le plateau et le cadre soient revenus
+  const wantOpen=tg.open||st.plat>.02||st.cadre>.02;const savedOpen=tg.open;tg.open=wantOpen?1:0;step('open',dt,.75);tg.open=savedOpen;
+  if(st.open>.97||!tg.plat)step('plat',dt,.9);if(st.open>.97||!tg.cadre)step('cadre',dt,.9);step('beq',dt,1);step('volet',dt,1.4);
+  const o=ease(st.open);lid.rotation.x=-100*R*o;
+  latchBase.forEach(l=>l.rotation.y=Math.min(1,o*4)*-1.2);
+  handle.rotation.x=-.0;
+  plat.rotation.x=-48*R*ease(st.plat);
+  const c=ease(st.cadre);cadre.position.set(0,-16*c,6*c);cadre.rotation.x=0.25*c;
+  beq.forEach(([g,s])=>g.rotation.y=s*-90*R*ease(st.beq)*-1);
+  volet.rotation.z=-100*R*ease(st.volet);
+  // compas
+  lid.updateMatrixWorld();
+  comp.forEach(([a,b,s])=>{const pA=new T.Vector3(s*29.4,12.5,-16);const pB=tmpA.set(s*29.4,3,14).applyMatrix4(lid.matrixWorld).clone();
+    const vis=st.open>.15;a.visible=b.visible=vis;if(!vis)return;const mid=pA.clone().lerp(pB,.55);rod(a,pA,mid);rod(b,pA.clone().lerp(pB,.4),pB);});
+  // caméra
+  az+=(taz-az)*Math.min(1,dt*5);po+=(tpo-po)*Math.min(1,dt*5);rad+=(trad-rad)*Math.min(1,dt*5);
+  target.y=12+8*o;
+  camera.position.set(target.x+rad*Math.sin(po)*Math.sin(az),target.y+rad*Math.cos(po),target.z+rad*Math.sin(po)*Math.cos(az));camera.lookAt(target);
+  renderer.render(scene,camera);
+  // légendes
+  const w=stage.clientWidth,h=stage.clientHeight;camera.getWorldDirection(camDir);
+  if(!meshes.length)scene.traverse(o=>{if(o.isMesh&&!(o.material.transparent))meshes.push(o)});
+  const doRay=(tick++%4)===0;
+  L.forEach(([,obj,p,cond],i)=>{const el=labs[i];obj.updateMatrixWorld();v3.set(...p).applyMatrix4(obj.matrixWorld);
+    if(doRay&&showLab&&cond(st)){const d=v3.distanceTo(camera.position);ray.set(camera.position,v3.clone().sub(camera.position).normalize());ray.far=d;
+      const hit=ray.intersectObjects(meshes,false)[0];hid[i]=!!hit&&hit.distance<d-1.2;}
+    const ok=showLab&&cond(st)&&!hid[i];v3.project(camera);
+    if(!ok||v3.z>1){el.style.opacity=0;return}el.style.opacity=1;el.style.transform=`translate(${(v3.x*.5+.5)*w}px,${(-v3.y*.5+.5)*h-10}px) translate(-50%,-100%)`;});
+  requestAnimationFrame(frame);}
+document.querySelectorAll('.lab').forEach(l=>{l.style.left='0';l.style.top='0'});
+requestAnimationFrame(frame);
+}}
+</script>
+</body>
+</html>

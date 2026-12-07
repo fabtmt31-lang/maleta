@@ -11,7 +11,10 @@ Historique :
   intégrés) ;
 - **révision 1 bis** : stabilité une fois ouverte, fixation de l'écran,
   fermeture avec le manche (§ 3.1, § 4.4, § 6) ;
-- **révision 2** (ce document) : choix de Fabien, résumés au § 0.
+- **révision 2** : choix de Fabien, résumés au § 0 ;
+- **révision 2 bis** (ce document) : pas de L/R, la manette pour les
+  consoles, béquilles de série, cadre d'écran amovible, fixation propre de
+  l'écran (§ 6), maquette 3D (§ 12).
 
 ## 0. Choix de Fabien (révision 2)
 
@@ -22,6 +25,9 @@ Historique :
 | Son | **pas de haut-parleurs** : une **prise jack** (enceinte ou casque) |
 | Ports | on garde **2 USB** accessibles de l'extérieur |
 | Commandes | **1 manche**, **une rangée de 4 boutons**, **Select**, **Start** |
+| Consoles (centre de jòcs) | on joue avec **la manette USB**, branchée en façade |
+| Stabilité | **pas de fixation à la table** : béquilles arrière de série |
+| Écran | **cadre avant amovible** (aimants ou clips) pour accéder à l'écran |
 
 Conséquences :
 
@@ -107,27 +113,27 @@ l'écran ≈ 5–6 kg.
   d'abattant laisse le couvercle vibrer et se tordre quand on tape sur les
   boutons, et toute la charge passe par les vis de la charnière.
 
-Les parades, de la plus importante à la moins importante :
+Pas de fixation à la table (choix de Fabien). Les parades retenues :
 
-1. **Sur le stand, attacher la valise à la table** : 2 serre-joints, ou
-   une sangle à cliquet passée sous le plateau de la table. Plus rien ne
-   bascule. C'est la seule parade qui marche à coup sûr.
-2. **2 béquilles arrière rabattables** (≈ 15 cm, en bois ou en alu, sous
-   le fond) : on les déplie en ouvrant. Le pivot recule de 15 cm : il faut
-   alors ≈ 6,5 kg de poussée, soit plus du double. Quand la table n'est pas
-   à nous, c'est la parade de base.
-3. **2 compas verrouillables, un de chaque côté** (modèles pour
+1. **2 béquilles arrière rabattables, de série** (≈ 18 cm, contreplaqué
+   ou alu, sous le fond, avec un patin caoutchouc au bout). Rangées sous la
+   valise, elles pivotent vers l'arrière en un geste et dépassent de
+   ≈ 15 cm. Le pivot de basculement recule d'autant : il faut alors
+   **≈ 6,5 kg de poussée** au lieu de 3, plus du double.
+2. **2 compas verrouillables, un de chaque côté** (modèles pour
    flight-case ou pour abattant de meuble, « avec verrouillage ») : le
    couvercle est bloqué à ≈ 100°, il ne flotte plus et ne se referme pas
    sur les doigts. Ouvrir à **100° plutôt que 110°** garde le poids
    au-dessus de la charnière.
-4. **Charnière piano** sur toute la longueur, vissée tous les 5 cm dans
+3. **Charnière piano** sur toute la longueur, vissée tous les 5 cm dans
    un tasseau collé (pas seulement dans le chant du contreplaqué).
-5. **Pieds caoutchouc + tapis antidérapant** : la valise ne glisse pas
+4. **Pieds caoutchouc + tapis antidérapant** : la valise ne glisse pas
    quand on joue fort.
-6. Placer l'écran contre la charnière (§ 4.4) le rapproche aussi du pivot,
-   et le M920q est déjà à l'avant du fond (§ 7.2) : ça aide un peu, sans
-   remplacer les points 1 et 2.
+5. Placer l'écran contre la charnière (§ 4.4) le rapproche aussi du pivot,
+   et le M920q est déjà à l'avant du fond (§ 7.2).
+
+Si la valise sert souvent devant des petits très remuants, on peut
+allonger les béquilles (25 cm → ≈ 8 kg de poussée).
 
 ## 4. Le plateau et les commandes
 
@@ -168,14 +174,11 @@ développement. Proposition de réglage :
 - Un même bouton sert dans plusieurs jeux : la page de réglage l'affiche
   comme « partagé ». C'est normal, les jeux ne tournent jamais en même
   temps.
-- **Centre de jòcs (consoles)** : les 4 boutons sont les boutons de la
-  console, Select et Start les siens. La sortie d'un jeu reste
-  **Select + Start**, comme aujourd'hui.
-  - **NES, Mega Drive, Atari 2600** : tout se joue avec 4 boutons.
-  - **Super NES** : il manque L et R. Les jeux qui en ont besoin ne seront
-    pas jouables entièrement.
-  - **2 joueurs sur console** : brancher la manette Super NES USB actuelle
-    sur un des 2 USB de façade.
+- **Centre de jòcs (consoles)** : on joue avec **la manette USB**
+  (Super NES actuelle), branchée sur un des 2 USB de façade, et non avec
+  le plateau arcade. Pas besoin de boutons L/R sur le plateau. Le réglage
+  reste celui d'aujourd'hui dans *Manèta de l'emulator*, et la sortie d'un
+  jeu reste **Select + Start**.
 
 ### 4.3 L'électronique des boutons
 
@@ -188,7 +191,7 @@ une dizaine de boutons, et le PC la voit comme **une manette**.
 - Les 6 boutons ont chacun leur numéro : le Duèl distingue bien le
   joueur 1 (boutons 1-2) du joueur 2 (boutons 3-4).
 - **Rien à développer.** Il reste à tout régler une fois dans
-  *Configuracion > Manette* (§ 4.2) et dans *Manèta de l'emulator*.
+  *Configuracion > Manette* (§ 4.2).
 
 ### 4.4 Fermer la valise sans que le manche gêne
 
@@ -210,8 +213,8 @@ contre le plateau : il faut de la place pour le manche.
   le manche et la rangée de boutons, à ≈ 7 cm du bord avant : ils ont tout
   le creux du couvercle (≈ 8 cm) pour eux, et il reste ≈ 2 cm de marge.
 - Sous l'écran, il ne reste que Select, Start (≈ 1 cm de haut) et la zone
-  carte, plate. Avec un couvercle de 10 cm, il reste **2 cm de vide**
-  devant le plexi de l'écran.
+  carte, plate. Avec un couvercle de 10 cm, il reste **≈ 1,7 cm de vide**
+  devant le plexi de l'écran (§ 6).
 - Des **butées en caoutchouc** dans les 4 coins du couvercle : si
   quelqu'un s'assoit sur la valise, ce sont les bords qui portent, jamais
   l'écran.
@@ -259,34 +262,65 @@ pied. À vérifier avant l'achat :
   dans la valise) ;
 - une entrée **DisplayPort**, ou sinon HDMI : voir § 7.2 pour le câble.
 
-**La fixation.** Le poids de l'écran doit passer par **les côtés** du
-couvercle, jamais par la dalle :
+**La fixation, pour que ce soit propre et démontable.** Le poids de
+l'écran passe par **les côtés** du couvercle, jamais par la dalle, et
+**on ne voit aucune vis** une fois le cadre posé.
 
 1. **2 traverses en contreplaqué 18 mm**, à la hauteur des trous VESA,
    **vissées et collées dans les côtés** du couvercle. Le fond du
    couvercle (9 mm) est trop mince pour porter l'écran seul : il plierait
-   et vibrerait.
-2. **L'écran vissé sur les traverses** par ses 4 trous VESA : vis M4 de
-   la bonne longueur (trop longues, elles abîment l'écran), rondelles
-   caoutchouc contre les vibrations.
-3. **Des cales tout autour**, doublées de feutre :
-   - en bas (côté charnière) un **berceau** qui porte le poids ;
-   - sur les côtés et en haut, des cales qui l'empêchent de bouger quand on
-     porte la valise debout ou qu'elle cogne.
-   Les vis VESA tiennent l'écran, les cales encaissent les chocs.
-4. **Un cadre avant** en bois (8 mm) qui cache les bords de l'écran, porte
-   le fronton et tient une **plaque de plexi 3 mm**, à 5 mm devant la
-   dalle. Le plexi protège des doigts et des chocs ; il se dévisse pour
-   nettoyer.
-5. **Les câbles** vidéo et secteur descendent vers la charnière, attachés,
-   avec une boucle de mou pour ne pas être pincés à la fermeture.
-6. Les **boutons de réglage** de l'écran restent accessibles (une encoche
+   et vibrerait. Dans chaque traverse, **2 inserts filetés M6** (à
+   visser ou à frapper dans le bois).
+2. **Une plaque support** en aluminium 3 mm (≈ 30 × 20 cm), vissée **une
+   fois pour toutes** au dos de l'écran par ses 4 trous VESA 100 × 100 :
+   vis M4 de la bonne longueur (trop longues, elles abîment l'écran) et
+   rondelles caoutchouc.
+3. **L'écran et sa plaque se posent sur les traverses** et se serrent par
+   **4 molettes M6 à main** dans les inserts. On sort l'écran en 2
+   minutes, sans outil, sans toucher à la valise.
+4. **Un berceau en bas** (côté charnière), doublé de feutre : il porte le
+   poids et place l'écran toujours au même endroit. **Des cales feutrées**
+   sur les côtés et en haut l'empêchent de bouger quand on porte la valise
+   debout ou qu'elle cogne. Les molettes tiennent l'écran, les cales
+   encaissent les chocs.
+5. **Les câbles** :
+   - prises **coudées** (DisplayPort et secteur) au dos de l'écran, pour
+     gagner de la place ;
+   - une **goulotte** le long d'un côté du couvercle, jusqu'à la
+     charnière ;
+   - une **gaine spirale** à la charnière (le câble se plie à chaque
+     ouverture), puis un **passe-câble** en caoutchouc pour entrer dans le
+     fond ;
+   - un **peu de mou** de chaque côté, attaché au collier.
+6. **L'intérieur du couvercle peint en noir mat** : les jours entre
+   l'écran et le cadre ne se voient pas.
+7. Les **boutons de réglage** de l'écran restent accessibles (une encoche
    dans une cale), ou on règle une fois pour toutes avant le montage.
 
-**Épaisseurs** : fond 0,9 + traverse 1,8 + écran 4,5 + vide 0,5 + plexi
-0,3 = **8 cm**. Avec un couvercle de 10 cm, il reste 2 cm de vide (§ 4.4).
-Pour un couvercle plus mince, des plats en aluminium à la place des
-traverses font gagner ≈ 1,5 cm.
+**Le cadre avant, amovible.** Il cache les bords de l'écran, les traverses
+et les câbles, et tient une **plaque de plexi 3 mm**, à 5 mm devant la
+dalle.
+
+- Cadre en contreplaqué 8 mm, peint en noir ou recouvert de vinyle, plexi
+  vissé dessus par l'arrière (aucune vis visible devant).
+- **Fixé par 8 aimants néodyme** (Ø 10 mm, à visser dans des cuvettes)
+  sur des tasseaux du couvercle, avec des **contre-plaques en acier** dans
+  le cadre ; **2 ergots de centrage** en bas, qui portent son poids et le
+  remettent toujours en place.
+- **Une encoche pour les doigts** en haut : on le tire, il vient.
+- Variante : **loqueteaux à bille** (les clips des portes de meuble), 4 à
+  6 sur le pourtour. Ils tiennent plus fort que les aimants, mais se
+  démontent moins doucement.
+- Valise fermée, le cadre est tête en bas : 8 aimants d'environ 2 kg de
+  force chacun tiennent largement un cadre d'environ 1,2 kg, et les 2 cm
+  de vide jusqu'au plateau l'empêchent de toute façon de tomber.
+- Les aimants sont dans le couvercle, loin du lecteur NFC, et sans effet
+  sur un écran LCD.
+
+**Épaisseurs** : fond 0,9 + traverse 1,8 + plaque alu 0,3 + écran 4,5 +
+vide 0,5 + plexi 0,3 = **≈ 8,3 cm**. Avec un couvercle de 10 cm, il reste
+≈ 1,7 cm de vide devant le plexi (§ 4.4), assez pour Select et Start
+(≈ 1 cm). Si l'écran choisi est plus épais, passer le couvercle à 11 cm.
 
 Côté logiciel : rien à changer, la résolution est déjà forcée par
 `install.sh` (`xrandr --auto`).
@@ -387,10 +421,11 @@ commander.
 | Kit arcade 1 joueur (manche, 6 boutons, carte encodeur) | 15 – 35 € |
 | Prise châssis, multiprise, câble DisplayPort | 25 – 45 € |
 | Grille, ventilateur, 2 compas verrouillables, charnière piano, béquilles, pieds, butées, volet | 40 – 70 € |
+| Fixation écran : plaque alu, inserts, 4 molettes, aimants et contre-plaques, gaine, passe-câble | 20 – 40 € |
 | Plexi (écran + plateau) | 25 – 50 € |
 | Vinyle imprimé du plateau, fronton et décor extérieur | 30 – 70 € |
 | 50 cartes NFC + impression | 25 – 60 € |
-| **Total** | **≈ 340 – 640 €** |
+| **Total** | **≈ 360 – 680 €** |
 
 ## 10. Par où commencer
 
@@ -418,13 +453,22 @@ commander.
 2. **Fenêtre du M920q** : sur le côté droit (proposé), ou en face avant,
    côté joueurs (plus pratique pour un casque, mais le bouton marche est
    alors à portée des enfants) ?
-3. **Super NES** : accepte-t-on qu'il manque L et R, ou faut-il 2 boutons
-   de plus (sur la carte encodeur, il reste de la place) ?
+3. **Cadre d'écran** : aimants (proposé) ou loqueteaux à bille ?
 4. **Cartes** : remplacent-elles complètement les objets réels, ou les deux
    cohabitent ?
-5. **Stabilité** : la table du stand peut-elle recevoir des serre-joints
-   ou une sangle, ou faut-il compter sur les béquilles arrière seules ?
+5. **Béquilles** : 18 cm (≈ 6,5 kg de poussée pour basculer) ou 25 cm
+   (≈ 8 kg) ?
 6. **Fronton** : simplement imprimé, ou rétroéclairé (une bande LED en
    plus) ?
 7. **Options** : roulettes, fermetures à clé, liseré lumineux autour de la
    zone carte, ventilateur ?
+
+## 12. Maquette 3D
+
+[`maquettes/habillage/maleta-3d.html`](maquettes/habillage/maleta-3d.html)
+(à ouvrir dans un navigateur, connexion Internet nécessaire pour charger
+la bibliothèque 3D) : la valise s'ouvre et se ferme. On peut aussi relever
+le plateau, retirer le cadre de l'écran, déplier les béquilles et ouvrir
+le volet du PC. On la fait tourner à la souris ou au doigt. Elle montre
+aussi la poignée, les fermetures papillon et la croix occitane du dessus.
+Captures : `7-3d-fermee.png`, `8-3d-ouverte.png`, `9-3d-cadre-retire.png`.
