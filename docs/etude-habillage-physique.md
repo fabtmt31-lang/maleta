@@ -1,6 +1,8 @@
 # Habillage physique : la Maleta en vraie valise — étude
 
-Statut : **étude, rien n'est fabriqué ni développé**. Maquettes dans
+Statut : **étude, rien n'est fabriqué ni développé**. Révisée après les
+questions de Fabien : stabilité une fois ouverte, fixation de l'écran,
+fermeture avec le manche (§ 3.1, § 4.4, § 6). Maquettes dans
 [`docs/maquettes/habillage/`](maquettes/habillage/). Les cotes, les poids
 et les prix sont des **ordres de grandeur** : ils sont à vérifier sur le
 matériel réellement choisi.
@@ -34,8 +36,8 @@ Un couvercle de cette largeur accueille naturellement un écran de **24″**
 
 | | Compacte (écran 15,6″) | **Référence (écran 24″)** |
 |---|---|---|
-| Valise fermée | ≈ 45 × 35 × 15 cm | **≈ 62 × 46 × 23 cm** |
-| Poids estimé | ≈ 6–8 kg | **≈ 11–13 kg** |
+| Valise fermée | ≈ 45 × 35 × 15 cm | **≈ 62 × 46 × 25 cm** |
+| Poids estimé | ≈ 6–8 kg | **≈ 13–14 kg** |
 | Joueurs | 1 seul poste confortable, Duèl serré | **2 postes complets** |
 | Écran | moniteur portable USB-C | moniteur de bureau sans son pied |
 | Vu de loin sur un stand | peu | **oui, attire du monde** |
@@ -63,12 +65,46 @@ Trois pistes :
 3. **Valise plastique rigide étanche.** Très solide mais chère dans cette
    taille, et difficile à découper proprement pour les prises.
 
-Dans tous les cas :
+Dans tous les cas : **fermetures à clé** si la valise reste seule la nuit
+sur un salon.
 
-- **charnière solide** sur toute la longueur + **compas d'abattant** (ou
-  charnière à frein) qui tient le couvercle à ≈ 105° ;
-- **pieds caoutchouc** sous le fond, pour ne pas glisser sur la table ;
-- **fermetures à clé** si la valise reste seule la nuit sur un salon.
+### 3.1 Stabilité une fois ouverte
+
+Maquette `4-stabilite.png`. Estimation : fond ≈ 8 kg, couvercle avec
+l'écran ≈ 6 kg.
+
+- **Au repos, elle tient.** Couvercle ouvert à 100–105°, son poids tombe
+  presque à l'aplomb de la charnière (1 à 2 cm derrière) : il ne tire
+  presque pas la valise en arrière.
+- **Le vrai risque : un enfant qui pousse le haut de l'écran.** La valise
+  bascule autour de son arête arrière. Le haut de l'écran est à ≈ 60 cm
+  au-dessus de la table : **≈ 3 kg de poussée suffisent** à la renverser.
+  Dans l'autre sens (on tire l'écran vers soi), il faut ≈ 7 kg.
+- **Le deuxième risque : un couvercle qui flotte.** Un seul compas
+  d'abattant laisse le couvercle vibrer et se tordre quand on tape sur les
+  boutons, et toute la charge passe par les vis de la charnière.
+
+Les parades, de la plus importante à la moins importante :
+
+1. **Sur le stand, attacher la valise à la table** : 2 serre-joints, ou
+   une sangle à cliquet passée sous le plateau de la table. Plus rien ne
+   bascule. C'est la seule parade qui marche à coup sûr.
+2. **2 béquilles arrière rabattables** (≈ 15 cm, en bois ou en alu, sous
+   le fond) : on les déplie en ouvrant. Le pivot recule de 15 cm : il faut
+   alors ≈ 6,5 kg de poussée, soit plus du double. Quand la table n'est pas
+   à nous, c'est la parade de base.
+3. **2 compas verrouillables, un de chaque côté** (modèles pour
+   flight-case ou pour abattant de meuble, « avec verrouillage ») : le
+   couvercle est bloqué à ≈ 100°, il ne flotte plus et ne se referme pas
+   sur les doigts. Ouvrir à **100° plutôt que 110°** garde le poids
+   au-dessus de la charnière.
+4. **Charnière piano** sur toute la longueur, vissée tous les 5 cm dans
+   un tasseau collé (pas seulement dans le chant du contreplaqué).
+5. **Pieds caoutchouc + tapis antidérapant** : la valise ne glisse pas
+   quand on joue fort.
+6. **Mettre le lourd vers l'avant** du fond, quand c'est possible (PC,
+   multiprise) : ça aide un peu, mais ne remplace pas les points 1 et 2.
+   Placer l'écran contre la charnière (§ 4.4) le rapproche aussi du pivot.
 
 ## 4. Le plateau et les commandes
 
@@ -78,7 +114,8 @@ Maquette `2-plateau.png`.
 
 - **Joueur 1 à gauche, joueur 2 à droite** : un manche 8 directions et
   6 boutons Ø 30 mm chacun (2 rangées de 3, la disposition arcade
-  classique).
+  classique), **à l'avant du plateau** : manche à ≈ 7 cm du bord (voir
+  § 4.4).
 - **Au centre** :
   - la zone **« Pausa la carta aquí »**, à la taille d'une carte bancaire
     avec de la marge ;
@@ -136,17 +173,44 @@ développement si on préfère ne rien toucher au logiciel.
 Un **port USB en façade** permet toujours de brancher la manette Super NES
 actuelle en plus.
 
-### 4.4 À la fermeture
+### 4.4 Fermer la valise sans que le manche gêne
 
-Le manche dépasse d'environ 3,5 cm du plateau. Deux solutions, à
-combiner :
+Maquette `6-fermeture.png`.
 
-- un **couvercle assez profond** (≈ 8 cm) : écran (4–5 cm) + vide devant
-  le plexi de l'écran ;
-- des **boules de manche dévissables**, rangées dans le bac à cartes pour
-  le transport.
+Un manche arcade dépasse de **5 à 6 cm** du plateau, boule comprise (à
+mesurer sur le modèle acheté). Valise fermée, l'écran se retrouve face
+contre le plateau : il faut de la place pour le manche.
 
-Une **mousse de 1 cm** collée sur le plexi de l'écran évite tout contact.
+**Solution proposée : le manche se range là où il n'y a pas d'écran.**
+
+- Le couvercle (≈ 44 cm de profondeur utile) est plus grand que l'écran
+  (≈ 32,5 cm de haut). On colle l'écran **contre la charnière**. Il reste
+  une **bande libre d'environ 10 cm** en haut du couvercle.
+- Valise ouverte, cette bande devient un **fronton « La Maleta
+  Occitana »**, comme sur une borne d'arcade (imprimé, rétroéclairé en
+  option).
+- Valise fermée, elle tombe au-dessus de **l'avant du plateau**. On y met
+  les manches, à ≈ 7 cm du bord avant : ils ont tout le creux du
+  couvercle (≈ 8 cm) pour eux, et il reste ≈ 2 cm de marge.
+- Sous l'écran, il ne reste que des boutons (≈ 1 cm de haut) et la zone
+  carte, plate. Avec un couvercle de 10 cm, il reste **2 cm de vide**
+  devant le plexi de l'écran.
+- Des **butées en caoutchouc** dans les 4 coins du couvercle : si
+  quelqu'un s'assoit sur la valise, ce sont les bords qui portent, jamais
+  l'écran.
+
+La règle à vérifier partout, une fois le matériel en main :
+**vide disponible ≥ ce qui dépasse + 1 cm**.
+
+Autres solutions possibles, si le matériel ne rentre pas :
+
+- **Boules de manche dévissables** (la plupart se dévissent à la main) :
+  on les range dans le bac à cartes, il ne dépasse plus que la tige
+  (≈ 3 cm).
+- **Plateau en creux** : on descend le plateau de 3 à 4 cm sous le bord
+  du fond. C'est efficace, mais le bord avant gêne les poignets.
+- **Manette sans manche** : 4 boutons pour les directions, tout est plat.
+  Plus de souci à la fermeture, mais c'est moins intuitif pour les petits.
 
 ## 5. Le lecteur NFC et les cartes
 
@@ -169,21 +233,52 @@ Une **mousse de 1 cm** collée sur le plexi de l'écran évite tout contact.
 - Côté logiciel : **rien à changer**, une carte est un tag comme un
   autre (*Admin > Objèctes & tags*).
 
-## 6. L'écran
+## 6. L'écran et sa fixation
 
-- Un **moniteur de bureau 24″** du commerce, **sans son pied**, vissé par
-  ses trous **VESA** sur une traverse en bois du couvercle.
-- Préférer :
-  - une dalle **mate** (reflets des stands) et lumineuse ;
-  - une **alimentation intégrée en 230 V** (un câble de moins) ;
-  - l'entrée **HDMI** ;
-  - un poids léger (≈ 3 kg sans pied).
-- Une **plaque de plexi 3 mm** devant la dalle la protège des doigts et
-  des chocs.
-- Les câbles HDMI et secteur passent par la **charnière** avec une boucle
-  de mou, attachés pour ne pas être pincés à la fermeture.
-- Côté logiciel : rien à changer, la résolution est déjà forcée par
-  `install.sh` (`xrandr --auto`).
+Maquette `5-fixation-ecran.png`.
+
+**Le choix de l'écran** : un moniteur de bureau 24″ du commerce, sans son
+pied. À vérifier avant l'achat :
+
+- des **trous VESA 100 × 100** au dos (indispensables : beaucoup d'écrans
+  bon marché n'en ont pas) ;
+- l'**épaisseur** sans pied (≈ 4,5 cm maximum) et le **poids** (≈ 3 kg) ;
+- une dalle **mate** et lumineuse (reflets des stands) ;
+- une **alimentation intégrée en 230 V** (un câble de moins) et l'entrée
+  **HDMI**.
+
+**La fixation.** Le poids de l'écran doit passer par **les côtés** du
+couvercle, jamais par la dalle :
+
+1. **2 traverses en contreplaqué 18 mm**, à la hauteur des trous VESA,
+   **vissées et collées dans les côtés** du couvercle. Le fond du
+   couvercle (9 mm) est trop mince pour porter l'écran seul : il plierait
+   et vibrerait.
+2. **L'écran vissé sur les traverses** par ses 4 trous VESA : vis M4 de
+   la bonne longueur (trop longues, elles abîment l'écran), rondelles
+   caoutchouc contre les vibrations.
+3. **Des cales tout autour**, doublées de feutre :
+   - en bas (côté charnière) un **berceau** qui porte le poids ;
+   - sur les côtés et en haut, des cales qui l'empêchent de bouger quand on
+     porte la valise debout ou qu'elle cogne.
+   Les vis VESA tiennent l'écran, les cales encaissent les chocs.
+4. **Un cadre avant** en bois (8 mm) qui cache les bords de l'écran, porte
+   le fronton et tient une **plaque de plexi 3 mm**, à 5 mm devant la
+   dalle. Le plexi protège des doigts et des chocs ; il se dévisse pour
+   nettoyer.
+5. **Les câbles** HDMI et secteur descendent vers la charnière, attachés,
+   avec une boucle de mou pour ne pas être pincés à la fermeture.
+6. Les **boutons de réglage** de l'écran restent accessibles (une encoche
+   dans une cale), ou on règle une fois pour toutes avant le montage.
+
+**Épaisseurs** : fond 0,9 + traverse 1,8 + écran 4,5 + vide 0,5 + plexi
+0,3 = **8 cm**. Avec un couvercle de 10 cm, il reste 2 cm de vide (§ 4.4).
+Pour un couvercle plus mince, des plats en aluminium à la place des
+traverses font gagner ≈ 1,5 cm. L'aluminium ne gêne pas ici : le lecteur
+NFC ne lit que valise ouverte, et il est loin.
+
+Côté logiciel : rien à changer, la résolution est déjà forcée par
+`install.sh` (`xrandr --auto`).
 
 ## 7. Sous le plateau : PC, courant, son, air
 
@@ -236,8 +331,11 @@ Maquette `3-interieur.png`.
 
 ## 8. Transport
 
-- Poids estimé de la version de référence : **11 à 13 kg** (valise bois
-  5–6 kg, écran 3 kg, commandes 1,5 kg, PC et alimentations 1,5 kg).
+- Poids estimé de la version de référence : **13 à 14 kg** (valise bois
+  avec traverses et plateau ≈ 6 kg, écran 3 kg, plexis 1,5 kg, commandes
+  1,5 kg, PC et alimentations 1,5 kg).
+- Portée par la poignée, la valise est sur la tranche : l'écran pend de
+  côté. C'est pour ça que les cales du § 6 sont sur les 4 côtés.
 - **Une poignée solide** sur le dessus ; en option, **2 roulettes** et une
   poignée trolley sur la tranche.
 - Les cartes, les boules de manche et le câble secteur voyagent dans la
@@ -255,11 +353,11 @@ commander.
 | Kit arcade 2 joueurs (2 manches, ≈ 20 boutons, encodeurs) | 40 – 80 € |
 | Haut-parleurs + ampli | 15 – 35 € |
 | Prise châssis, multiprise, hub USB, rallonges de façade | 40 – 70 € |
-| Ventilateur, grilles, compas, charnière piano, pieds | 25 – 45 € |
+| Ventilateur, grilles, 2 compas verrouillables, charnière piano, béquilles, pieds, butées | 40 – 70 € |
 | Plexi (écran + plateau) | 25 – 50 € |
 | Vinyle imprimé du plateau et décor extérieur | 30 – 70 € |
 | 50 cartes NFC + impression | 25 – 60 € |
-| **Total** | **≈ 380 – 720 €** |
+| **Total** | **≈ 395 – 745 €** |
 
 ## 10. Par où commencer
 
@@ -269,11 +367,13 @@ commander.
    quelle distance.
 2. **Choisir l'écran**, puis noter ses cotes exactes : elles fixent celles
    de la valise.
-3. **Maquette à taille réelle du plateau** : imprimer `2-plateau.png` à
+3. **Mesurer le manche acheté** (hauteur au-dessus du plateau, boule
+   comprise) et vérifier la règle du § 4.4.
+4. **Maquette à taille réelle du plateau** : imprimer `2-plateau.png` à
    l'échelle (ou le tracer sur un carton) et faire jouer deux enfants
    dessus, pour vérifier les écarts entre les mains.
-4. Trancher les questions du § 11, puis commander.
-5. Fabriquer la caisse, puis le plateau ; câbler ; régler les boutons
+5. Trancher les questions du § 11, puis commander.
+6. Fabriquer la caisse, puis le plateau ; câbler ; régler les boutons
    dans *Configuracion > Manette*.
 
 ## 11. Questions à trancher
@@ -292,3 +392,9 @@ commander.
    l'écran dans le couvercle ?
 7. **Options** : roulettes, fermetures à clé, liseré lumineux autour de la
    zone carte ?
+8. **Stabilité** : la table du stand peut-elle recevoir des serre-joints
+   ou une sangle, ou faut-il compter sur les béquilles arrière seules ?
+9. **Fronton** : simplement imprimé, ou rétroéclairé (une bande LED en
+   plus) ?
+10. **Manche** : manche classique rangé sous le fronton (proposé), boules
+    dévissables, ou manette sans manche ?
