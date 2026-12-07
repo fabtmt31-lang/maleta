@@ -10,7 +10,7 @@ Borne ludique pour faire découvrir l'occitan et les écoles Calandreta
 | `packaging/` | Construction de l'exécutable Windows (PyInstaller), du paquet `.deb` Linux et de l'archive de la borne. |
 | `.github/workflows/` | Construction et vérification automatiques des trois, publiés dans les **Releases** du dépôt. |
 | `tests/` | Tests automatiques (export / import, clavier et souris de la démo). |
-| `docs/` | [Guide import / export pour la borne](docs/import-contenu-version-prod.md) (+ patch pour une borne restée en v1.11) et [modèles CSV](docs/modeles-csv/) pour écrire le contenu dans un tableur. |
+| `docs/` | [Guide import / export pour la borne](docs/import-contenu-version-prod.md) (+ patch pour une borne restée en v1.11) [modèles CSV](docs/modeles-csv/) pour écrire le contenu dans un tableur, et [étude de l'habillage physique](docs/etude-habillage-physique.md) (la Maleta en valise). |
 
 ## Version borne (Debian)
 
