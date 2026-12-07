@@ -32,7 +32,7 @@
 
       <div class="sidebar-group">
         <div class="sidebar-group-label">Contengut</div>
-        <a class="sidebar-link {{ 'active' if request.endpoint in ('admin.objects_list', 'admin.object_new', 'admin.object_edit') }}" href="{{ url_for('admin.objects_list') }}">
+        <a class="sidebar-link {{ 'active' if (request.endpoint in ('admin.objects_list', 'admin.object_new', 'admin.object_edit') or (request.endpoint or '').startswith('admin.labels_')) }}" href="{{ url_for('admin.objects_list') }}">
           {{ m.icon('tag', sw=2) }}<span>Objèctes &amp; tags</span> <span class="sidebar-badge">{{ sidebar_counts.objects }}</span>
         </a>
         <a class="sidebar-link {{ 'active' if request.endpoint in ('admin.media_list', 'admin.media_new', 'admin.media_edit', 'admin.media_bulk') }}" href="{{ url_for('admin.media_list') }}">

@@ -44,6 +44,9 @@ def init_db():
 # ne touche pas une table deja creee) -- ajoutees sans rien effacer.
 ADDED_COLUMNS = [
     ("media_items", "fullscreen", "INTEGER NOT NULL DEFAULT 0"),
+    # v1.8 : dessin PNG transparent pour les jeux (Calandreta golut)
+    ("objects", "drawing_filename", "TEXT"),
+    ("objects", "drawing_game", "INTEGER NOT NULL DEFAULT 0"),
 ]
 
 

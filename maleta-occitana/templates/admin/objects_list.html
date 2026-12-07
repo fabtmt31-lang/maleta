@@ -1,24 +1,31 @@
 {% extends "admin/base.html" %}
 {% block title %}Objets &amp; tags{% endblock %}
 {% import 'admin/_list_tools.html' as lt %}
+{% macro lab_flags(labs) %}{% for l in labs %} sel:{{ l.id }}{% endfor %}{% endmacro %}
 {% block content %}
 <div class="page-header">
   <h1>Objets &amp; tags</h1>
-  <a class="button" href="{{ url_for('admin.object_new') }}">+ Ajouter un objet</a>
+  <div class="page-header-actions">
+    <a class="button btn-secondary" href="{{ url_for('admin.labels_list') }}">Etiquetas ({{ labels | length }})</a>
+    <a class="button" href="{{ url_for('admin.object_new') }}">+ Ajouter un objet</a>
+  </div>
 </div>
 
 {#- v1.6 : recherche, filtres, selection multiple (static/js/list-tools.js) -#}
-{%- set categories = objects | map(attribute='category') | select | unique | sort | list %}
-{%- set cat_opts = [] %}{% for c in categories %}{% set _ = cat_opts.append((c | replace(' ', '_'), c)) %}{% endfor %}
-{{ lt.bar('objects', 'Rechercher : mot occitan, français, catégorie, tag…',
-          [[('', 'Tous'), ('active', 'Actifs'), ('inactive', 'Inactifs')], [('no-tag', 'Sans tag NFC')], [('no-image', 'Sans image')], [('no-audio', 'Sans son')]],
-          {'label': 'Catégorie', 'all': 'Toutes les catégories', 'options': cat_opts} if categories else None,
+{#- v1.8 : filtre par etiquette (une ligne porte « sel:<id> » par etiquette) -#}
+{%- set lab_opts = [] %}{% for l in labels %}{% set _ = lab_opts.append((l.id, l.name_oc)) %}{% endfor %}
+{{ lt.bar('objects', 'Rechercher : mot occitan, français, étiquette, tag…',
+          [[('', 'Tous'), ('active', 'Actifs'), ('inactive', 'Inactifs')], [('no-tag', 'Sans tag NFC')], [('no-image', 'Sans image')], [('no-audio', 'Sans son')],
+           [('', 'Dessin : tous'), ('drawing', 'avec dessin'), ('no-drawing', 'sans dessin')], [('no-label', 'Sans étiquette')]],
+          {'label': 'Étiquette', 'all': 'Toutes les étiquettes', 'options': lab_opts} if labels else None,
           'objet(s)') }}
 {% call lt.actions('objects', url_for('admin.objects_bulk'), [], 'objet(s)',
-    "Une sauvegarde complète est faite juste avant (sauvegardes/) : tout reste récupérable avec Exportar / Importar. Images et sons qui ne servent plus sont supprimés ; les tags NFC restent, prêts à être associés à un autre objet.") %}
-  <input type="text" name="category" placeholder="Nouvelle catégorie" list="lf-categories" aria-label="Nouvelle catégorie">
-  <datalist id="lf-categories">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist>
-  <button type="submit" name="action" value="category" data-lf-enter>Changer la catégorie</button>
+    "Une sauvegarde complète est faite juste avant (sauvegardes/) : tout reste récupérable avec Exportar / Importar. Images, sons et dessins qui ne servent plus sont supprimés ; les tags NFC restent, prêts à être associés à un autre objet.") %}
+  {%- if labels %}
+  <select name="label_id" aria-label="Étiquette">{% for l in labels %}<option value="{{ l.id }}">{{ l.name_oc }}</option>{% endfor %}</select>
+  <button type="submit" name="action" value="label_add">Ajouter l'étiquette</button>
+  <button type="submit" name="action" value="label_remove">Retirer l'étiquette</button>
+  {%- endif %}
 {% endcall %}
 <table class="admin-table" data-lf-table="objects">
   <thead>
@@ -27,7 +34,7 @@
       <th>Actif</th>
       <th>Mot occitan</th>
       <th>Traduction</th>
-      <th>Categorie</th>
+      <th>Étiquettes</th>
       <th>Tags associes</th>
       <th></th>
     </tr>
@@ -35,10 +42,12 @@
   <tbody>
     {% for obj in objects %}
     {%- set tags = tags_by_object.get(obj.id, []) %}
+    {%- set labs = labels_by_object.get(obj.id, []) %}
     <tr class="{{ 'inactive' if not obj.active else '' }}" {{ lt.row(obj.id,
-        [obj.name_oc, obj.name_fr, obj.category or ''] | join(' ') ~ ' ' ~ (tags | map(attribute='uid') | join(' ')),
+        [obj.name_oc, obj.name_fr, labs | map(attribute='name_oc') | join(' ')] | join(' ') ~ ' ' ~ (tags | map(attribute='uid') | join(' ')),
         ('active' if obj.active else 'inactive') ~ (' no-tag' if not tags else '') ~ (' no-image' if not obj.image_filename else '')
-        ~ (' no-audio' if not obj.audio_filename else '') ~ (' sel:' ~ (obj.category | replace(' ', '_')) if obj.category else ''),
+        ~ (' no-audio' if not obj.audio_filename else '') ~ (' drawing' if obj.drawing_filename else ' no-drawing')
+        ~ (' no-label' if not labs else '') ~ lab_flags(labs),
         obj.name_oc) }}>
       {{ lt.check(obj.id) }}
       <td>
@@ -50,7 +59,8 @@
       </td>
       <td data-hl>{{ obj.name_oc }}</td>
       <td data-hl>{{ obj.name_fr }}</td>
-      <td data-hl>{{ obj.category or '—' }}</td>
+      <td>{% for l in labs %}<span class="lab-chip"><i style="background:{{ l.color or '#999' }}"></i>{{ l.name_oc }}</span> {% else %}<span class="muted">—</span>{% endfor %}
+        {%- if obj.drawing_filename %} <span title="dessin pour les jeux{{ ' (utilisé dans Calandreta golut)' if obj.drawing_game }}">✏️{{ '✓' if obj.drawing_game }}</span>{% endif %}</td>
       <td>
         {% if tags %}
           {{ tags | length }} tag(s)

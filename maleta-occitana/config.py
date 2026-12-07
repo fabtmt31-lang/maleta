@@ -21,7 +21,7 @@ import os
 # navigateur en cache, mauvais dossier déployé...). A METTRE A JOUR à chaque
 # nouvelle archive livrée, en même temps que le numéro de version en tête du
 # README.md -- les deux doivent toujours rester synchronisés.
-APP_VERSION = "1.7"
+APP_VERSION = "1.8"
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -47,6 +47,9 @@ SCHEMA_PATH = os.path.join(BASE_DIR, "db", "schema.sql")
 MEDIA_ROOT = os.path.join(DATA_DIR, "media")
 OBJECT_IMAGES_DIR = os.path.join(MEDIA_ROOT, "objects", "images")
 OBJECT_AUDIO_DIR = os.path.join(MEDIA_ROOT, "objects", "audio")
+# v1.8 : dessins PNG a fond transparent (objets qui tombent dans Calandreta golut)
+OBJECT_DRAWINGS_DIR = os.path.join(MEDIA_ROOT, "objects", "drawings")
+ALLOWED_DRAWING_EXTENSIONS = {"png"}
 
 ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 ALLOWED_AUDIO_EXTENSIONS = {"mp3", "wav", "ogg", "m4a"}

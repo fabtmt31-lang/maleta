@@ -33,6 +33,11 @@ def scan_media():
             "SELECT audio_filename FROM objects WHERE audio_filename IS NOT NULL"
         )
     }
+    used_object_drawings = {
+        row["drawing_filename"] for row in db.execute(
+            "SELECT drawing_filename FROM objects WHERE drawing_filename IS NOT NULL"
+        )
+    }
     used_library = {
         row["filename"] for row in db.execute("SELECT filename FROM media_items")
     }
@@ -44,6 +49,7 @@ def scan_media():
     categories = [
         ("object_image", "Image d'objet", config.OBJECT_IMAGES_DIR, used_object_images),
         ("object_audio", "Audio d'objet", config.OBJECT_AUDIO_DIR, used_object_audio),
+        ("object_drawing", "Dessin d'objet (jeux)", config.OBJECT_DRAWINGS_DIR, used_object_drawings),
         ("library", "Cadre fotó & vidèo", config.MEDIA_LIBRARY_DIR, used_library),
         ("branding", "Logo / croix", config.BRANDING_DIR, used_branding),
     ]
@@ -80,6 +86,7 @@ def scan_media():
 _CATEGORY_DIRS = {
     "object_image": lambda: config.OBJECT_IMAGES_DIR,
     "object_audio": lambda: config.OBJECT_AUDIO_DIR,
+    "object_drawing": lambda: config.OBJECT_DRAWINGS_DIR,
     "library": lambda: config.MEDIA_LIBRARY_DIR,
     "branding": lambda: config.BRANDING_DIR,
 }

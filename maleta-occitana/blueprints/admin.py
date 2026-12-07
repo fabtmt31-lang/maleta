@@ -19,7 +19,7 @@ from flask import (
 
 import config
 from managers import (
-    content_transfer, hidden_games, update_manager, stats_manager, rom_manager, sound_manager, wifi_manager, media_manager, mediatheque_manager, object_manager, quiz_manager, settings_manager,
+    content_transfer, hidden_games, label_manager, update_manager, stats_manager, rom_manager, sound_manager, wifi_manager, media_manager, mediatheque_manager, object_manager, quiz_manager, settings_manager,
     vertadier_manager, village_manager,
 )
 from managers.tag_reader import SimulatedTagReader
@@ -204,7 +204,8 @@ def objects_list():
     tags_by_object = {
         obj["id"]: object_manager.list_tags_for_object(obj["id"]) for obj in objects
     }
-    return render_template("admin/objects_list.html", objects=objects, tags_by_object=tags_by_object)
+    return render_template("admin/objects_list.html", objects=objects, tags_by_object=tags_by_object,
+                           labels=label_manager.list_labels(), labels_by_object=label_manager.labels_by_object())
 
 
 @admin_bp.route("/objects/new", methods=["GET", "POST"])
@@ -217,9 +218,11 @@ def object_new():
             # v1.03 : un fichier refuse (extension non autorisee) donnait une
             # erreur 500 -- on reaffiche le formulaire, saisie conservee.
             flash(f"Fichier refusé : {exc}")
-            return render_template("admin/object_form.html", obj=None, draft=request.form)
+            return render_template("admin/object_form.html", obj=None, draft=request.form,
+                                   labels=label_manager.list_labels(), chosen=_form_label_ids(), drawing=None)
         return redirect(url_for("admin.objects_list"))
-    return render_template("admin/object_form.html", obj=None)
+    return render_template("admin/object_form.html", obj=None, labels=label_manager.list_labels(), chosen=[],
+                           drawing=None)
 
 
 @admin_bp.route("/objects/<int:object_id>/edit", methods=["GET", "POST"])
@@ -244,6 +247,7 @@ def object_edit(object_id):
     admin_state = current_app.extensions["admin_state"]
     pairing_active = admin_state["pairing_object_id"] == object_id
     is_simulated = isinstance(current_app.extensions["tag_reader"], SimulatedTagReader)
+    obj = object_manager.get_object(object_id)
     return render_template(
         "admin/object_form.html",
         obj=obj,
@@ -251,6 +255,9 @@ def object_edit(object_id):
         tags=tags,
         pairing_active=pairing_active,
         is_simulated=is_simulated,
+        labels=label_manager.list_labels(),
+        chosen=_form_label_ids() if draft else [l["id"] for l in label_manager.labels_for_object(object_id)],
+        drawing=object_manager.drawing_info(obj["drawing_filename"]),
     )
 
 
@@ -280,10 +287,13 @@ def object_toggle_active(object_id):
     return redirect(url_for("admin.objects_list"))
 
 
+def _form_label_ids():
+    return [int(v) for v in request.form.getlist("labels") if v.isdigit()]
+
+
 def _save_object_form(object_id=None):
     name_oc = request.form.get("name_oc", "").strip()
     name_fr = request.form.get("name_fr", "").strip()
-    category = request.form.get("category", "").strip()
     active = request.form.get("active") == "on"
 
     image_filename = None
@@ -302,15 +312,105 @@ def _save_object_form(object_id=None):
         audio_filename = mediatheque_manager.resolve_existing(
             "object_audio", request.form.get("existing_audio_filename", "")
         )
+    drawing_filename = None
+    if "drawing" in request.files and request.files["drawing"].filename:
+        drawing_filename = object_manager.save_drawing(request.files["drawing"])
 
+    # v1.8 : l'ancienne categorie (champ libre) n'est plus saisie -- etiquettes.
     if object_id is None:
-        object_manager.create_object(name_oc, name_fr, category, image_filename, audio_filename)
+        object_id = object_manager.create_object(name_oc, name_fr, None, image_filename, audio_filename)
+        current_drawing = None
     else:
+        existing = object_manager.get_object(object_id)
         object_manager.update_object(
-            object_id, name_oc, name_fr, category, active, image_filename, audio_filename,
+            object_id, name_oc, name_fr, existing["category"], active, image_filename, audio_filename,
             clear_image=request.form.get("remove_image") == "on",
             clear_audio=request.form.get("remove_audio") == "on",
         )
+        current_drawing = existing["drawing_filename"]
+    label_manager.set_object_labels(object_id, _form_label_ids())
+
+    if request.form.get("remove_drawing") == "on" and not drawing_filename:
+        current_drawing = None
+    info = object_manager.set_drawing(object_id, drawing_filename or current_drawing,
+                                      request.form.get("drawing_game") == "on")
+    if (drawing_filename or current_drawing) and info and not info["transparent"] and request.form.get("drawing_game") == "on":
+        flash("Dessin enregistré, mais pas de fond transparent détecté : il n'est pas utilisé dans Calandreta golut.")
+
+
+# --- Etiquettes (v1.8) ------------------------------------------------------------
+
+@admin_bp.route("/objects/etiquetas")
+@login_required
+def labels_list():
+    return render_template("admin/labels.html", labels=label_manager.list_labels(), colors=label_manager.COLORS,
+                           similar=None, draft={})
+
+
+@admin_bp.route("/objects/etiquetas/new", methods=["POST"])
+@login_required
+def labels_new():
+    name_oc, name_fr = request.form.get("name_oc", ""), request.form.get("name_fr", "")
+    try:
+        label_manager.create_label(name_oc, name_fr, request.form.get("color"), force=request.form.get("force") == "1")
+        flash(f"Étiquette « {name_oc.strip()} » ajoutée.")
+    except label_manager.SimilarLabel as exc:
+        return render_template("admin/labels.html", labels=label_manager.list_labels(), colors=label_manager.COLORS,
+                               similar=exc.existing, draft=request.form)
+    except label_manager.LabelError as exc:
+        flash(str(exc))
+    return redirect(url_for("admin.labels_list"))
+
+
+@admin_bp.route("/objects/etiquetas/rapida", methods=["POST"])
+@login_required
+def labels_quick():
+    """Creation depuis la fiche d'un objet (fetch) : meme anti-doublon."""
+    name = request.form.get("name_oc", "")
+    try:
+        label_id = label_manager.create_label(name, request.form.get("name_fr", ""), force=request.form.get("force") == "1")
+    except label_manager.SimilarLabel as exc:
+        return jsonify({"error": str(exc), "similar": {"id": exc.existing["id"], "name_oc": exc.existing["name_oc"],
+                                                       "color": exc.existing["color"]}})
+    except label_manager.LabelError as exc:
+        return jsonify({"error": str(exc)})
+    label = label_manager.get_label(label_id)
+    return jsonify({"id": label["id"], "name_oc": label["name_oc"], "color": label["color"]})
+
+
+@admin_bp.route("/objects/etiquetas/<int:label_id>/edit", methods=["POST"])
+@login_required
+def labels_edit(label_id):
+    try:
+        label_manager.update_label(label_id, request.form.get("name_oc", ""), request.form.get("name_fr", ""),
+                                   request.form.get("color"))
+        flash("Étiquette renommée : tous ses objets sont à jour.")
+    except label_manager.LabelError as exc:
+        flash(str(exc))
+    return redirect(url_for("admin.labels_list"))
+
+
+@admin_bp.route("/objects/etiquetas/<int:label_id>/merge", methods=["POST"])
+@login_required
+def labels_merge(label_id):
+    target = request.form.get("target", "")
+    source = label_manager.get_label(label_id)
+    try:
+        label_manager.merge_labels(label_id, int(target) if target.isdigit() else -1)
+        flash(f"« {source['name_oc']} » fusionnée dans « {label_manager.get_label(int(target))['name_oc']} ».")
+    except label_manager.LabelError as exc:
+        flash(str(exc))
+    return redirect(url_for("admin.labels_list"))
+
+
+@admin_bp.route("/objects/etiquetas/<int:label_id>/delete", methods=["POST"])
+@login_required
+def labels_delete(label_id):
+    label = label_manager.get_label(label_id)
+    if label is not None:
+        label_manager.delete_label(label_id)
+        flash(f"Étiquette « {label['name_oc']} » supprimée (les objets restent).")
+    return redirect(url_for("admin.labels_list"))
 
 
 # --- Association d'un tag NFC ------------------------------------------------
@@ -768,6 +868,7 @@ def _save_quiz_form(question_id=None):
 _MEDIATHEQUE_ENDPOINTS = {
     "object_image": "media_object_image",
     "object_audio": "media_object_audio",
+    "object_drawing": "media_object_drawing",
     "library": "media_library_file",
     "branding": "media_branding_file",
 }
@@ -1303,16 +1404,23 @@ def objects_bulk():
         _remove_unused_file(config.OBJECT_IMAGES_DIR, row["image_filename"], refs)
         _remove_unused_file(config.OBJECT_AUDIO_DIR, row["audio_filename"], [("objects", "audio_filename")])
 
-    def category(rows):
-        name = (request.form.get("category") or "").strip()[:60] or None
-        from db.database import get_db
-        db = get_db()
-        db.executemany("UPDATE objects SET category = ? WHERE id = ?", [(name, row["id"]) for row in rows])
-        db.commit()
-        flash(f"Catégorie {'« ' + name + ' »' if name else 'retirée'} pour {len(rows)} objet(s).")
+    def label_action(add):
+        def run(rows):
+            value = request.form.get("label_id", "")
+            label = label_manager.get_label(int(value)) if value.isdigit() else None
+            if label is None:
+                flash("Choisir une étiquette dans la liste.")
+                return
+            (label_manager.add_label if add else label_manager.remove_label)([r["id"] for r in rows], label["id"])
+            flash(f"Étiquette « {label['name_oc']} » {'ajoutée à' if add else 'retirée de'} {len(rows)} objet(s).")
+        return run
+
+    def delete_and_files(row):
+        delete(row)
+        _remove_unused_file(config.OBJECT_DRAWINGS_DIR, row["drawing_filename"], [("objects", "drawing_filename")])
 
     return _bulk("admin.objects_list", "objet(s)", object_manager.get_object, object_manager.set_object_active,
-                 delete, {"category": category})
+                 delete_and_files, {"label_add": label_action(True), "label_remove": label_action(False)})
 
 
 @admin_bp.route("/media/actions", methods=["POST"])

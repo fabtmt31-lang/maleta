@@ -202,3 +202,24 @@ CREATE TABLE IF NOT EXISTS stats_daily (
     seconds     INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (day, activity)
 );
+
+-- v1.8 : etiquettes des objets (liste officielle, sans doublon) -- remplacent
+-- l'ancien champ libre objects.category (garde en base, plus utilise).
+CREATE TABLE IF NOT EXISTS labels (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    name_oc     TEXT NOT NULL,
+    name_fr     TEXT,
+    color       TEXT,
+    sort_order  INTEGER NOT NULL DEFAULT 0,
+    created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS object_labels (
+    object_id   INTEGER NOT NULL,
+    label_id    INTEGER NOT NULL,
+    PRIMARY KEY (object_id, label_id),
+    FOREIGN KEY (object_id) REFERENCES objects(id) ON DELETE CASCADE,
+    FOREIGN KEY (label_id) REFERENCES labels(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_object_labels_label ON object_labels(label_id);

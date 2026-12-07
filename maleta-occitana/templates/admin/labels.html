@@ -1,0 +1,70 @@
+{% extends "admin/base.html" %}
+{% block title %}Etiquetas{% endblock %}
+{% block content %}
+<!-- v1.8 : liste officielle des etiquettes des objets (managers/label_manager.py). -->
+<div class="page-header">
+  <div><div class="page-eyebrow">Contengut · <a href="{{ url_for('admin.objects_list') }}">Objèctes &amp; tags</a></div><h1>Etiquetas</h1>
+  <p class="muted" style="margin-top:4px">La liste officielle : dans un objet, on choisit ses étiquettes ici, on ne les tape plus à la main.
+    Une étiquette qui a au moins 6 objets actifs avec image devient un thème de la Memòria.</p></div>
+</div>
+
+<div class="card elev" style="margin-bottom:18px">
+  <div class="card-kicker">Novèla etiqueta</div>
+  <form method="post" action="{{ url_for('admin.labels_new') }}" class="lab-new">
+    <input class="input" name="name_oc" placeholder="en occitan (ex. Nadal)" maxlength="40" required value="{{ draft.name_oc or '' }}">
+    <input class="input" name="name_fr" placeholder="en français (ex. Noël)" maxlength="40" value="{{ draft.name_fr or '' }}">
+    <span class="lab-colors">{% for c in colors %}<label><input type="radio" name="color" value="{{ c }}" {{ 'checked' if (draft.color or colors[labels|length % colors|length]) == c }}><span style="background:{{ c }}"></span></label>{% endfor %}</span>
+    <button type="submit" class="button">Ajouter</button>
+  </form>
+  {%- if similar %}
+  <div class="lab-warn">⚠ Ressemble à <strong>{{ similar.name_oc }}{% if similar.name_fr %} ({{ similar.name_fr }}){% endif %}</strong>,
+    qui existe déjà ({{ similar.n_objects }} objet(s)). Utiliser plutôt « {{ similar.name_oc }} » dans les objets,
+    ou <form method="post" action="{{ url_for('admin.labels_new') }}" style="display:inline">
+      <input type="hidden" name="name_oc" value="{{ draft.name_oc }}"><input type="hidden" name="name_fr" value="{{ draft.name_fr }}">
+      <input type="hidden" name="color" value="{{ draft.color }}"><input type="hidden" name="force" value="1">
+      <button type="submit" class="linklike">créer quand même « {{ draft.name_oc }} »</button></form>.</div>
+  {%- endif %}
+</div>
+
+<table class="admin-table">
+  <thead><tr><th>Etiqueta</th><th>Français</th><th>Objets</th><th>Memòria</th><th></th></tr></thead>
+  <tbody>
+  {%- for l in labels %}
+    <tr>
+      <td><span class="lab-chip"><i style="background:{{ l.color or '#999' }}"></i>{{ l.name_oc }}</span></td>
+      <td>{{ l.name_fr or '—' }}</td>
+      <td><a href="{{ url_for('admin.objects_list') }}" data-lab-filter="{{ l.id }}">{{ l.n_objects }} objet(s)</a></td>
+      <td>{% if (l.n_images or 0) >= 12 %}thème · 6 ou 12 paires{% elif (l.n_images or 0) >= 6 %}thème · 6 paires{% else %}<span class="muted">{{ l.n_images or 0 }} avec image (il en faut 6)</span>{% endif %}</td>
+      <td class="row-actions">
+        <details class="lab-more"><summary>Renommer / fusionner…</summary>
+          <form method="post" action="{{ url_for('admin.labels_edit', label_id=l.id) }}" class="lab-inline">
+            <input class="input" name="name_oc" value="{{ l.name_oc }}" maxlength="40" required>
+            <input class="input" name="name_fr" value="{{ l.name_fr or '' }}" maxlength="40" placeholder="français">
+            <span class="lab-colors">{% for c in colors %}<label><input type="radio" name="color" value="{{ c }}" {{ 'checked' if l.color == c }}><span style="background:{{ c }}"></span></label>{% endfor %}</span>
+            <button type="submit" class="button btn-secondary">Renommer</button>
+          </form>
+          {%- if labels|length > 1 %}
+          <form method="post" action="{{ url_for('admin.labels_merge', label_id=l.id) }}" class="lab-inline"
+                onsubmit="return confirm('Fusionner : les objets de « {{ l.name_oc }} » passent dans l\'étiquette choisie, puis « {{ l.name_oc }} » est supprimée.');">
+            <span>Fusionner dans</span>
+            <select class="input" name="target" style="width:auto">{% for o in labels if o.id != l.id %}<option value="{{ o.id }}">{{ o.name_oc }}</option>{% endfor %}</select>
+            <button type="submit" class="button btn-secondary">Fusionner</button>
+          </form>
+          {%- endif %}
+        </details>
+        <form method="post" action="{{ url_for('admin.labels_delete', label_id=l.id) }}" onsubmit="return confirm('Supprimer l\'étiquette « {{ l.name_oc }} » ? Les objets restent.');">
+          <button type="submit" class="link-danger">Supprimer</button></form>
+      </td>
+    </tr>
+  {%- else %}
+    <tr><td colspan="5" class="muted">Aucune étiquette pour l'instant : en ajouter une ci-dessus.</td></tr>
+  {%- endfor %}
+  </tbody>
+</table>
+<script>
+// Lien « n objet(s) » : ouvre la liste des objets filtree sur l'etiquette.
+document.querySelectorAll("[data-lab-filter]").forEach((a) => a.addEventListener("click", () => {
+  try { sessionStorage.setItem("lf:objects", JSON.stringify({ q: "", chips: [], select: a.dataset.labFilter })); } catch (e) { /* rien */ }
+}));
+</script>
+{% endblock %}

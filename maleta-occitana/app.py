@@ -192,6 +192,11 @@ def create_app():
     def media_object_audio(filename):
         return send_from_directory(config.OBJECT_AUDIO_DIR, filename)
 
+    @app.route("/media/objects/drawings/<path:filename>")
+    def media_object_drawing(filename):
+        """v1.8 : dessins PNG transparents (Calandreta golut)."""
+        return send_from_directory(config.OBJECT_DRAWINGS_DIR, filename)
+
     @app.route("/media/library/<path:filename>")
     def media_library_file(filename):
         """Etape 2 : photos/videos du 'Cadre fotó & vidèo' (diaporama)."""

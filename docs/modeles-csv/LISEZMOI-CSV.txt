@@ -13,12 +13,20 @@ en ligne de commande : importer_contenu.py fichier.csv
 Les lignes incompletes sont ignorees et signalees avec leur numero.
 Les images et les sons des objets s'ajoutent ensuite depuis l'admin.
 
+== labels.csv : Etiquetas ==
+  etiquette            obligatoire (ex. Nadal)
+  francais             facultatif (ex. Noël)
+  couleur              facultatif
+  ordre                facultatif
+
 == objects.csv : Objèctes ==
   mot_occitan          obligatoire
   mot_francais         obligatoire
-  categorie            facultatif (ex. Animaux)
+  etiquettes           facultatif : noms d'etiquettes separes par des virgules (creees si absentes)
   image                facultatif : l'image s'ajoute ensuite depuis l'admin (fiche de l'objet)
   son                  facultatif : le son s'ajoute ensuite depuis l'admin (fiche de l'objet)
+  dessin               facultatif : PNG transparent pour les jeux, ajoute depuis l'admin
+  dessin_jeu           oui / non (vide = non) : dessin utilise dans Calandreta golut
   actif                oui / non (vide = oui)
   ordre                facultatif : numero d'ordre
   tags_nfc             facultatif : UID des tags NFC, separes par des espaces

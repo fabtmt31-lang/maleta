@@ -12,10 +12,18 @@
     Traduction française
     <input type="text" name="name_fr" value="{{ draft.name_fr if draft else (obj.name_fr if obj else '') }}" required>
   </label>
-  <label>
-    Catégorie
-    <input type="text" name="category" value="{{ draft.category if draft else (obj.category if obj else '') }}" placeholder="nourriture, animaux, nature...">
-  </label>
+  {#- v1.8 : etiquettes choisies dans la liste officielle (Etiquetas) -#}
+  <div class="field-block">
+    <span class="field-label">Étiquettes <a href="{{ url_for('admin.labels_list') }}" style="font-weight:600;font-size:13px">gérer la liste</a></span>
+    <div class="lab-picker" id="lab-picker">
+      <div class="lab-box" id="lab-box">
+        {%- for l in labels if l.id in chosen %}<span class="lab-chip" data-id="{{ l.id }}"><i style="background:{{ l.color or '#999' }}"></i>{{ l.name_oc }}<button type="button" aria-label="Retirer">×</button><input type="hidden" name="labels" value="{{ l.id }}"></span>{% endfor %}
+        <input type="text" id="lab-input" placeholder="ajouter une étiquette…" autocomplete="off" aria-label="Ajouter une étiquette">
+      </div>
+      <div class="lab-dd hidden" id="lab-dd"></div>
+    </div>
+    <div class="lab-msg hidden" id="lab-msg"></div>
+  </div>
   <label>
     Image
     {% if obj and obj.image_filename %}
@@ -55,6 +63,27 @@
     <input type="hidden" name="existing_audio_filename" id="audio-existing-input">
     <span class="media-picker-preview" id="audio-existing-preview"></span>
   </div>
+  {#- v1.8 : dessin pour les jeux (PNG transparent) -#}
+  <label>
+    Dessin pour les jeux (PNG à fond transparent, carré conseillé 512 × 512)
+    {%- if obj and obj.drawing_filename %}
+    <div style="display:flex;gap:14px;align-items:center;margin:6px 0">
+      <img class="drawing-preview checker" src="{{ url_for('media_object_drawing', filename=obj.drawing_filename) }}" alt="">
+      {%- if drawing and drawing.transparent %}<span class="ok-line">✓ Fond transparent détecté · {{ drawing.width }} × {{ drawing.height }}</span>
+      {%- elif drawing %}<span class="bad-line">Pas de fond transparent : ce dessin n'est pas utilisé dans le jeu</span>
+      {%- else %}<span class="bad-line">Fichier illisible ou absent</span>{% endif %}
+    </div>
+    {%- endif %}
+    <input type="file" name="drawing" accept="image/png">
+  </label>
+  {% if obj and obj.drawing_filename %}
+  <label class="checkbox-label"><input type="checkbox" name="remove_drawing"> Retirer le dessin actuel</label>
+  {% endif %}
+  <label class="checkbox-label">
+    <input type="checkbox" name="drawing_game" {{ 'checked' if (draft and draft.drawing_game) or (not draft and obj and obj.drawing_game) or (not draft and not obj) }}>
+    Utiliser ce dessin dans Calandreta golut (seulement s'il a un fond transparent)
+  </label>
+
   {% if obj %}
   <label class="checkbox-label">
     <input type="checkbox" name="active" {{ 'checked' if obj.active else '' }}>
@@ -177,4 +206,78 @@
   }
 </script>
 {% endif %}
+
+<script>
+// v1.8 : choix des etiquettes (liste officielle, recherche sans accents,
+// creation avec le meme anti-doublon que la page Etiquetas).
+(function () {
+  const all = {{ labels | map(attribute='id') | list | tojson }}.map((id, i) => ({ id, name: {{ labels | map(attribute='name_oc') | list | tojson }}[i],
+    fr: {{ labels | map(attribute='name_fr') | list | tojson }}[i] || "", color: {{ labels | map(attribute='color') | list | tojson }}[i] || "#999" }));
+  const box = document.getElementById("lab-box"), input = document.getElementById("lab-input");
+  const dd = document.getElementById("lab-dd"), msg = document.getElementById("lab-msg");
+  const norm = (t) => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const chosen = () => Array.from(box.querySelectorAll(".lab-chip")).map((c) => Number(c.dataset.id));
+  let active = 0;
+  function chip(label) {
+    if (chosen().includes(label.id)) return;
+    const el = document.createElement("span");
+    el.className = "lab-chip"; el.dataset.id = label.id;
+    el.innerHTML = `<i style="background:${label.color}"></i>`;
+    el.append(document.createTextNode(label.name));
+    el.insertAdjacentHTML("beforeend", `<button type="button" aria-label="Retirer">×</button><input type="hidden" name="labels" value="${label.id}">`);
+    box.insertBefore(el, input);
+  }
+  function render() {
+    const q = norm(input.value.trim());
+    const list = all.filter((l) => !chosen().includes(l.id) && (!q || norm(l.name).includes(q) || norm(l.fr).includes(q)));
+    dd.innerHTML = "";
+    list.slice(0, 12).forEach((l, i) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = i === active ? "on" : "";
+      b.innerHTML = `<span class="lab-chip"><i style="background:${l.color}"></i></span>`;
+      b.querySelector(".lab-chip").append(document.createTextNode(l.name));
+      if (l.fr) b.append(document.createTextNode(" " + l.fr));
+      b.addEventListener("mousedown", (e) => { e.preventDefault(); chip(l); input.value = ""; render(); });
+      dd.appendChild(b);
+    });
+    if (q && !all.some((l) => norm(l.name) === q)) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "lab-dd-new" + (list.length === 0 && active === 0 ? " on" : "");
+      b.textContent = `+ créer l'étiquette « ${input.value.trim()} »`;
+      b.addEventListener("mousedown", (e) => { e.preventDefault(); create(input.value.trim(), false); });
+      dd.appendChild(b);
+    }
+    dd.classList.toggle("hidden", !dd.children.length || document.activeElement !== input);
+  }
+  function say(text) { msg.textContent = text; msg.classList.toggle("hidden", !text); }
+  function create(name, force) {
+    const body = new FormData(); body.append("name_oc", name); if (force) body.append("force", "1");
+    fetch("{{ url_for('admin.labels_quick') }}", { method: "POST", body }).then((r) => r.json()).then((data) => {
+      if (data.id) {
+        const label = { id: data.id, name: data.name_oc, fr: "", color: data.color };
+        all.push(label); chip(label); input.value = ""; say(""); render();
+      } else if (data.similar) {
+        msg.innerHTML = "";
+        msg.append(document.createTextNode(data.error + " "));
+        const use = document.createElement("button"); use.type = "button"; use.className = "linklike"; use.textContent = `utiliser « ${data.similar.name_oc} »`;
+        use.addEventListener("click", () => { chip(all.find((l) => l.id === data.similar.id) || { id: data.similar.id, name: data.similar.name_oc, color: data.similar.color }); input.value = ""; say(""); });
+        const anyway = document.createElement("button"); anyway.type = "button"; anyway.className = "linklike"; anyway.textContent = "créer quand même";
+        anyway.addEventListener("click", () => create(name, true));
+        msg.append(use, document.createTextNode(" · "), anyway); msg.classList.remove("hidden");
+      } else { say(data.error || "Erreur"); }
+    });
+  }
+  box.addEventListener("click", (e) => {
+    if (e.target.tagName === "BUTTON") { e.target.closest(".lab-chip").remove(); render(); }
+    input.focus();
+  });
+  input.addEventListener("input", () => { active = 0; render(); });
+  input.addEventListener("focus", render);
+  input.addEventListener("blur", () => setTimeout(() => dd.classList.add("hidden"), 120));
+  input.addEventListener("keydown", (e) => {
+    const items = Array.from(dd.querySelectorAll("button"));
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); active = Math.max(0, Math.min(items.length - 1, active + (e.key === "ArrowDown" ? 1 : -1))); render(); }
+    else if (e.key === "Enter") { e.preventDefault(); const b = items[active]; if (b) b.dispatchEvent(new MouseEvent("mousedown")); }
+    else if (e.key === "Backspace" && !input.value) { const last = box.querySelector(".lab-chip:last-of-type"); if (last) { last.remove(); render(); } }
+  });
+})();
+</script>
 {% endblock %}

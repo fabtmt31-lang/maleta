@@ -49,6 +49,25 @@ une des deux mauvaises, tirée au hasard. Les questions propres au Duèl des
 anciens exports sont ignorées à l'import, sans erreur. Les boutons de la
 manette restent propres à chaque jeu.
 
+## Étiquettes et dessins des objets (v1.8)
+
+*Admin > Objèctes & tags > Etiquetas* : la liste officielle des étiquettes
+(ex. *Nadal*, *Animals*). Une étiquette ne se crée qu'une fois : un nom
+proche d'une étiquette existante (accents, majuscules, pluriel, faute d'une
+lettre, nom français) est signalé avant création. On peut la renommer, la
+fusionner dans une autre ou la supprimer. Un objet peut avoir plusieurs
+étiquettes, choisies dans sa fiche (ou ajoutées / retirées à plusieurs objets
+d'un coup depuis la liste). L'ancien champ « catégorie » n'est plus utilisé
+ni exporté. Une étiquette avec au moins 6 objets actifs avec image deviendra
+un thème de la Memòria.
+
+Chaque objet peut aussi recevoir un **dessin pour les jeux** : un PNG à fond
+transparent (vérifié à l'envoi). Seuls les objets dont le dessin est validé
+(case cochée et fond transparent) tombent dans *Calandreta golut*.
+
+L'export / import et les CSV (colonne `etiquettes`, noms séparés par des
+virgules ; fichier `labels.csv`) transportent étiquettes et dessins.
+
 ## Statistiques d'utilisation (v1.4)
 
 *Admin > Estadísticas* : ce qui a été joué sur la borne, **heure par heure**

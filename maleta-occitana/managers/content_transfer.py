@@ -59,6 +59,9 @@ JSON_NAME = "maleta-contenu.json"
 MEDIA_KINDS = {
     "object_image": ("media/objects/images", lambda: config.OBJECT_IMAGES_DIR, config.ALLOWED_IMAGE_EXTENSIONS),
     "object_audio": ("media/objects/audio", lambda: config.OBJECT_AUDIO_DIR, config.ALLOWED_AUDIO_EXTENSIONS),
+    # v1.8 : dessins des objets pour les jeux (getattr : module autonome, voir en tete)
+    "object_drawing": ("media/objects/drawings", lambda: getattr(config, "OBJECT_DRAWINGS_DIR", config.OBJECT_IMAGES_DIR),
+                       {"png"}),
     "library": (
         "media/library", lambda: config.MEDIA_LIBRARY_DIR,
         config.ALLOWED_MEDIA_IMAGE_EXTENSIONS | config.ALLOWED_MEDIA_VIDEO_EXTENSIONS,
@@ -70,12 +73,24 @@ MEDIA_KINDS = {
 # created_at) ; `required` : champs texte obligatoires ; `key` : champs qui
 # identifient un doublon en mode "ajouter" ; `files` : champ -> type de media.
 SECTIONS = [
+    # v1.8 : etiquettes avant les objets (les objets y font reference par leur nom)
     {
+        "name": "labels", "table": "labels", "label": "Etiquetas",
+        "fields": ["name_oc", "name_fr", "color", "sort_order"],
+        "required": ["name_oc"],
+        "key": ["name_oc"],
+        "files": {},
+    },
+    {
+        # v1.8 : l'ancienne categorie (champ libre) n'est plus exportee ni
+        # importee (choix de Fabien) -- remplacee par "labels" (noms).
         "name": "objects", "table": "objects", "label": "Objèctes",
-        "fields": ["name_oc", "name_fr", "category", "image_filename", "audio_filename", "active", "sort_order"],
+        "fields": ["name_oc", "name_fr", "image_filename", "audio_filename", "drawing_filename", "drawing_game",
+                   "active", "sort_order"],
         "required": ["name_oc", "name_fr"],
         "key": ["name_oc", "name_fr"],
-        "files": {"image_filename": "object_image", "audio_filename": "object_audio"},
+        "files": {"image_filename": "object_image", "audio_filename": "object_audio",
+                  "drawing_filename": "object_drawing"},
     },
     {
         "name": "vertadier_words", "table": "vertadier_words", "label": "Ven de l'occitan ?",
@@ -127,12 +142,20 @@ SETTINGS_FILES = {"logo_filename": "branding", "crotz_filename": "branding"}
 # l'import : un CSV exporte, modifie dans un tableur puis reimporte garde
 # toutes ses colonnes. (champ, en-tete, explication pour les modeles).
 CSV_COLUMNS = {
+    "labels": [
+        ("name_oc", "etiquette", "obligatoire (ex. Nadal)"),
+        ("name_fr", "francais", "facultatif (ex. Noël)"),
+        ("color", "couleur", "facultatif"),
+        ("sort_order", "ordre", "facultatif"),
+    ],
     "objects": [
         ("name_oc", "mot_occitan", "obligatoire"),
         ("name_fr", "mot_francais", "obligatoire"),
-        ("category", "categorie", "facultatif (ex. Animaux)"),
+        ("labels", "etiquettes", "facultatif : noms d'etiquettes separes par des virgules (creees si absentes)"),
         ("image_filename", "image", "facultatif : l'image s'ajoute ensuite depuis l'admin (fiche de l'objet)"),
         ("audio_filename", "son", "facultatif : le son s'ajoute ensuite depuis l'admin (fiche de l'objet)"),
+        ("drawing_filename", "dessin", "facultatif : PNG transparent pour les jeux, ajoute depuis l'admin"),
+        ("drawing_game", "dessin_jeu", "oui / non (vide = non) : dessin utilise dans Calandreta golut"),
         ("active", "actif", "oui / non (vide = oui)"),
         ("sort_order", "ordre", "facultatif : numero d'ordre"),
         ("tags", "tags_nfc", "facultatif : UID des tags NFC, separes par des espaces"),
@@ -190,6 +213,7 @@ CSV_FILENAME_HINTS = [
     ("quiz", "quiz_questions"), ("duel", "duel_questions"),
     ("vertadier", "vertadier_words"), ("ven_de", "vertadier_words"),
     ("vilatge", "villages"), ("village", "villages"),
+    ("etiquet", "labels"), ("label", "labels"),
     ("objecte", "objects"), ("objet", "objects"), ("object", "objects"),
     ("media", "media_items"), ("foto", "media_items"), ("photo", "media_items"), ("diapo", "media_items"),
 ]
@@ -226,6 +250,11 @@ def build_export(include_media=True, include_settings=True):
                 if item.get(field):
                     files.add((kind, item[field]))
             if section["name"] == "objects":
+                item["labels"] = [
+                    r["name_oc"] for r in db.execute(
+                        "SELECT labels.name_oc FROM object_labels JOIN labels ON labels.id = object_labels.label_id "
+                        "WHERE object_labels.object_id = ? ORDER BY labels.name_oc", (row["id"],))
+                ]
                 item["tags"] = [
                     t["uid"] for t in db.execute("SELECT uid FROM tags WHERE object_id = ?", (row["id"],))
                     if not _is_fake_tag(t["uid"])
@@ -283,8 +312,8 @@ def _csv_value(field, value):
     if value is None:
         return ""
     if isinstance(value, list):
-        return " ".join(value)
-    if field in ("active", "is_occitan"):
+        return ", ".join(value) if field == "labels" else " ".join(value)
+    if field in ("active", "is_occitan", "drawing_game"):
         return "oui" if value else "non"
     if field == "correct_choice":
         return str(value).upper()
@@ -435,7 +464,7 @@ def read_csv(filename, raw, section_name=None):
             if field is None:
                 continue
             cell = cell.strip()
-            if field in ("active", "is_occitan", "fullscreen"):
+            if field in ("active", "is_occitan", "fullscreen", "drawing_game"):
                 value = _parse_yes_no(cell)
                 if value is None and cell:
                     item["_erreur"] = f"« {cell} » : oui ou non attendu"
@@ -448,6 +477,8 @@ def read_csv(filename, raw, section_name=None):
                     item["_erreur"] = f"bonne réponse « {cell} » invalide"
             elif field == "tags":
                 item[field] = cell.split()
+            elif field == "labels":
+                item[field] = [part.strip() for part in re.split(r"[;,]", cell) if part.strip()]
             else:
                 item[field] = cell or None
         items.append(item)
@@ -677,6 +708,8 @@ def _import_one(data, archive, sections, import_settings, import_tags):
                 f"INSERT INTO {section['table']} ({', '.join(cols)}) VALUES ({', '.join('?' for _ in cols)})",
                 [item.get(c) for c in cols],
             )
+            if section_name == "objects":
+                _attach_labels_nocommit(db, cur.lastrowid, raw_item.get("labels"))
             if section_name == "objects" and import_tags:
                 for uid in raw_item.get("tags") or []:
                     uid = str(uid).strip()
@@ -777,6 +810,25 @@ def _pair_tag_nocommit(db, uid, object_id):
         db.execute("INSERT INTO tags (uid, object_id) VALUES (?, ?)", (uid, object_id))
 
 
+def _attach_labels_nocommit(db, object_id, names):
+    """v1.8 : etiquettes d'un objet importe, retrouvees par leur nom (sans
+    accents ni majuscules), creees si absentes."""
+    if not isinstance(names, list):
+        return
+    def norm(text):
+        text = unicodedata.normalize("NFD", str(text or ""))
+        return re.sub(r"[^a-z0-9]", "", "".join(c for c in text if unicodedata.category(c) != "Mn").casefold())
+    existing = {norm(r["name_oc"]): r["id"] for r in db.execute("SELECT id, name_oc FROM labels")}
+    for name in names:
+        name = " ".join(str(name).split())[:40]
+        key = norm(name)
+        if not key:
+            continue
+        if key not in existing:
+            existing[key] = db.execute("INSERT INTO labels (name_oc) VALUES (?)", (name,)).lastrowid
+        db.execute("INSERT OR IGNORE INTO object_labels (object_id, label_id) VALUES (?, ?)", (object_id, existing[key]))
+
+
 def _key(section, item):
     return tuple(str(item.get(f) or "").strip().casefold() for f in section["key"])
 
@@ -789,7 +841,7 @@ def _clean_item(section, raw):
     item = {}
     for field in section["fields"]:
         value = raw.get(field)
-        if field in ("active", "is_occitan", "fullscreen"):
+        if field in ("active", "is_occitan", "fullscreen", "drawing_game"):
             item[field] = 1 if value in (1, True, "1", "true", "True") else 0
             if field == "active" and value is None:
                 item[field] = 1

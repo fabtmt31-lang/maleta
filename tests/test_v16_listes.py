@@ -25,8 +25,7 @@ def test_lists_have_search_filters_and_selection(tmp_path):
         assert f'data-list="{key}"' in page and f'data-lf-table="{key}"' in page, url
         assert "lf-check-all" in page and "list-tools.js" in page and "Supprimer…" in page, url
     page = client.get("/admin/objects").get_data(as_text=True)
-    assert 'data-flags="active no-tag no-audio sel:Cosina"' in page and "Toutes les catégories" in page
-    assert "Changer la catégorie" in page
+    assert 'data-flags="active no-tag no-audio no-drawing no-label"' in page   # v1.8 : etiquettes, plus de categorie
     assert 'data-flags="active no-explanation no-source"' in client.get("/admin/quiz").get_data(as_text=True)
 
 
@@ -42,10 +41,13 @@ def test_bulk_actions_objects(tmp_path):
     with app.app_context():
         om = sys.modules["managers.object_manager"]
         assert [o["active"] for o in om.list_objects()] == [0, 0, 1]
-    client.post("/admin/objects/actions", data={"action": "category", "category": "Cosina", "ids": ["1", "3"]},
+    with app.app_context():
+        lab = sys.modules["managers.label_manager"].create_label("Cosina", "Cuisine")
+    client.post("/admin/objects/actions", data={"action": "label_add", "label_id": str(lab), "ids": ["1", "3"]},
                 follow_redirects=True)
     with app.app_context():
-        assert [o["category"] or None for o in om.list_objects()] == ["Cosina", None, "Cosina"]
+        by = sys.modules["managers.label_manager"].labels_by_object()
+        assert sorted(by) == [1, 3]
 
     page = client.post("/admin/objects/actions", data={"action": "delete", "ids": ["1", "2", "999"]},
                        follow_redirects=True).get_data(as_text=True)

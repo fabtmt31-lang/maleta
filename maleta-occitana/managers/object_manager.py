@@ -118,8 +118,10 @@ def update_object(object_id, name_oc, name_fr, category, active,
 
 def delete_object(object_id):
     """Supprime l'objet. Les tags qui pointaient dessus restent en base
-    (object_id passe a NULL) pour ne pas perdre le tag physique deja colle."""
+    (object_id passe a NULL) pour ne pas perdre le tag physique deja colle.
+    v1.8 : ses etiquettes partent avec (object_labels)."""
     db = get_db()
+    db.execute("DELETE FROM object_labels WHERE object_id = ?", (object_id,))
     db.execute("DELETE FROM objects WHERE id = ?", (object_id,))
     db.commit()
 
@@ -212,3 +214,67 @@ def _save_upload(file_storage, target_dir, allowed_extensions):
     safe_name = f"{os.urandom(4).hex()}_{filename}"
     file_storage.save(os.path.join(target_dir, safe_name))
     return safe_name
+
+
+# --- v1.8 : dessin pour les jeux (PNG a fond transparent) ----------------------
+
+def save_drawing(file_storage):
+    return _save_upload(file_storage, config.OBJECT_DRAWINGS_DIR, config.ALLOWED_DRAWING_EXTENSIONS)
+
+
+def drawing_info(filename):
+    """{"transparent", "width", "height"} du dessin, ou None s'il est illisible.
+    Transparent = au moins un pixel pas completement opaque."""
+    if not filename:
+        return None
+    path = os.path.join(config.OBJECT_DRAWINGS_DIR, os.path.basename(filename))
+    try:
+        from PIL import Image
+
+        with Image.open(path) as img:
+            width, height = img.size
+            if img.mode == "P" and "transparency" in img.info:
+                img = img.convert("RGBA")
+            if img.mode in ("RGBA", "LA"):
+                transparent = img.getchannel("A").getextrema()[0] < 255
+            else:
+                transparent = False
+    except ImportError:
+        # Demo de bureau sans Pillow : en-tete PNG seul (canal alpha ou tRNS).
+        return _png_header_info(path)
+    except Exception:  # noqa: BLE001 -- fichier absent ou pas une image
+        return None
+    return {"transparent": transparent, "width": width, "height": height}
+
+
+def _png_header_info(path):
+    import struct
+
+    try:
+        with open(path, "rb") as fh:
+            data = fh.read(1 << 20)
+    except OSError:
+        return None
+    if data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR":
+        return None
+    width, height, _depth, color_type = struct.unpack(">IIBB", data[16:26])
+    transparent = color_type in (4, 6) or b"tRNS" in data
+    return {"transparent": transparent, "width": width, "height": height}
+
+
+def set_drawing(object_id, filename, use_in_game):
+    """Le dessin n'est valide pour le jeu que s'il est transparent."""
+    info = drawing_info(filename)
+    game = 1 if (use_in_game and info and info["transparent"]) else 0
+    db = get_db()
+    db.execute("UPDATE objects SET drawing_filename = ?, drawing_game = ? WHERE id = ?",
+               (filename or None, game, object_id))
+    db.commit()
+    return info
+
+
+def list_game_drawings():
+    """Objets actifs dont le dessin est valide pour Calandreta golut."""
+    return get_db().execute(
+        "SELECT * FROM objects WHERE active = 1 AND drawing_game = 1 AND drawing_filename IS NOT NULL "
+        "ORDER BY sort_order, id").fetchall()

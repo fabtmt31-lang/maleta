@@ -162,7 +162,7 @@ import threading
 import time
 
 import config
-from managers import media_manager, object_manager, quiz_manager, vertadier_manager, village_manager
+from managers import label_manager, media_manager, object_manager, quiz_manager, vertadier_manager, village_manager
 
 logger = logging.getLogger(__name__)
 
@@ -434,6 +434,9 @@ class GameController:
             logger.info("Tag %s scanne mais associe a aucun objet actif", uid)
             return
         obj = dict(obj)
+        # v1.8 : la puce de la fiche affiche les etiquettes (plus l'ancienne categorie)
+        with self.app.app_context():
+            obj["category"] = " · ".join(l["name_oc"] for l in label_manager.labels_for_object(obj["id"]))
 
         with self._dispatch_lock:
             with self._lock:

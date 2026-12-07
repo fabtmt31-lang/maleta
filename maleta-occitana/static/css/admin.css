@@ -716,3 +716,31 @@ mark { background: #F5C518; color: inherit; border-radius: 3px; }
 .son-vol input[type=range] { flex: 1; accent-color: var(--ink); height: 28px; }
 .son-vol strong { min-width: 56px; text-align: right; font-size: 18px; }
 .son-warn { border-style: dashed; margin-bottom: 20px; }
+
+/* v1.8 : etiquettes */
+.lab-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 2px solid var(--ink); background: var(--surface); font-weight: 800; font-size: 13px; white-space: nowrap; }
+.lab-chip i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.lab-chip button { border: 0; background: none; padding: 0 0 0 2px; cursor: pointer; font: inherit; opacity: .6; color: var(--ink); }
+.lab-new, .lab-inline { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.lab-new .input { max-width: 240px; }
+.lab-inline { margin-top: 8px; }
+.lab-inline .input { max-width: 180px; }
+.lab-colors { display: inline-flex; gap: 6px; }
+.lab-colors input { position: absolute; opacity: 0; pointer-events: none; }
+.lab-colors span { display: inline-block; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink); cursor: pointer; }
+.lab-colors input:checked + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+.lab-warn { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: #fff4d6; border: 2px solid #d9a400; font-weight: 600; }
+.linklike { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; font: inherit; font-weight: 800; cursor: pointer; }
+.lab-more summary { cursor: pointer; color: var(--accent); font-weight: 700; }
+.lab-picker { position: relative; }
+.lab-box { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 12px; background: var(--surface); min-height: 46px; }
+.lab-box input { flex: 1; min-width: 140px; border: 0; outline: none; background: none; font: inherit; padding: 4px; color: var(--ink); }
+.lab-dd { position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; background: var(--card, #fff); border: 2px solid var(--ink); border-radius: 12px; z-index: 20; max-height: 260px; overflow: auto; }
+.lab-dd button { display: flex; width: 100%; gap: 8px; align-items: center; padding: 8px 12px; border: 0; background: none; font: inherit; cursor: pointer; text-align: left; color: var(--ink); }
+.lab-dd button.on, .lab-dd button:hover { background: var(--accent-soft); }
+.lab-dd .lab-dd-new { border-top: 2px solid var(--line); font-weight: 800; }
+.lab-msg { margin-top: 6px; font-size: 13px; font-weight: 700; }
+.checker { background-image: linear-gradient(45deg,#ddd 25%,transparent 25%),linear-gradient(-45deg,#ddd 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#ddd 75%),linear-gradient(-45deg,transparent 75%,#ddd 75%); background-size: 16px 16px; background-position: 0 0,0 8px,8px -8px,-8px 0; background-color: #fff; }
+.drawing-preview { width: 120px; height: 120px; border: 2px solid var(--ink); border-radius: 12px; object-fit: contain; display: block; }
+.ok-line { padding: 6px 10px; border-radius: 8px; background: #e6f4e6; border: 2px solid #3E8E41; font-weight: 700; font-size: 13px; display: inline-block; }
+.bad-line { padding: 6px 10px; border-radius: 8px; background: #fff4d6; border: 2px solid #d9a400; font-weight: 700; font-size: 13px; display: inline-block; }
