@@ -54,7 +54,7 @@
 {{ lt.actions('roms', url_for('admin.jocs_library_bulk'), [], 'jeu(x)',
     "Attention : les jeux ne sont jamais dans les sauvegardes (fichiers fournis par l'école) ; leurs fichiers et jaquettes sont supprimés définitivement.") }}
 <table class="admin-table" data-lf-table="roms">
-  <thead><tr>{{ lt.check_all() }}<th style="width:84px">Jaquette</th><th>Titre · joueurs</th><th>Console</th><th>Actif</th><th></th></tr></thead>
+  <thead><tr>{{ lt.check_all() }}<th style="width:84px">Jaquette</th><th>Titre · joueurs</th><th>Console</th><th>Actif</th><th title="Une tuile dans le menu de la borne">Menu</th><th></th></tr></thead>
   <tbody>
   {% for rom in roms %}
     <tr {{ lt.row(rom.id, rom.title ~ ' ' ~ (systems[rom.system].label if rom.system in systems else ''),
@@ -78,6 +78,11 @@
         {%- for key, sys in systems.items() %}<option value="{{ key }}" {{ 'selected' if rom.system == key }}>{{ sys.label }}</option>{% endfor %}
       </select></td>
       <td><label class="checkbox-label"><input type="checkbox" name="active" value="1" form="rom-{{ rom.id }}" {{ 'checked' if rom.active }}> actiu</label></td>
+      <td><form method="post" action="{{ url_for('admin.jocs_menu') }}">
+        <input type="hidden" name="action" value="rom"><input type="hidden" name="rom_id" value="{{ rom.id }}">
+        <input type="hidden" name="next" value="{{ url_for('admin.jocs_library') }}">
+        <label class="switch" title="Épinglé au menu de la borne (une tuile)"><input type="checkbox" name="pinned" value="1" {{ 'checked' if rom.id in pinned }} onchange="this.form.submit()"><span></span></label>
+      </form></td>
       <td class="row-actions">
         <button type="submit" class="button btn-secondary" form="rom-{{ rom.id }}">Enregistrer</button>
         <form method="post" action="{{ url_for('admin.jocs_library_delete', rom_id=rom.id) }}" style="display:inline"
@@ -87,7 +92,7 @@
       </td>
     </tr>
   {% else %}
-    <tr><td colspan="6" class="muted">Aucun jeu pour l'instant.</td></tr>
+    <tr><td colspan="7" class="muted">Aucun jeu pour l'instant.</td></tr>
   {% endfor %}
   </tbody>
 </table>

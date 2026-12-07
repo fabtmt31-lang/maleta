@@ -8,7 +8,8 @@
 {% block body %}
 <div id="game"></div>
 <div class="jocs-exit-hint" id="jocs-exit-hint">{{ m.key('Échap') }}
-  {%- if quit_combo.buttons %}<span>o</span>{{ m.key(quit_combo_label) }}{% endif %}<span>tornar al centre de jòcs</span></div>
+  {%- if quit_combo.buttons %}<span>o</span>{{ m.key(quit_combo_label) }}{% endif %}<span>{{ 'tornar al menú' if pinned else 'tornar al centre de jòcs' }}</span></div>
+<div class="jocs-warning hidden" id="jocs-warning"></div>
 {%- if diagnostic %}
 <!-- v1.31 : diagnostic (Admin > Jòcs amagats) -- carte graphique vue par le
      navigateur ; les images par seconde sont affichees par EmulatorJS. -->
@@ -27,7 +28,7 @@
       return realFetch.call(this, input, init);
     };
   })();
-  jocsPartida({{ quit_combo | tojson }}, {{ rom.id }});
+  jocsPartida({{ quit_combo | tojson }}, {{ rom.id }}{{ ', true' if pinned }});
   // v1.34 : vitesse calee sur l'image et non sur le son (Admin > Jòcs amagats)
   jocsRetroarchConfig({{ retroarch_cfg | tojson }});
   window.EJS_player = "#game";

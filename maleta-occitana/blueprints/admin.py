@@ -1960,7 +1960,35 @@ def jocs():
         audio_sync=rom_manager.get_audio_sync(),
         players_with_pad=[p for p in rom_manager.PLAYERS
                           if any(v["pad"] for v in controls["nes"][str(p)].values())],
+        arcade=settings_manager.get_arcade_settings(),
+        arcade_minutes=settings_manager.ARCADE_MINUTES_CHOICES,
+        pinned_roms=[r for r in rom_manager.list_roms() if r["id"] in settings_manager.get_arcade_settings()["roms"]],
     )
+
+
+@admin_bp.route("/jocs/menu", methods=["POST"])
+@login_required
+def jocs_menu():
+    """v1.8 : arcade epinglee -- tuiles du menu (jeux retro, aprene) et duree max."""
+    action = request.form.get("action")
+    arcade = settings_manager.get_arcade_settings()
+    if action == "aprene":
+        settings_manager.set_arcade_settings(aprene=bool(request.form.get("pinned")))
+    elif action == "max":
+        settings_manager.set_arcade_settings(max_minutes=request.form.get("max_minutes"))
+    elif action == "rom":
+        try:
+            rom_id = int(request.form.get("rom_id", ""))
+        except ValueError:
+            abort(400)
+        roms = [r for r in arcade["roms"] if r != rom_id]
+        if request.form.get("pinned"):
+            roms.append(rom_id)
+        settings_manager.set_arcade_settings(roms=roms)
+    current_app.extensions["game_controller"].reload_settings()
+    flash("Menu de la borne mis à jour.")
+    target = request.form.get("next") or url_for("admin.jocs")
+    return redirect(target if target.startswith("/admin/") else url_for("admin.jocs"))
 
 
 @admin_bp.route("/jocs/aprene", methods=["POST"])
@@ -2047,6 +2075,7 @@ def jocs_library():
         flash(message)
         return redirect(url_for("admin.jocs_library"))
     return render_template("admin/jocs_bibliotheca.html", roms=rom_manager.list_roms(), systems=rom_manager.SYSTEMS,
+                           pinned=settings_manager.get_arcade_settings()["roms"],
                            cover_search=current_app.extensions["cover_search"].status(),
                            covers_auto=rom_manager.get_covers_auto())
 

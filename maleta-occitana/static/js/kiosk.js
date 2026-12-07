@@ -568,8 +568,20 @@ function showMenu(payload) {
     const selected = index === payload.selected_index;
     const tile = buildTile(
       "tile tile-" + activity.id + (selected ? " selected" : ""),
-      tileNumber(index), tileIcon(activity.id), activity.label_oc, activity.label_fr
+      tileNumber(index), tileIcon(activity.icon || activity.id), activity.label_oc, activity.label_fr
     );
+    // v1.8 : jeu epingle -- jaquette a la place de l'icone
+    if (activity.cover) {
+      const img = document.createElement("img");
+      img.src = activity.cover;
+      img.alt = "";
+      img.className = "tile-cover";
+      const icon = tile.querySelector(".tile-icon");
+      icon.innerHTML = "";
+      icon.appendChild(img);
+      icon.classList.add("has-cover");
+    }
+    if (activity.kind) tile.classList.add("tile-arcade");
     tiles.appendChild(tile);
   });
   tiles.querySelectorAll(".tile-label-oc").forEach((el) => fitText(el, 16));
@@ -1195,7 +1207,8 @@ let externeActive = false;
 function showExterne(payload) {
   stopDiaporama();
   if (payload.kind === "jocs") {
-    window.location.href = "/jocs/";
+    // v1.8 : jeu epingle au menu -> directement la partie
+    window.location.href = payload.pinned && payload.rom_id ? "/jocs/joc/" + payload.rom_id : "/jocs/";
     return;
   }
   externeActive = true;

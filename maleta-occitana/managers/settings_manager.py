@@ -1096,6 +1096,39 @@ def _game_defaults():
     }
 
 
+# v1.8 : arcade epinglee -- une tuile du menu par jeu retro epingle (et pour
+# aprene), duree de jeu maximale (0 = sans limite) avant le retour au menu.
+KEY_ARCADE = "arcade_menu"
+ARCADE_MINUTES_CHOICES = (0, 5, 10, 20)
+
+
+def get_arcade_settings():
+    stored = _load_json_setting(KEY_ARCADE)
+    roms = stored.get("roms") if isinstance(stored.get("roms"), list) else []
+    minutes = stored.get("max_minutes")
+    return {
+        "roms": [int(r) for r in roms if str(r).isdigit()],
+        "aprene": bool(stored.get("aprene")),
+        "max_minutes": minutes if minutes in ARCADE_MINUTES_CHOICES else 0,
+    }
+
+
+def set_arcade_settings(**values):
+    current = get_arcade_settings()
+    if "roms" in values:
+        current["roms"] = list(dict.fromkeys(int(r) for r in values["roms"]))
+    if "aprene" in values:
+        current["aprene"] = bool(values["aprene"])
+    if "max_minutes" in values:
+        try:
+            minutes = int(values["max_minutes"])
+        except (TypeError, ValueError):
+            minutes = current["max_minutes"]
+        current["max_minutes"] = minutes if minutes in ARCADE_MINUTES_CHOICES else current["max_minutes"]
+    _set(KEY_ARCADE, json.dumps(current))
+    return current
+
+
 # v1.8 : recòrds actives (et visibles dans le diaporama) jeu par jeu
 RECORD_DEFAULTS = {"records": False, "records_diapo": False}  # a activer jeu par jeu
 RECORD_GAMES = ("troba_objecte", "vertadier", "quiz_calandreta", "memoria")

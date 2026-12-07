@@ -7,7 +7,7 @@
   <div>
     <div class="page-eyebrow">Sistèma</div>
     <h1>Jòcs amagats</h1>
-    <p class="muted" style="margin-top:4px">Jeux absents du menu des visiteurs : ils ne se lancent que d'ici, sur la borne ou
+    <p class="muted" style="margin-top:4px">Jeux absents du menu des visiteurs (sauf ceux épinglés, voir « Arcade épinglée ») : ils se lancent d'ici, sur la borne ou
     depuis un PC (tunnel SSH). Sur la borne, <strong>Échap</strong> ramène toujours au menu de la Maleta.</p>
   </div>
 </div>
@@ -55,6 +55,30 @@
     {%- if not (aprene.login and aprene.password) %}
     <p class="muted" style="margin:0">Saisir d'abord l'identifiant et le mot de passe du compte compétition.</p>
     {%- endif %}
+  </div>
+
+  <div class="card elev card-span-2" id="menu-borne">
+    <div class="card-kicker">Arcade épinglée</div>
+    <div class="card-title">Dans le menu de la borne</div>
+    <p class="muted" style="margin:0 0 10px">Une tuile par jeu épinglé, après les jeux de la Maleta : les visiteurs le lancent
+      eux-mêmes. Les jeux rétro s'épinglent dans la <a href="{{ url_for('admin.jocs_library') }}">bibliothèque</a> (colonne « Menu »).</p>
+    <form method="post" action="{{ url_for('admin.jocs_menu') }}">
+      <input type="hidden" name="action" value="aprene">
+      <div class="opt-row"><label class="switch"><input type="checkbox" name="pinned" value="1" {{ 'checked' if arcade.aprene }}
+        {{ 'disabled' if not (aprene.login and aprene.password) }} onchange="this.form.submit()"><span></span></label>
+        <div class="opt-text"><strong>Tuile « aprene »</strong><small>{{ 'compétition en ligne, connexion automatique' if aprene.login and aprene.password else "saisir d'abord l'identifiant et le mot de passe ci-dessus" }}</small></div></div>
+    </form>
+    {%- if not demo_mode %}
+    <p style="margin:8px 0">Jeux rétro épinglés :
+      {%- for rom in pinned_roms %} <strong>{{ rom.title }}</strong>{{ ',' if not loop.last }}{% else %} <span class="muted">aucun</span>{% endfor %}</p>
+    {%- endif %}
+    <form method="post" action="{{ url_for('admin.jocs_menu') }}">
+      <input type="hidden" name="action" value="max">
+      <div class="field-block"><span class="field-label">Durée de jeu maximale</span>
+        <div class="chips">{% for n in arcade_minutes %}<label class="chip-radio"><input type="radio" name="max_minutes" value="{{ n }}" {{ 'checked' if arcade.max_minutes == n }} onchange="this.form.submit()"><span>{{ n ~ ' min' if n else 'sans limite' }}</span></label>{% endfor %}</div>
+        <small class="muted">Pour les jeux lancés depuis une tuile : « Encara una minuta ! » s'affiche (jeux rétro), puis retour au menu.</small>
+      </div>
+    </form>
   </div>
 
   {%- if not demo_mode %}

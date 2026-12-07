@@ -199,6 +199,8 @@ STATE_ESCOTA = "escota"
 STATE_ESCOTA_PLAY = "escota_play"
 ESCOTA_PAUSE_IDLE_SECONDS = 180   # en pause, retour au menu apres 3 min
 ESCOTA_SEEK_SECONDS = 10
+# v1.8 : arcade epinglee -- avertissement une minute avant la fin du temps
+ARCADE_WARNING_SECONDS = 60
 INITIALS_SKIP_ACTIONS = ("vertadier_no", "quiz_b", "duel_p1_b", "back")  # « 2 : passar »
 INITIALS_IDLE_SECONDS = 60
 RECORDS_DISPLAY_SECONDS = 25
@@ -452,6 +454,8 @@ class GameController:
         self._quiz_word_timer = None
         self._quiz_feedback_timer = None
         self._quiz_fin_timer = None
+        self._arcade_warn_timer = None
+        self._arcade_stop_timer = None
         self._lock = threading.Lock()
         # v1.03 (revue de code) : verrou de SERIALISATION des evenements
         # entrants (actions manette/clavier, tags NFC, callbacks de
@@ -1149,7 +1153,33 @@ class GameController:
 
     # --- Jeux caches (v1.3) ------------------------------------------------------
 
-    def start_external(self, kind, title, handler, step=None):
+    def start_pinned(self, activity):
+        """v1.8 : tuile d'un jeu epingle -- lance directement le jeu retro (sans
+        passer par le centre de jòcs) ou aprene, avec la duree maximale reglee."""
+        from managers import hidden_games, rom_manager
+        if activity.get("kind") == "aprene":
+            token = hidden_games.start_aprene(self.app)
+        else:
+            with self.app.app_context():
+                rom = rom_manager.get_rom(activity["rom_id"])
+            if rom is None or not rom["active"]:
+                self.reload_settings(broadcast=False)
+                self.go_to_menu(notice="Aquel jòc es pas mai disponible.")
+                return
+            token = self.start_external("jocs", rom["title"], hidden_games.JocsHandler(),
+                                        rom_id=rom["id"], pinned=True)
+        minutes = (getattr(self, "arcade_settings", None) or {}).get("max_minutes") or 0
+        if minutes:
+            self._arm_arcade_limit(token, minutes * 60)
+
+    def _arm_arcade_limit(self, token, seconds):
+        warn = max(0, seconds - ARCADE_WARNING_SECONDS)
+        self._start_epoch_timer("_arcade_warn_timer", warn,
+                                lambda: self.update_external(token, warning="Encara una minuta !"))
+        self._start_epoch_timer("_arcade_stop_timer", seconds,
+                                lambda: self.stop_external(token, notice="Temps de jòc acabat ! Torna mai tard."))
+
+    def start_external(self, kind, title, handler, step=None, **extra):
         """Passe la borne en STATE_EXTERNE pour un jeu cache. Renvoie un jeton
         a passer a update_external() : une mise a jour arrivee apres la fin
         de ce jeu (ou le lancement d'un autre) est ignoree."""
@@ -1160,7 +1190,7 @@ class GameController:
                 self._bump_epoch_locked()
                 token = self._epoch
                 self.state = STATE_EXTERNE
-                self.external = {"kind": kind, "title": title, "step": step, "error": None}
+                self.external = {"kind": kind, "title": title, "step": step, "error": None, **extra}
                 self._external_handler = handler
                 self.current_object = None
                 self.troba = self.vertadier = self.duel = self.memoria = self.memoria_choice = self.quiz = None
@@ -1258,6 +1288,24 @@ class GameController:
             with self._lock:
                 self.menu_columns = columns
 
+    def _arcade_tiles(self, arcade):
+        """v1.8 : tuiles des jeux epingles (Jòcs amagats), apres les jeux."""
+        from managers import hidden_games, rom_manager
+        tiles = []
+        if not config.DEMO_MODE:
+            roms = {r["id"]: r for r in rom_manager.list_roms(only_active=True) if r["system"] in rom_manager.SYSTEMS}
+            for rom_id in arcade["roms"]:
+                rom = roms.get(rom_id)
+                if rom is not None:
+                    tiles.append({"id": f"rom_{rom_id}", "kind": "rom", "rom_id": rom_id, "icon": "arcade",
+                                  "label_oc": rom["title"], "label_fr": rom_manager.SYSTEMS[rom["system"]]["label"],
+                                  "cover": f"/jocs/jaquette/{rom['cover_filename']}" if rom["cover_filename"] else None})
+        aprene = hidden_games.get_aprene_settings()
+        if arcade["aprene"] and aprene["login"] and aprene["password"]:
+            tiles.append({"id": "aprene", "kind": "aprene", "icon": "arcade", "label_oc": "aprene",
+                          "label_fr": "Competicion en linha"})
+        return tiles
+
     def reload_settings(self, broadcast=True):
         """v1.5 : relit Configuracion (jeux proposes, interface, veille)."""
         from managers import settings_manager
@@ -1265,8 +1313,10 @@ class GameController:
             ui = settings_manager.get_ui_settings()
             diaporama = settings_manager.get_diaporama_settings()
             games = settings_manager.get_game_settings()
+            arcade = settings_manager.get_arcade_settings()
+            arcade_tiles = self._arcade_tiles(arcade)
         by_id = {a["id"]: a for a in MENU_ACTIVITIES}
-        activities = [by_id[g] for g in ui["order"] if g in by_id and g not in ui["hidden"]]
+        activities = [by_id[g] for g in ui["order"] if g in by_id and g not in ui["hidden"]] + arcade_tiles
         extras = [icon for icon, key in (("diaporama", "show_diapo_icon"), ("admin", "show_admin_icon")) if ui[key]]
         # v1.8 : icone trophee des recòrds, si au moins un jeu les active
         if any(games.get(g, {}).get("records") for g in ("troba_objecte", "vertadier", "quiz_calandreta", "memoria")):
@@ -1275,6 +1325,7 @@ class GameController:
             self.ui = ui
             self.diaporama_settings = diaporama
             self.game_settings = games
+            self.arcade_settings = arcade
             self.menu_activities = activities
             self.menu_extras = extras
             if ui["columns"] != "auto":
@@ -1305,7 +1356,11 @@ class GameController:
                 self.socketio.emit("open_admin", {}, namespace="/kiosk")
             return
 
-        activity_id = activities[index]["id"]
+        activity = activities[index]
+        activity_id = activity["id"]
+        if activity.get("kind") in ("rom", "aprene"):
+            self.start_pinned(activity)
+            return
         if activity_id == "troba_objecte":
             self.start_troba()
         elif activity_id == "vertadier":
@@ -2285,6 +2340,11 @@ class GameController:
         self._cancel_quiz_word_timer()
         self._cancel_quiz_feedback_timer()
         self._cancel_quiz_fin_timer()
+        for name in ("_arcade_warn_timer", "_arcade_stop_timer"):
+            timer = getattr(self, name, None)
+            if timer is not None:
+                timer.cancel()
+                setattr(self, name, None)
 
     # --- diffusion aux clients (l'ecran du kiosque) ---------------------------
 

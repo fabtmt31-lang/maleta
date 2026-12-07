@@ -170,6 +170,16 @@ Le détail est gardé 2 ans. Détail :
 
 ## Jeux cachés (Jòcs amagats, v1.3)
 
+**v1.8 : arcade épinglée.** Un jeu rétro ou aprene peut aussi avoir sa
+propre tuile dans le menu des visiteurs, après les jeux de la Maleta.
+
+- Jeux rétro : colonne **Menu** de la bibliothèque. aprene : carte
+  « Arcade épinglée » de *Jòcs amagats* (identifiant et mot de passe requis).
+- La tuile lance directement la partie. En sortant, on revient au menu.
+- **Durée de jeu maximale** : 5, 10, 20 min ou sans limite. Une minute avant
+  la fin, « Encara una minuta ! » s'affiche sur les jeux rétro, puis la borne
+  revient au menu.
+
 Absents du menu des visiteurs, ils se lancent uniquement depuis
 **Admin > Jòcs amagats** :
 

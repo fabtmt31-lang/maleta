@@ -68,6 +68,9 @@ def play(rom_id):
         return redirect(url_for("jocs.centre"))
     system = rom_manager.SYSTEMS[rom["system"]]
     _stats().start_rom(rom["title"], system["label"])
+    # v1.8 : jeu epingle au menu de la borne -- la sortie ramene au menu
+    status = current_app.extensions["game_controller"].external_status() or {}
+    pinned = bool(status.get("pinned")) and status.get("rom_id") == rom_id
     return render_template(
         "jocs/joc.html",
         rom=rom,
@@ -78,6 +81,7 @@ def play(rom_id):
         buttons=EMULATORJS_BUTTONS,
         diagnostic=rom_manager.get_diagnostic(),
         retroarch_cfg=rom_manager.retroarch_extra_config(),
+        pinned=pinned,
         quit_combo=rom_manager.get_quit_combo(),
         quit_combo_label=rom_manager.quit_combo_label(),
         **_page_context(),

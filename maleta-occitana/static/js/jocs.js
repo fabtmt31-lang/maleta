@@ -10,6 +10,12 @@
   if (typeof io === "function") {
     io("/kiosk").on("state_changed", (payload) => {
       if (payload.state !== "externe" || payload.kind !== "jocs") window.location.href = "/";
+      // v1.8 : jeu epingle -- avertissement avant la fin du temps de jeu
+      const warning = document.getElementById("jocs-warning");
+      if (warning && payload.warning) {
+        warning.textContent = "⏳ " + payload.warning;
+        warning.classList.remove("hidden");
+      }
     });
   }
 })();
@@ -230,8 +236,11 @@ function watchQuitCombo(combo, callback) {
   })();
 }
 
-function jocsPartida(quitCombo, romId) {
-  const leave = () => { window.location.href = "/jocs/" + (romId ? "?depuis=" + romId : ""); };
+function jocsPartida(quitCombo, romId, pinned) {
+  // v1.8 : jeu epingle au menu -- la sortie ramene directement au menu de la borne.
+  const leave = pinned
+    ? () => { fetch("/externe/quitter", { method: "POST" }).finally(() => { window.location.href = "/"; }); }
+    : () => { window.location.href = "/jocs/" + (romId ? "?depuis=" + romId : ""); };
   onEscape(leave);
   watchQuitCombo(quitCombo, leave);
   jocsAssignPads();

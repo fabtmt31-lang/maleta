@@ -511,3 +511,6 @@ img { display: block; }
 .esc-lyrics { flex: 0 1 auto; min-height: 0; overflow-y: auto; white-space: pre-line; padding: 16px 22px; border-radius: 18px; border: 3px solid currentColor;
   background: rgba(255, 255, 255, .55); color: #1c1210; font-size: 24px; line-height: 1.45; font-weight: 600; }
 .esc-lyrics.hidden, .esc-state.hidden { display: none; }
+/* v1.8 : tuiles des jeux epingles (jaquette) */
+.tile-icon.has-cover { padding: 0; overflow: hidden; background: #1c1210; }
+.tile-icon .tile-cover { width: 100%; height: 100%; object-fit: cover; display: block; }
