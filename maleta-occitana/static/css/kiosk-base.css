@@ -473,3 +473,41 @@ img { display: block; }
 .dslide-records-box li { display: grid; grid-template-columns: 60px 1fr auto; gap: 18px; padding: 12px 20px; font-size: 34px;
   border-bottom: 3px solid rgba(0, 0, 0, .2); }
 .dslide-records-box li em { font-style: normal; font-weight: 700; }
+
+/* v1.8 : Escota occitan */
+.esc-stage { display: flex; flex-direction: column; gap: 18px; height: 100%; padding: 34px 48px 26px; box-sizing: border-box; }
+.esc-head { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+.esc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.esc-chip { font: inherit; padding: 8px 18px; border-radius: 999px; border: 3px solid currentColor; background: rgba(255, 255, 255, .35);
+  color: inherit; font-weight: 800; font-size: 18px; cursor: pointer; }
+.esc-chip.selected { background: #1c1210; color: #fff; border-color: #1c1210; }
+.esc-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 22px; align-content: start; padding: 16px 16px 16px 12px; margin: -10px -12px 0; }
+.esc-card { font: inherit; color: #1c1210; text-align: left; display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 20px;
+  border: 3px solid #1c1210; background: #fffaf0; box-shadow: 5px 5px 0 rgba(0, 0, 0, .75); cursor: pointer; transition: transform .12s; }
+.esc-card.selected { outline: 6px solid #B3141C; outline-offset: 2px; transform: translateY(-3px) scale(1.02); }
+.esc-visual { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 10; border-radius: 14px;
+  background: var(--esc-color, #3f7fbf); color: #fff; font-size: 54px; overflow: hidden; }
+.esc-visual img { width: 100%; height: 100%; object-fit: cover; }
+.esc-visual-big { width: 100%; height: 100%; aspect-ratio: auto; font-size: 150px; border-radius: 26px; }
+.esc-kind { position: absolute; left: 8px; bottom: 8px; padding: 2px 9px; border-radius: 999px; background: rgba(0, 0, 0, .6);
+  color: #fff; font-size: 14px; font-weight: 800; }
+.esc-card-title { font-weight: 900; font-size: 22px; line-height: 1.1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.esc-card-sub { font-size: 16px; font-weight: 600; opacity: .75; }
+.esc-foot { justify-content: flex-end; }
+.esc-play-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 34px; align-items: stretch; }
+.esc-play-main.no-lyrics { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+.esc-play-main.is-video { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.esc-media { min-height: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.esc-cover { width: 100%; height: min(100%, 520px); }
+.esc-media video { width: 100%; max-height: 100%; border-radius: 22px; background: #000; border: 3px solid #1c1210; }
+.esc-side { min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+.esc-title { margin: 0; font-family: var(--display, inherit); font-weight: 900; font-size: 54px; line-height: 1.02; }
+.esc-sub { margin: 0; font-size: 22px; font-weight: 700; opacity: .8; }
+.esc-progress { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 20px; font-variant-numeric: tabular-nums; }
+.esc-track { flex: 1; height: 14px; border-radius: 999px; border: 3px solid currentColor; overflow: hidden; background: rgba(255, 255, 255, .4); }
+.esc-bar { height: 100%; width: 0; background: #B3141C; transition: width .25s linear; }
+.esc-state { align-self: flex-start; padding: 6px 16px; border-radius: 999px; background: #1c1210; color: #fff; font-weight: 800; font-size: 20px; }
+.esc-lyrics { flex: 0 1 auto; min-height: 0; overflow-y: auto; white-space: pre-line; padding: 16px 22px; border-radius: 18px; border: 3px solid currentColor;
+  background: rgba(255, 255, 255, .55); color: #1c1210; font-size: 24px; line-height: 1.45; font-weight: 600; }
+.esc-lyrics.hidden, .esc-state.hidden { display: none; }

@@ -238,3 +238,25 @@ CREATE TABLE IF NOT EXISTS scores (
     created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 CREATE INDEX IF NOT EXISTS idx_scores_game_day ON scores (game, day);
+
+-- v1.8 : Escota occitan (sons et videos en occitan, rangés par rubrique)
+CREATE TABLE IF NOT EXISTS escota_rubrics (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    name        TEXT NOT NULL UNIQUE,
+    sort_order  INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS escota_items (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    title           TEXT NOT NULL,
+    rubric_id       INTEGER,
+    filename        TEXT NOT NULL,
+    media_kind      TEXT NOT NULL DEFAULT 'audio',
+    thumb_filename  TEXT,
+    lyrics          TEXT,
+    duration        INTEGER,
+    active          INTEGER NOT NULL DEFAULT 1,
+    sort_order      INTEGER NOT NULL DEFAULT 0,
+    created_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (rubric_id) REFERENCES escota_rubrics(id) ON DELETE SET NULL
+);

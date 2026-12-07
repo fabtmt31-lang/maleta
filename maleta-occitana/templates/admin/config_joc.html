@@ -20,7 +20,7 @@
     {%- if settings and settings.seconds is defined %}<button type="button" class="joc-tab" data-tab="reglages">Réglages</button>{% endif %}
     <button type="button" class="joc-tab" data-tab="contenu">Contenu</button>
     <button type="button" class="joc-tab" data-tab="boutons">Boutons</button>
-    <button type="button" class="joc-tab" data-tab="records">Recòrds</button>
+    {%- if settings and settings.records is defined %}<button type="button" class="joc-tab" data-tab="records">Recòrds</button>{% endif %}
   </div>
 
   {%- if settings and settings.seconds is defined %}
@@ -81,16 +81,23 @@
     {%- if game_id == 'memoria' %}
     <p>Thèmes proposés sur la borne : « Totes los objèctes », « Vilas e vilatges », et chaque étiquette qui a au moins {{ memoria_min }} objets actifs avec image. « 12 parelhs » n'est proposé que si le thème a au moins 12 éléments.</p>
     <ul class="joc-themes">{% for t in themes %}<li><strong>{{ t.label }}</strong> — {{ t.count }} élément(s){{ ' · 6 ou 12 parelhs' if t.count >= 12 else ' · 6 parelhs' }}</li>{% else %}<li class="muted">Aucun thème jouable pour l'instant.</li>{% endfor %}</ul>
-    <p><a class="button button-secondary" href="{{ url_for('admin.labels_list') }}">Étiquettes →</a> <a class="button button-secondary" href="{{ url_for('admin.villages_list') }}">Vilatges →</a></p>
+    <p><a class="button btn-secondary" href="{{ url_for('admin.labels_list') }}">Étiquettes →</a> <a class="button btn-secondary" href="{{ url_for('admin.villages_list') }}">Vilatges →</a></p>
+    {%- elif game_id == 'escota_occitan' %}
+    <p>Sons et vidéos en occitan, rangés par rubrique : <strong>{{ summary }}</strong>. Paroles ou résumé affichés pendant l'écoute s'ils sont saisis.</p>
+    <p><a class="button btn-secondary" href="{{ url_for('admin.escota_list') }}">Ouvrir Escota occitan →</a></p>
     {%- else %}
     <p>{{ content_label }} : <strong>{{ summary }}</strong>.</p>
-    <p><a class="button button-secondary" href="{{ url_for(content_endpoint) }}">Ouvrir la liste →</a></p>
+    <p><a class="button btn-secondary" href="{{ url_for(content_endpoint) }}">Ouvrir la liste →</a></p>
     {%- endif %}
   </div>
   <div class="joc-panel" data-panel="boutons">
+    {%- if not buttons_section %}
+    <p>Navigation commune de la borne : ◀ ▶ choisir, ▲ ▼ changer de rubrique, <strong>Valider</strong> écouter puis pause / lecture, ◀ ▶ pendant l'écoute : −10 s / +10 s, <strong>Retour</strong> revenir à la liste. Ces boutons se règlent dans <a href="{{ url_for('admin.config_maneta') }}">Manèta & clavièr</a> (navigation).</p>
+    {%- else %}
     <p>Les boutons de ce jeu se règlent dans <strong>Manèta & clavièr</strong>, volet « {{ game.label_oc }} ».</p>
-    <p><a class="button button-secondary" href="{{ url_for('admin.config_maneta') }}#volet-{{ buttons_section }}">Ouvrir le volet →</a>
-    {%- if game_id == 'quiz_calandreta' %} <a class="button button-secondary" href="{{ url_for('admin.config_maneta') }}#volet-duel">Volet Duèl (2 joueurs) →</a>{% endif %}</p>
+    <p><a class="button btn-secondary" href="{{ url_for('admin.config_maneta') }}#volet-{{ buttons_section }}">Ouvrir le volet →</a>
+    {%- if game_id == 'quiz_calandreta' %} <a class="button btn-secondary" href="{{ url_for('admin.config_maneta') }}#volet-duel">Volet Duèl (2 joueurs) →</a>{% endif %}</p>
+    {%- endif %}
   </div>
   <div class="joc-panel" data-panel="records">
     {%- if settings and settings.records is defined %}
@@ -122,8 +129,8 @@
     {%- endfor %}
     </div>
     <div class="form-actions">
-      <form method="post" action="{{ url_for('admin.config_joc_records', game_id=game_id) }}" onsubmit="return confirm('Remettre à zéro les recòrds du jour ?')"><input type="hidden" name="action" value="reset_day"><button class="button button-secondary" type="submit">Remettre le jour à zéro</button></form>
-      <form method="post" action="{{ url_for('admin.config_joc_records', game_id=game_id) }}" onsubmit="return confirm('Effacer TOUS les recòrds de ce jeu ?')"><input type="hidden" name="action" value="reset_all"><button class="button button-secondary" style="color:var(--red, #B3141C)" type="submit">Tout effacer…</button></form>
+      <form method="post" action="{{ url_for('admin.config_joc_records', game_id=game_id) }}" onsubmit="return confirm('Remettre à zéro les recòrds du jour ?')"><input type="hidden" name="action" value="reset_day"><button class="button btn-secondary" type="submit">Remettre le jour à zéro</button></form>
+      <form method="post" action="{{ url_for('admin.config_joc_records', game_id=game_id) }}" onsubmit="return confirm('Effacer TOUS les recòrds de ce jeu ?')"><input type="hidden" name="action" value="reset_all"><button class="button btn-secondary" style="color:var(--red, #B3141C)" type="submit">Tout effacer…</button></form>
     </div>
     {%- else %}<p class="muted">Pas de recòrds pour ce jeu.</p>{% endif %}
   </div>

@@ -197,6 +197,16 @@ def create_app():
         """v1.8 : dessins PNG transparents (Calandreta golut)."""
         return send_from_directory(config.OBJECT_DRAWINGS_DIR, filename)
 
+    @app.route("/media/escota/vignetas/<path:filename>")
+    def media_escota_thumb(filename):
+        """v1.8 : vignettes facultatives d'Escota occitan."""
+        return send_from_directory(config.ESCOTA_THUMBS_DIR, filename)
+
+    @app.route("/media/escota/<path:filename>")
+    def media_escota(filename):
+        """v1.8 : sons et videos d'Escota occitan."""
+        return send_from_directory(config.ESCOTA_DIR, filename)
+
     @app.route("/media/library/<path:filename>")
     def media_library_file(filename):
         """Etape 2 : photos/videos du 'Cadre fotó & vidèo' (diaporama)."""

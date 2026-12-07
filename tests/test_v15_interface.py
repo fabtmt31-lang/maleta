@@ -91,7 +91,7 @@ def test_menu_columns_reported_by_kiosk(tmp_path):
     controller.on_action("down")
     assert controller.menu_index == 0                  # rien en dessous
     controller.on_action("up")
-    assert controller.menu_index == 4                  # icone « Cadre fotó » (v1.8 : 4 tuiles)
+    assert controller.menu_index == 5                  # icone « Cadre fotó » (v1.8 : 5 tuiles)
     controller.set_menu_columns("x")                   # valeur invalide ignoree
     assert controller.menu_columns == 6
 

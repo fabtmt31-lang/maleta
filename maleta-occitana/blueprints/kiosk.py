@@ -100,6 +100,37 @@ def records_letters():
     return jsonify({"ok": True})
 
 
+def _int(value, default=None):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+@kiosk_bp.route("/escota/<what>", methods=["POST"])
+def escota_event(what):
+    """v1.8 : Escota occitan -- clic sur une carte (select) ou un filtre
+    (rubric), pause depuis le lecteur (pause), fin de lecture (ended)."""
+    controller = current_app.extensions["game_controller"]
+    data = request.get_json(silent=True) or {}
+    if what == "select":
+        controller.select_escota(_int(data.get("index"), -1))
+    elif what == "rubric":
+        controller.select_escota_rubric(_int(data.get("index"), -1))
+    elif what == "pause":
+        controller.escota_set_paused(bool(data.get("paused")))
+    elif what == "ended":
+        controller.escota_ended(_int(data.get("id")))
+    elif what == "duration":
+        item_id, seconds = _int(data.get("id")), data.get("seconds")
+        if item_id:
+            from managers import escota_manager
+            escota_manager.set_duration(item_id, seconds)
+    else:
+        return jsonify({"ok": False}), 404
+    return jsonify({"ok": True})
+
+
 @kiosk_bp.route("/dev/action/<action>", methods=["POST"])
 def dev_action(action):
     """Simule une action manette (mode dev, sans manette branchee) : back,

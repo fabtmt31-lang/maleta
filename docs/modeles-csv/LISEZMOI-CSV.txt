@@ -65,3 +65,14 @@ Les images et les sons des objets s'ajoutent ensuite depuis l'admin.
   affiche              oui / non (vide = non) : affiche plein ecran, toujours seule
   actif                oui / non (vide = oui)
   ordre                facultatif
+
+== escota_items.csv : Escota occitan ==
+  titre                obligatoire (ex. Se canta)
+  rubrique             facultatif : Cancons, Contes, Videos, Entrevistas... (creee si absente)
+  fichier              obligatoire : le son / la video doit deja etre sur la borne (sinon l'ajouter depuis l'admin)
+  type                 facultatif : audio ou video (deduit du fichier)
+  vignette             facultatif
+  paroles              facultatif : paroles ou resume
+  duree_secondes       facultatif
+  actif                oui / non (vide = oui)
+  ordre                facultatif

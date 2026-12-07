@@ -397,3 +397,13 @@ body {
 /* --- Diaporama --------------------------------------------------------------------- */
 .diaporama-caption { font-family: var(--display); font-weight: 400; background: rgba(16, 23, 46, .85); color: var(--cream); border: 1px solid var(--gold-line); }
 .diaporama-exit-hint { font-family: var(--body); background: rgba(16, 23, 46, .8); color: var(--cream); border: 1px solid var(--gold-line); }
+
+/* v1.8 : Escota occitan */
+.esc-chip { background: var(--panel); border-color: var(--gold-line); color: var(--cream); }
+.esc-chip.selected { background: var(--gold); color: var(--navy); border-color: var(--gold); }
+.esc-card { border-color: var(--gold-line); background: var(--navy-2); color: var(--cream); box-shadow: none; }
+.esc-card.selected { outline-color: var(--gold); }
+.esc-lyrics { background: var(--panel); border-color: var(--gold-line); color: var(--cream); }
+.esc-track { border-color: var(--gold-line); background: var(--navy-2); }
+.esc-bar { background: var(--gold); }
+.esc-state { background: var(--gold); color: var(--navy); }

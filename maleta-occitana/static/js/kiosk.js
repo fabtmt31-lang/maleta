@@ -32,6 +32,8 @@ const screens = {
   memoriaFin: document.getElementById("screen-memoria-fin"),
   quiz: document.getElementById("screen-quiz"),
   quizFin: document.getElementById("screen-quiz-fin"),
+  escota: document.getElementById("screen-escota"),
+  escotaPlay: document.getElementById("screen-escota-play"),
 };
 
 function showOnly(name) {
@@ -209,6 +211,7 @@ function playObjectAudio(filename) {
 function renderState(payload) {
   externeActive = payload.state === "externe";
   if (!AUDIO_STATES.includes(payload.state)) pauseObjectAudio();
+  if (payload.state !== "escota_play") stopEscota();
   if (payload.state === "descoberta" && payload.object) {
     showDescoberta(payload.object);
   } else if (payload.state === "veille") {
@@ -245,6 +248,10 @@ function renderState(payload) {
     showQuiz(payload);
   } else if (payload.state === "quiz_fin") {
     showQuizFin(payload);
+  } else if (payload.state === "escota") {
+    showEscota(payload);
+  } else if (payload.state === "escota_play") {
+    showEscotaPlay(payload);
   } else if (payload.state === "externe") {
     showExterne(payload);
   } else {
@@ -1376,6 +1383,7 @@ if (typeof io === "function") {
     soundToastTimer = setTimeout(() => toast.classList.add("hidden"), 4000);
   });
 
+  socket.on("escota_control", escotaControl);
   socket.on("open_admin", () => {
     window.location.href = "/admin";
   });
@@ -1385,4 +1393,158 @@ if (typeof io === "function") {
     "-- l'ecran reste utilisable mais sans mises a jour en direct. " +
     "Voir README.md pour la reinstaller."
   );
+}
+
+
+// --- v1.8 : Escota occitan --------------------------------------------------------
+// Liste : cartes (vignette, ou couleur + icone selon la rubrique), filtre par
+// rubrique. Lecture : la borne pilote pause / -10 s / +10 s par l'evenement
+// "escota_control" ; la fin de lecture est signalee au serveur (retour a la liste).
+var escotaItemId = null; // var : lu par renderState avant cette ligne (etat initial)
+
+function escotaPost(what, data) {
+  return fetch("/escota/" + what, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data || {}),
+  }).catch(() => {});
+}
+
+function escotaFormat(seconds) {
+  if (!isFinite(seconds) || seconds < 0) return "";
+  seconds = Math.floor(seconds);
+  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+}
+
+function escotaCardVisual(item, big) {
+  const box = document.createElement("span");
+  box.className = "esc-visual" + (big ? " esc-visual-big" : "");
+  box.style.setProperty("--esc-color", item.color || "#3f7fbf");
+  if (item.thumb) {
+    const img = document.createElement("img");
+    img.src = item.thumb;
+    img.alt = "";
+    box.appendChild(img);
+  } else {
+    box.textContent = item.emoji || "🎵";
+  }
+  if (item.kind === "video") {
+    const tag = document.createElement("span");
+    tag.className = "esc-kind";
+    tag.textContent = "▶ vidèo";
+    box.appendChild(tag);
+  }
+  return box;
+}
+
+function showEscota(payload) {
+  showOnly("escota");
+  const chips = $("escota-chips");
+  chips.innerHTML = "";
+  (payload.rubrics || []).forEach((rubric, index) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "esc-chip" + (index === payload.rubric_index ? " selected" : "");
+    chip.textContent = rubric.name;
+    chip.addEventListener("click", () => escotaPost("rubric", { index }));
+    chips.appendChild(chip);
+  });
+  const grid = $("escota-grid");
+  grid.innerHTML = "";
+  (payload.items || []).forEach((item, index) => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "esc-card" + (index === payload.selected_index ? " selected" : "");
+    card.style.setProperty("--esc-color", item.color || "#3f7fbf");
+    const title = document.createElement("span");
+    title.className = "esc-card-title";
+    title.textContent = item.title;
+    const sub = document.createElement("span");
+    sub.className = "esc-card-sub";
+    sub.textContent = [item.rubric, item.duration_text].filter(Boolean).join(" · ");
+    card.append(escotaCardVisual(item), title, sub);
+    card.addEventListener("click", () => escotaPost("select", { index }));
+    grid.appendChild(card);
+  });
+  const selected = grid.querySelector(".esc-card.selected");
+  if (selected) selected.scrollIntoView({ block: "nearest" });
+}
+
+function escotaMediaElement() {
+  return escotaItemId === null ? null : (!$("escota-video").classList.contains("hidden") ? $("escota-video") : $("escota-audio"));
+}
+
+function showEscotaPlay(payload) {
+  showOnly("escotaPlay");
+  const item = payload.playing;
+  if (!item) return;
+  $("escota-title").textContent = item.title;
+  $("escota-sub").textContent = [item.rubric, item.kind === "video" ? "vidèo" : "son"].filter(Boolean).join(" · ");
+  const lyrics = $("escota-lyrics");
+  lyrics.textContent = item.lyrics || "";
+  lyrics.classList.toggle("hidden", !item.lyrics);
+  $("escota-lyrics-hint").classList.toggle("hidden", !item.lyrics);
+  $("escota-play-main").classList.toggle("no-lyrics", !item.lyrics);
+  $("escota-play-main").classList.toggle("is-video", item.kind === "video");
+  $("escota-paused").classList.toggle("hidden", !payload.paused);
+  if (escotaItemId !== item.id) {
+    stopEscota();
+    escotaItemId = item.id;
+    const cover = $("escota-cover");
+    cover.innerHTML = "";
+    cover.appendChild(escotaCardVisual(item, true));
+    const video = $("escota-video");
+    const audio = $("escota-audio");
+    const isVideo = item.kind === "video";
+    video.classList.toggle("hidden", !isVideo);
+    cover.classList.toggle("hidden", isVideo);
+    const el = isVideo ? video : audio;
+    el.src = item.url;
+    el.currentTime = 0;
+    el.onloadedmetadata = () => {
+      $("escota-total").textContent = escotaFormat(el.duration);
+      if (!item.duration && isFinite(el.duration)) escotaPost("duration", { id: item.id, seconds: el.duration });
+    };
+    el.ontimeupdate = () => {
+      $("escota-time").textContent = escotaFormat(el.currentTime);
+      $("escota-bar").style.width = el.duration ? (100 * el.currentTime / el.duration) + "%" : "0%";
+    };
+    el.onended = () => escotaPost("ended", { id: item.id });
+    $("escota-time").textContent = "0:00";
+    $("escota-total").textContent = item.duration_text || "";
+    $("escota-bar").style.width = "0%";
+    if (!payload.paused) el.play().catch(() => {});
+    // Clic / toucher sur le lecteur : pause ou reprise.
+    $("escota-media-box").onclick = () => escotaPost("pause", { paused: !el.paused });
+  } else {
+    const el = escotaMediaElement();
+    if (el && payload.paused && !el.paused) el.pause();
+    if (el && !payload.paused && el.paused && !el.ended) el.play().catch(() => {});
+  }
+}
+
+function escotaControl(data) {
+  const el = escotaMediaElement();
+  if (!el || !data) return;
+  if (data.cmd === "scroll") {
+    $("escota-lyrics").scrollBy({ top: (data.delta || 0) * 140, behavior: "smooth" });
+    return;
+  }
+  if (data.cmd === "pause") el.pause();
+  else if (data.cmd === "play") el.play().catch(() => {});
+  else if (data.cmd === "seek") {
+    const target = Math.max(0, el.currentTime + (data.delta || 0));
+    el.currentTime = el.duration ? Math.min(target, Math.max(0, el.duration - 0.25)) : target;
+  }
+  $("escota-paused").classList.toggle("hidden", data.cmd !== "pause" && !el.paused);
+}
+
+function stopEscota() {
+  if (escotaItemId === null) return;
+  escotaItemId = null;
+  ["escota-audio", "escota-video"].forEach((id) => {
+    const el = $(id);
+    el.onended = el.ontimeupdate = el.onloadedmetadata = null;
+    el.pause();
+    el.removeAttribute("src");
+    el.load();
+  });
 }

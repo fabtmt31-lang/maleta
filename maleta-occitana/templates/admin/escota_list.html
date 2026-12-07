@@ -1,0 +1,65 @@
+{% extends "admin/base.html" %}
+{% block title %}Escota occitan{% endblock %}
+{% block content %}
+<!-- v1.8 : sons et videos en occitan (blueprints/admin.py escota_*,
+     managers/escota_manager.py). Tuile « Escota occitan » de la borne. -->
+<div class="page-header">
+  <div><h1>Escota occitan</h1>
+  <p class="muted" style="margin-top:4px">Chansons, contes, vidéos, entretiens… en occitan. Sur la borne : choisir, écouter, voir les paroles si elles sont saisies.</p></div>
+  <a class="button" href="{{ url_for('admin.escota_new') }}">+ Ajouter un son ou une vidéo</a>
+</div>
+
+<table class="admin-table esc-table">
+  <thead><tr><th></th><th>Titre</th><th>Rubrique</th><th>Durée</th><th>Paroles</th><th>Actif</th><th></th></tr></thead>
+  <tbody>
+  {%- for item in items %}
+    <tr class="{{ 'inactive' if not item.active }}">
+      <td class="esc-thumb-cell">
+        {%- if item.thumb_filename %}<img class="esc-thumb" src="{{ url_for('media_escota_thumb', filename=item.thumb_filename) }}" alt="">
+        {%- else %}<span class="esc-thumb esc-thumb-none">{{ '🎬' if item.media_kind == 'video' else '🎵' }}</span>{% endif %}
+      </td>
+      <td><strong>{{ item.title }}</strong><br><small class="muted">{{ 'vidéo' if item.media_kind == 'video' else 'son' }} · {{ item.filename.split('_', 1)[-1] }}</small></td>
+      <td>{{ item.rubric_name or '—' }}</td>
+      <td>{{ fmt(item.duration) or '—' }}</td>
+      <td>{{ '✓' if item.lyrics else '—' }}</td>
+      <td>
+        <form method="post" action="{{ url_for('admin.escota_toggle_active', item_id=item.id) }}">
+          <button type="submit" class="toggle {{ 'on' if item.active else 'off' }}">{{ 'actif' if item.active else 'inactif' }}</button>
+        </form>
+      </td>
+      <td class="row-actions">
+        <a href="{{ url_for('admin.escota_edit', item_id=item.id) }}">Modifier</a>
+        <form method="post" action="{{ url_for('admin.escota_delete', item_id=item.id) }}" onsubmit="return confirm('Supprimer cet élément (et son fichier) ?');">
+          <button type="submit" class="link-danger">Supprimer</button>
+        </form>
+      </td>
+    </tr>
+  {%- else %}
+    <tr><td colspan="7" class="muted">Rien pour l'instant — ajoute un premier son ou une vidéo (mp3, ogg, wav, m4a, mp4, webm).</td></tr>
+  {%- endfor %}
+  </tbody>
+</table>
+
+<div class="card elev" id="rubricas" style="margin-top:22px">
+  <div class="card-kicker">Rubriques</div>
+  <p class="muted">Filtres proposés sur la borne (seules les rubriques qui ont au moins un élément actif s'affichent). Supprimer une rubrique ne supprime pas ses éléments.</p>
+  <ul class="esc-rubrics">
+  {%- for r in rubrics %}
+    <li>
+      <form method="post" action="{{ url_for('admin.escota_rubrics') }}" class="esc-rubric-form">
+        <input type="hidden" name="rubric_id" value="{{ r.id }}">
+        <input class="input" type="text" name="name" value="{{ r.name }}" required aria-label="Nom de la rubrique">
+        <span class="muted">{{ r.n_items }} élément(s)</span>
+        <button class="button btn-secondary" type="submit" name="action" value="rename">Renommer</button>
+        <button class="link-danger" type="submit" name="action" value="delete" onclick="return confirm('Supprimer la rubrique « {{ r.name }} » ?')">Supprimer</button>
+      </form>
+    </li>
+  {%- else %}<li class="muted">Aucune rubrique.</li>{% endfor %}
+  </ul>
+  <form method="post" action="{{ url_for('admin.escota_rubrics') }}" class="esc-rubric-form">
+    <input type="hidden" name="action" value="add">
+    <input class="input" type="text" name="name" placeholder="Nouvelle rubrique (ex. Teatre)" required>
+    <button class="button" type="submit">+ Ajouter</button>
+  </form>
+</div>
+{% endblock %}

@@ -19,7 +19,7 @@ from flask import (
 
 import config
 from managers import (
-    content_transfer, hidden_games, label_manager, records_manager, update_manager, stats_manager, rom_manager, sound_manager, wifi_manager, media_manager, mediatheque_manager, object_manager, quiz_manager, settings_manager,
+    content_transfer, escota_manager, hidden_games, label_manager, records_manager, update_manager, stats_manager, rom_manager, sound_manager, wifi_manager, media_manager, mediatheque_manager, object_manager, quiz_manager, settings_manager,
     vertadier_manager, village_manager,
 )
 from managers.tag_reader import SimulatedTagReader
@@ -93,6 +93,7 @@ def inject_sidebar_counts():
             "vertadier": len(vertadier_manager.list_words()),
             "villages": len(village_manager.list_villages()),
             "quiz": len(quiz_manager.list_questions()),
+            "escota": escota_manager.counts()["total"],
         }
     }
 
@@ -786,6 +787,115 @@ def _save_village_form(village_id=None):
         village_manager.update_village(village_id, name_fr, name_oc, source, active)
 
 
+# --- Escota occitan (v1.8) ----------------------------------------------------------
+
+@admin_bp.route("/escota")
+@login_required
+def escota_list():
+    return render_template("admin/escota_list.html", items=escota_manager.list_items(),
+                           rubrics=escota_manager.list_rubrics(), fmt=escota_manager.format_duration)
+
+
+@admin_bp.route("/escota/new", methods=["GET", "POST"])
+@login_required
+def escota_new():
+    if request.method == "POST" and _save_escota_form():
+        return redirect(url_for("admin.escota_list"))
+    return render_template("admin/escota_form.html", item=None, rubrics=escota_manager.list_rubrics(),
+                           form=request.form if request.method == "POST" else {})
+
+
+@admin_bp.route("/escota/<int:item_id>/edit", methods=["GET", "POST"])
+@login_required
+def escota_edit(item_id):
+    item = escota_manager.get_item(item_id)
+    if item is None:
+        flash("Élément introuvable (déjà supprimé ?)")
+        return redirect(url_for("admin.escota_list"))
+    if request.method == "POST" and _save_escota_form(item):
+        return redirect(url_for("admin.escota_list"))
+    return render_template("admin/escota_form.html", item=item, rubrics=escota_manager.list_rubrics(),
+                           form=request.form if request.method == "POST" else {})
+
+
+@admin_bp.route("/escota/<int:item_id>/delete", methods=["POST"])
+@login_required
+def escota_delete(item_id):
+    escota_manager.delete_item(item_id)
+    flash("Élément supprimé")
+    return redirect(url_for("admin.escota_list"))
+
+
+@admin_bp.route("/escota/<int:item_id>/toggle_active", methods=["POST"])
+@login_required
+def escota_toggle_active(item_id):
+    item = escota_manager.get_item(item_id)
+    if item is None:
+        flash("Élément introuvable (déjà supprimé ?)")
+    else:
+        escota_manager.set_active(item_id, not item["active"])
+    return redirect(url_for("admin.escota_list"))
+
+
+@admin_bp.route("/escota/rubricas", methods=["POST"])
+@login_required
+def escota_rubrics():
+    """Rubriques : ajouter, renommer, supprimer (les elements restent)."""
+    action = request.form.get("action")
+    try:
+        if action == "add":
+            name = request.form.get("name", "")
+            if escota_manager.find_rubric(name):
+                flash(f"La rubrique « {escota_manager.find_rubric(name)['name']} » existe déjà.")
+            elif escota_manager.get_or_create_rubric(name):
+                flash("Rubrique ajoutée.")
+        elif action == "rename":
+            escota_manager.rename_rubric(int(request.form.get("rubric_id", "0")), request.form.get("name", ""))
+            flash("Rubrique renommée.")
+        elif action == "delete":
+            escota_manager.delete_rubric(int(request.form.get("rubric_id", "0")))
+            flash("Rubrique supprimée (ses éléments restent, sans rubrique).")
+    except ValueError as exc:
+        flash(str(exc))
+    return redirect(url_for("admin.escota_list") + "#rubricas")
+
+
+def _save_escota_form(item=None):
+    """Enregistre le formulaire ; False (avec un message) s'il manque quelque chose."""
+    title = request.form.get("title", "").strip()
+    if not title:
+        flash("Le titre est obligatoire.")
+        return False
+    new_rubric = request.form.get("new_rubric", "").strip()
+    if new_rubric:
+        rubric_id = escota_manager.get_or_create_rubric(new_rubric)
+    else:
+        try:
+            rubric_id = int(request.form.get("rubric_id") or 0) or None
+        except ValueError:
+            rubric_id = None
+    try:
+        filename = escota_manager.save_media(request.files.get("media"))
+        thumb = escota_manager.save_thumb(request.files.get("thumb"))
+    except ValueError as exc:
+        flash(f"Fichier refusé : {exc}")
+        return False
+    duration = request.form.get("duration")
+    lyrics = request.form.get("lyrics", "")
+    if item is None:
+        if not filename:
+            flash("Choisis un fichier son ou vidéo.")
+            return False
+        escota_manager.create_item(title, filename, rubric_id, thumb, lyrics, duration)
+        flash(f"« {title} » ajouté.")
+    else:
+        escota_manager.update_item(item["id"], title, rubric_id, lyrics, request.form.get("active") == "on",
+                                   filename=filename, thumb_filename=thumb,
+                                   clear_thumb=bool(request.form.get("clear_thumb")), duration=duration)
+        flash(f"« {title} » enregistré.")
+    return True
+
+
 # --- Quiz Calandreta (v0.8) -----------------------------------------------------
 #
 # Contenu volontairement vide a la livraison -- meme principe que
@@ -1055,6 +1165,7 @@ GAME_PAGES = {
     "vertadier": {"content": ("admin.vertadier_list", "Mots"), "buttons": "vertadier"},
     "quiz_calandreta": {"content": ("admin.quiz_list", "Questions (1 et 2 joueurs)"), "buttons": "quiz"},
     "memoria": {"content": ("admin.labels_list", "Thèmes (étiquettes)"), "buttons": "memoria"},
+    "escota_occitan": {"content": ("admin.escota_list", "Sons et vidéos"), "buttons": None},
 }
 
 
@@ -1071,6 +1182,7 @@ def _game_summaries():
         "vertadier": f"{words} mot(s)",
         "quiz_calandreta": f"{questions} question(s)",
         "memoria": f"{len(_memoria_themes())} thème(s) · {villages} vilatge(s)",
+        "escota_occitan": f"{escota_manager.counts()['active']} élément(s) actif(s)",
     }
 
 

@@ -67,6 +67,11 @@ MEDIA_KINDS = {
         config.ALLOWED_MEDIA_IMAGE_EXTENSIONS | config.ALLOWED_MEDIA_VIDEO_EXTENSIONS,
     ),
     "branding": ("media/branding", lambda: config.BRANDING_DIR, config.ALLOWED_BRANDING_EXTENSIONS),
+    # v1.8 : Escota occitan (sons, videos, vignettes)
+    "escota": ("media/escota", lambda: getattr(config, "ESCOTA_DIR", config.MEDIA_LIBRARY_DIR),
+               {"mp3", "ogg", "wav", "m4a", "mp4", "webm"}),
+    "escota_thumb": ("media/escota/vignetas", lambda: getattr(config, "ESCOTA_THUMBS_DIR", config.MEDIA_LIBRARY_DIR),
+                     config.ALLOWED_IMAGE_EXTENSIONS),
 }
 
 # Une section par table de contenu. `fields` : colonnes exportees (hors id,
@@ -120,6 +125,15 @@ SECTIONS = [
         "required": ["filename", "media_type"],
         "key": ["filename"],
         "files": {"filename": "library"},
+    },
+    {
+        # v1.8 : la rubrique est exportee par son nom ("rubric"), retrouvee
+        # ou creee a l'import (comme les etiquettes des objets).
+        "name": "escota_items", "table": "escota_items", "label": "Escota occitan",
+        "fields": ["title", "filename", "media_kind", "thumb_filename", "lyrics", "duration", "active", "sort_order"],
+        "required": ["title", "filename"],
+        "key": ["title", "filename"],
+        "files": {"filename": "escota", "thumb_filename": "escota_thumb"},
     },
 ]
 SECTIONS_BY_NAME = {s["name"]: s for s in SECTIONS}
@@ -195,6 +209,17 @@ CSV_COLUMNS = {
         ("active", "actif", "oui / non (vide = oui)"),
         ("sort_order", "ordre", "facultatif"),
     ],
+    "escota_items": [
+        ("title", "titre", "obligatoire (ex. Se canta)"),
+        ("rubric", "rubrique", "facultatif : Cancons, Contes, Videos, Entrevistas... (creee si absente)"),
+        ("filename", "fichier", "obligatoire : le son / la video doit deja etre sur la borne (sinon l'ajouter depuis l'admin)"),
+        ("media_kind", "type", "facultatif : audio ou video (deduit du fichier)"),
+        ("thumb_filename", "vignette", "facultatif"),
+        ("lyrics", "paroles", "facultatif : paroles ou resume"),
+        ("duration", "duree_secondes", "facultatif"),
+        ("active", "actif", "oui / non (vide = oui)"),
+        ("sort_order", "ordre", "facultatif"),
+    ],
 }
 # Autres en-tetes acceptes a l'import (en plus du nom technique du champ et
 # de l'en-tete ci-dessus), deja normalises (minuscules, sans accent, "_").
@@ -207,6 +232,8 @@ CSV_ALIASES = {
     "sort_order": ["ordre"],
     "display_seconds": ["duree"],
     "caption": ["legende"],
+    "lyrics": ["paraulas", "resume"],
+    "rubric": ["rubrica", "categorie"],
 }
 # Mots du nom de fichier qui designent une section (import CSV automatique).
 CSV_FILENAME_HINTS = [
@@ -215,6 +242,7 @@ CSV_FILENAME_HINTS = [
     ("vilatge", "villages"), ("village", "villages"),
     ("etiquet", "labels"), ("label", "labels"),
     ("objecte", "objects"), ("objet", "objects"), ("object", "objects"),
+    ("escota", "escota_items"), ("ecoute", "escota_items"),
     ("media", "media_items"), ("foto", "media_items"), ("photo", "media_items"), ("diapo", "media_items"),
 ]
 _YES = {"1", "oui", "o", "yes", "y", "true", "vrai", "x", "vertadier", "oc"}
@@ -259,6 +287,10 @@ def build_export(include_media=True, include_settings=True):
                     t["uid"] for t in db.execute("SELECT uid FROM tags WHERE object_id = ?", (row["id"],))
                     if not _is_fake_tag(t["uid"])
                 ]
+            if section["name"] == "escota_items":
+                rubric = db.execute("SELECT r.name FROM escota_items i JOIN escota_rubrics r ON r.id = i.rubric_id "
+                                    "WHERE i.id = ?", (row["id"],)).fetchone()
+                item["rubric"] = rubric["name"] if rubric else None
             items.append(item)
         data[section["name"]] = items
 
@@ -704,6 +736,10 @@ def _import_one(data, archive, sections, import_settings, import_tags):
             existing_keys.add(key)
             item["sort_order"] = max_order + int(item.get("sort_order") or 0) + 1
             cols = section["fields"]
+            if section_name == "escota_items":
+                item["media_kind"] = "video" if os.path.splitext(item["filename"])[1].lower() in (".mp4", ".webm") else "audio"
+                item["rubric_id"] = _rubric_id_nocommit(db, raw_item.get("rubric"))
+                cols = cols + ["rubric_id"]
             cur = db.execute(
                 f"INSERT INTO {section['table']} ({', '.join(cols)}) VALUES ({', '.join('?' for _ in cols)})",
                 [item.get(c) for c in cols],
@@ -829,6 +865,22 @@ def _attach_labels_nocommit(db, object_id, names):
         db.execute("INSERT OR IGNORE INTO object_labels (object_id, label_id) VALUES (?, ?)", (object_id, existing[key]))
 
 
+def _rubric_id_nocommit(db, name):
+    """v1.8 : rubrique d'Escota occitan retrouvee par son nom (sans accents ni
+    majuscules), creee si absente."""
+    name = " ".join(str(name or "").split())[:40]
+    if not name:
+        return None
+    def norm(text):
+        text = unicodedata.normalize("NFD", str(text or ""))
+        return "".join(c for c in text if unicodedata.category(c) != "Mn").casefold()
+    for row in db.execute("SELECT id, name FROM escota_rubrics"):
+        if norm(row["name"]) == norm(name):
+            return row["id"]
+    order = db.execute("SELECT COALESCE(MAX(sort_order), 0) + 1 AS n FROM escota_rubrics").fetchone()["n"]
+    return db.execute("INSERT INTO escota_rubrics (name, sort_order) VALUES (?, ?)", (name, order)).lastrowid
+
+
 def _key(section, item):
     return tuple(str(item.get(f) or "").strip().casefold() for f in section["key"])
 
@@ -845,7 +897,7 @@ def _clean_item(section, raw):
             item[field] = 1 if value in (1, True, "1", "true", "True") else 0
             if field == "active" and value is None:
                 item[field] = 1
-        elif field in ("sort_order", "display_seconds"):
+        elif field in ("sort_order", "display_seconds", "duration"):
             try:
                 item[field] = int(value) if value not in (None, "") else None
             except (TypeError, ValueError):

@@ -253,7 +253,7 @@
 
   <!-- Icones des tuiles (clonees par kiosk.js, une par MENU_ACTIVITIES[].id). -->
   <template id="tile-icons">
-    {%- for activity_id in ['troba_objecte', 'vertadier', 'duel_occitan', 'memoria', 'memoria_vilatge', 'quiz_calandreta'] %}
+    {%- for activity_id in ['troba_objecte', 'vertadier', 'duel_occitan', 'memoria', 'memoria_vilatge', 'quiz_calandreta', 'escota_occitan', 'arcade'] %}
     <span data-icon="{{ activity_id }}">{{ m.icon(activity_id, sw=(1.8 if template == 'nuech' else 2.4)) }}</span>
     {%- endfor %}
     <span data-icon="_fallback">{{ m.icon('_fallback') }}</span>
@@ -504,6 +504,51 @@
       <footer class="rec-foot hints">
         <span class="hint">{{ m.key('◀▶') }}<span>jòc</span></span>
         <span class="hint">{{ m.key(action_labels.back) }}<span>tornar al menú</span></span>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ============ v1.8 : Escota occitan (liste, puis lecture) ============ -->
+  <section id="screen-escota" class="screen hidden">
+    <div class="stage esc-stage">
+      <header class="esc-head">
+        <div class="rec-eyebrow">{{ m.icon('escota_occitan', sw=2) }} Escota occitan</div>
+        <div class="esc-chips" id="escota-chips"></div>
+      </header>
+      <div class="esc-grid" id="escota-grid"></div>
+      <footer class="esc-foot hints">
+        <span class="hint">{{ m.key('◀▶') }}<span>causir</span></span>
+        <span class="hint">{{ m.key('▲▼') }}<span>rubrica</span></span>
+        <span class="hint">{{ m.key(action_labels.select) }}<span>escotar</span></span>
+        <span class="hint">{{ m.key(action_labels.back) }}<span>retorn al menú</span></span>
+      </footer>
+    </div>
+  </section>
+
+  <section id="screen-escota-play" class="screen hidden">
+    <div class="stage esc-stage esc-play">
+      <div class="rec-eyebrow">{{ m.icon('escota_occitan', sw=2) }} Escota occitan</div>
+      <div class="esc-play-main" id="escota-play-main">
+        <div class="esc-media" id="escota-media-box">
+          <div class="esc-cover" id="escota-cover"></div>
+          <video id="escota-video" class="hidden" playsinline></video>
+          <audio id="escota-audio" preload="auto"></audio>
+        </div>
+        <div class="esc-side">
+          <h1 class="esc-title" id="escota-title"></h1>
+          <p class="esc-sub" id="escota-sub"></p>
+          <div class="esc-progress"><span id="escota-time">0:00</span>
+            <div class="esc-track"><div class="esc-bar" id="escota-bar"></div></div>
+            <span id="escota-total"></span></div>
+          <div class="esc-state hidden" id="escota-paused">⏸ Pausa</div>
+          <div class="esc-lyrics hidden" id="escota-lyrics"></div>
+        </div>
+      </div>
+      <footer class="esc-foot hints">
+        <span class="hint">{{ m.key(action_labels.select) }}<span>pausa</span></span>
+        <span class="hint">{{ m.key('◀▶') }}<span>−10 s / +10 s</span></span>
+        <span class="hint" id="escota-lyrics-hint">{{ m.key('▲▼') }}<span>paraulas</span></span>
+        <span class="hint">{{ m.key(action_labels.back) }}<span>tornar a la lista</span></span>
       </footer>
     </div>
   </section>

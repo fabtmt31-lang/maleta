@@ -49,6 +49,28 @@ une des deux mauvaises, tirée au hasard. Les questions propres au Duèl des
 anciens exports sont ignorées à l'import, sans erreur. Les boutons de la
 manette restent propres à chaque jeu.
 
+## Escota occitan (v1.8)
+
+Une tuile du menu pour écouter des sons et regarder des vidéos en occitan :
+chansons, contes, entretiens…
+
+- **Admin** : *Contengut > Escota occitan*.
+  - Fichiers acceptés : mp3, ogg, wav, m4a (son), mp4, webm (vidéo).
+  - Une vignette est facultative. Sans vignette, la carte prend une couleur
+    et une icône selon la rubrique.
+  - Paroles ou résumé facultatifs, affichés pendant l'écoute.
+  - Rubriques de départ : Cançons, Contes, Vidèos, Entrevistas. On peut en
+    ajouter, en renommer ou en supprimer. Deux rubriques ne peuvent pas avoir
+    le même nom (accents et majuscules ne comptent pas).
+- **Borne** :
+  - ◀▶ choisit, ▲▼ change de rubrique, 1 lance l'écoute.
+  - Pendant l'écoute : 1 met en pause, ◀▶ recule ou avance de 10 s, ▲▼ fait
+    défiler les paroles, retour revient à la liste.
+  - Pas de retour automatique au menu pendant l'écoute. En pause, retour au
+    menu après 3 minutes.
+- Chaque écoute compte dans les statistiques. Le contenu part dans l'export
+  (et dans le tableur `escota_items.csv`).
+
 ## Recòrds (v1.8)
 
 À activer jeu par jeu, dans l'onglet **Recòrds** de la rubrique du jeu

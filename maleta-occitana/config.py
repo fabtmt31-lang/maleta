@@ -60,6 +60,11 @@ ALLOWED_AUDIO_EXTENSIONS = {"mp3", "wav", "ogg", "m4a"}
 MEDIA_LIBRARY_DIR = os.path.join(MEDIA_ROOT, "library")
 ALLOWED_MEDIA_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 ALLOWED_MEDIA_VIDEO_EXTENSIONS = {"mp4", "webm", "mov"}
+# v1.8 : Escota occitan (cancons, contes, videos, entrevistas)
+ESCOTA_DIR = os.path.join(MEDIA_ROOT, "escota")
+ESCOTA_THUMBS_DIR = os.path.join(ESCOTA_DIR, "vignetas")
+ALLOWED_ESCOTA_AUDIO_EXTENSIONS = {"mp3", "ogg", "wav", "m4a"}
+ALLOWED_ESCOTA_VIDEO_EXTENSIONS = {"mp4", "webm"}
 
 # v0.2 : logo d'ecole / croix occitane personnalises (menu Configuration de
 # l'admin), pour remplacer le SVG generique de l'ecran titre. Dossier a part

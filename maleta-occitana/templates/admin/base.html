@@ -44,6 +44,9 @@
         <a class="sidebar-link {{ 'active' if request.endpoint in ('admin.villages_list', 'admin.village_new', 'admin.village_edit') }}" href="{{ url_for('admin.villages_list') }}">
           {{ m.icon('houses', sw=2) }}<span>Vilatges (Memòria)</span> <span class="sidebar-badge {{ 'sidebar-badge-accent-2' if sidebar_counts.villages == 0 }}">{{ sidebar_counts.villages }}</span>
         </a>
+        <a class="sidebar-link {{ 'active' if (request.endpoint or '').startswith('admin.escota') }}" href="{{ url_for('admin.escota_list') }}">
+          {{ m.icon('speaker', sw=2) }}<span>Escota occitan</span> <span class="sidebar-badge">{{ sidebar_counts.escota }}</span>
+        </a>
         <a class="sidebar-link {{ 'active' if request.endpoint in ('admin.quiz_list', 'admin.quiz_new', 'admin.quiz_edit') }}" href="{{ url_for('admin.quiz_list') }}">
           {{ m.icon('question', sw=2) }}<span>Quiz &amp; Duèl</span> <span class="sidebar-badge {{ 'sidebar-badge-accent-2' if sidebar_counts.quiz == 0 }}">{{ sidebar_counts.quiz }}</span>
         </a>

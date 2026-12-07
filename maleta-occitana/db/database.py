@@ -27,14 +27,24 @@ def close_db(exception=None):
         db.close()
 
 
+ESCOTA_DEFAULT_RUBRICS = ("Cançons", "Contes", "Vidèos", "Entrevistas")
+
+
 def init_db():
     """Cree les tables si elles n'existent pas encore. Ne supprime jamais rien."""
     with open(config.SCHEMA_PATH, "r", encoding="utf-8") as f:
         schema = f.read()
     conn = sqlite3.connect(config.DATABASE_PATH)
     try:
+        had_escota = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'escota_rubrics'").fetchone()
         conn.executescript(schema)
         _add_missing_columns(conn)
+        if not had_escota:
+            # v1.8 : rubriques de depart d'Escota occitan (une seule fois :
+            # une rubrique supprimee ne revient pas)
+            conn.executemany("INSERT OR IGNORE INTO escota_rubrics (name, sort_order) VALUES (?, ?)",
+                             [(name, i) for i, name in enumerate(ESCOTA_DEFAULT_RUBRICS, 1)])
         conn.commit()
     finally:
         conn.close()

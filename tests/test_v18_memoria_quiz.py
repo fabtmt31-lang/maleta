@@ -121,7 +121,7 @@ def test_quiz_players(tmp_path):
         "question_fr": "Q ?", "choice_a": "a", "choice_b": "b", "choice_c": "c", "correct_choice": "a"})
     gc = controller(app)
     from managers.game_controller import MENU_ACTIVITIES
-    assert [a["id"] for a in MENU_ACTIVITIES] == ["troba_objecte", "vertadier", "memoria", "quiz_calandreta"]
+    assert [a["id"] for a in MENU_ACTIVITIES] == ["troba_objecte", "vertadier", "memoria", "quiz_calandreta", "escota_occitan"]
     gc.go_to_menu()
     gc.menu_index = 3
     gc.on_action("select")

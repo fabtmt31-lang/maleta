@@ -162,7 +162,7 @@ import threading
 import time
 
 import config
-from managers import records_manager
+from managers import escota_manager, records_manager
 from managers import label_manager, media_manager, object_manager, quiz_manager, vertadier_manager, village_manager
 
 logger = logging.getLogger(__name__)
@@ -194,6 +194,11 @@ STATE_QUIZ_PLAYERS = "quiz_players"
 # du jour, et tableaux « Uèi » / « De totjorn » (icone trophee du menu).
 STATE_INITIALS = "initials"
 STATE_RECORDS = "records"
+# v1.8 : Escota occitan -- liste (filtre par rubrique) puis lecture
+STATE_ESCOTA = "escota"
+STATE_ESCOTA_PLAY = "escota_play"
+ESCOTA_PAUSE_IDLE_SECONDS = 180   # en pause, retour au menu apres 3 min
+ESCOTA_SEEK_SECONDS = 10
 INITIALS_SKIP_ACTIONS = ("vertadier_no", "quiz_b", "duel_p1_b", "back")  # « 2 : passar »
 INITIALS_IDLE_SECONDS = 60
 RECORDS_DISPLAY_SECONDS = 25
@@ -213,6 +218,7 @@ GAME_IN_PROGRESS_STATES = (
     STATE_QUIZ,
     STATE_EXTERNE,
     STATE_INITIALS,
+    STATE_ESCOTA_PLAY,
 )
 
 # Activites du menu "Tria un jòc" -- UNIQUEMENT des jeux (v0.8 : "Cadre fotó"
@@ -254,6 +260,7 @@ MENU_ACTIVITIES = [
     {"id": "vertadier", "label_oc": "Ven de l'occitan ?", "label_fr": "Vient de l'occitan ?"},
     {"id": "memoria", "label_oc": "Memòria", "label_fr": "Jeu de mémoire"},
     {"id": "quiz_calandreta", "label_oc": "Quiz", "label_fr": "1 ou 2 joueurs"},
+    {"id": "escota_occitan", "label_oc": "Escota occitan", "label_fr": "Sons et vidéos"},
 ]
 
 # Libelles des jeux qui ne sont plus des tuiles (admin, statistiques).
@@ -420,6 +427,7 @@ class GameController:
         self.pending_record = None  # v1.8 : recòrd a inscrire apres l'ecran de fin
         self.initials = None
         self.records_view = None
+        self.escota = None  # v1.8 : {items, rubrics, rubric_index, selected_index, playing, paused}
         self.quiz = None  # dict {questions, index, score, feedback} pendant une manche -- v0.8
         # v1.3 : jeu cache en cours (STATE_EXTERNE). `external` : infos
         # affichees par le kiosque {kind, title, step, error} ;
@@ -751,6 +759,26 @@ class GameController:
             elif action in ("select", "vertadier_yes", "quiz_a"):
                 self._save_initials()
 
+        elif state == STATE_ESCOTA:
+            if action in ("left", "right"):
+                self._move_escota(-1 if action == "left" else 1)
+            elif action in ("up", "down"):
+                self._move_escota_rubric(-1 if action == "up" else 1)
+            elif action == "select":
+                self._play_escota()
+            elif action == "back":
+                self.go_to_menu()
+
+        elif state == STATE_ESCOTA_PLAY:
+            if action == "select":
+                self._escota_toggle_pause()
+            elif action in ("left", "right"):
+                self._escota_control({"cmd": "seek", "delta": ESCOTA_SEEK_SECONDS * (-1 if action == "left" else 1)})
+            elif action in ("up", "down"):
+                self._escota_control({"cmd": "scroll", "delta": -1 if action == "up" else 1})
+            elif action == "back":
+                self._escota_back_to_list()
+
         elif state == STATE_RECORDS:
             if action in ("left", "right"):
                 self._move_records_board(-1 if action == "left" else 1)
@@ -762,6 +790,155 @@ class GameController:
                 self._reset_idle_timer(RECORDS_DISPLAY_SECONDS)
             else:
                 self.go_to_menu()
+
+    # --- v1.8 : Escota occitan ------------------------------------------------------
+
+    def open_escota(self):
+        with self.app.app_context():
+            items = escota_manager.kiosk_items()
+        if not items:
+            self.go_to_menu(notice="Escota occitan : pas encara de son ni de vidèo.")
+            return
+        rubrics = []
+        for item in items:
+            if item["rubric_id"] and all(r["id"] != item["rubric_id"] for r in rubrics):
+                rubrics.append({"id": item["rubric_id"], "name": item["rubric"]})
+        self._cancel_all_timers()
+        with self._lock:
+            self._bump_epoch_locked()
+            self.state = STATE_ESCOTA
+            self.escota = {"items": items, "rubrics": rubrics, "rubric_index": 0, "selected_index": 0,
+                           "playing": None, "paused": False}
+        self._broadcast_state()
+        self._reset_idle_timer()
+
+    def _escota_visible_locked(self):
+        esc = self.escota
+        if esc["rubric_index"] == 0:
+            return esc["items"]
+        rubric_id = esc["rubrics"][esc["rubric_index"] - 1]["id"]
+        return [i for i in esc["items"] if i["rubric_id"] == rubric_id]
+
+    def _move_escota(self, delta):
+        with self._lock:
+            if self.escota is None:
+                return
+            count = len(self._escota_visible_locked())
+            self.escota["selected_index"] = (self.escota["selected_index"] + delta) % max(1, count)
+        self._broadcast_state()
+        self._reset_idle_timer()
+
+    def _move_escota_rubric(self, delta):
+        with self._lock:
+            if self.escota is None or not self.escota["rubrics"]:
+                return
+            self.escota["rubric_index"] = (self.escota["rubric_index"] + delta) % (len(self.escota["rubrics"]) + 1)
+            self.escota["selected_index"] = 0
+        self._broadcast_state()
+        self._reset_idle_timer()
+
+    def select_escota(self, index):
+        """Clic / toucher sur une carte (ou sur un filtre : rubric=...)."""
+        with self._dispatch_lock:
+            with self._lock:
+                if self.state != STATE_ESCOTA or self.escota is None:
+                    return
+                if not 0 <= index < len(self._escota_visible_locked()):
+                    return
+                self.escota["selected_index"] = index
+            self._play_escota()
+
+    def select_escota_rubric(self, rubric_index):
+        with self._dispatch_lock:
+            with self._lock:
+                if self.state != STATE_ESCOTA or self.escota is None:
+                    return
+                if not 0 <= rubric_index <= len(self.escota["rubrics"]):
+                    return
+                self.escota["rubric_index"] = rubric_index
+                self.escota["selected_index"] = 0
+            self._broadcast_state()
+            self._reset_idle_timer()
+
+    def _play_escota(self):
+        with self._lock:
+            if self.escota is None:
+                return
+            visible = self._escota_visible_locked()
+            if not visible:
+                return
+            item = visible[min(self.escota["selected_index"], len(visible) - 1)]
+            self._bump_epoch_locked()
+            self.state = STATE_ESCOTA_PLAY
+            self.escota["playing"] = item
+            self.escota["paused"] = False
+        # Pas de retour automatique au menu pendant la lecture.
+        self._cancel_idle_timer()
+        self._broadcast_state()
+
+    def _escota_toggle_pause(self):
+        with self._lock:
+            if self.escota is None or self.escota.get("playing") is None:
+                return
+            self.escota["paused"] = paused = not self.escota["paused"]
+        self._escota_control({"cmd": "pause" if paused else "play"})
+        if paused:
+            self._reset_idle_timer(ESCOTA_PAUSE_IDLE_SECONDS)
+        else:
+            self._cancel_idle_timer()
+
+    def _escota_control(self, data):
+        self.socketio.emit("escota_control", data, namespace="/kiosk")
+
+    def _escota_back_to_list(self):
+        with self._lock:
+            if self.escota is None:
+                return
+            self._bump_epoch_locked()
+            self.state = STATE_ESCOTA
+            self.escota["playing"] = None
+            self.escota["paused"] = False
+        self._broadcast_state()
+        self._reset_idle_timer()
+
+    def escota_ended(self, item_id=None, duration=None):
+        """Fin naturelle du son / de la video (signalee par l'ecran)."""
+        with self._dispatch_lock:
+            with self._lock:
+                playing = (self.escota or {}).get("playing")
+                if self.state != STATE_ESCOTA_PLAY or playing is None:
+                    return
+                if item_id is not None and playing["id"] != item_id:
+                    return
+            self._escota_back_to_list()
+
+    def escota_set_paused(self, paused):
+        """Pause / lecture depuis l'ecran (clic sur le lecteur)."""
+        with self._dispatch_lock:
+            with self._lock:
+                if self.state != STATE_ESCOTA_PLAY or self.escota is None:
+                    return
+                if self.escota["paused"] == bool(paused):
+                    return
+            self._escota_toggle_pause()
+
+    def _escota_payload(self, state):
+        with self._lock:
+            esc = dict(self.escota or {})
+            visible = self._escota_visible_locked() if self.escota else []
+        if not esc:
+            return {"state": STATE_MENU, "activities": MENU_ACTIVITIES, "selected_index": 0, "notice": None}
+        payload = {
+            "state": state,
+            "rubrics": [{"id": 0, "name": "Tot"}] + esc["rubrics"],
+            "rubric_index": esc["rubric_index"],
+            "items": visible,
+            "selected_index": min(esc["selected_index"], max(0, len(visible) - 1)),
+        }
+        if state == STATE_ESCOTA_PLAY:
+            payload["playing"] = esc["playing"]
+            payload["paused"] = esc["paused"]
+        return payload
 
     # --- v1.8 : recòrds --------------------------------------------------------
 
@@ -954,6 +1131,7 @@ class GameController:
             self.pending_record = None
             self.initials = None
             self.records_view = None
+            self.escota = None
         self._broadcast_state()
         # Pas de minuteur d'inactivite ici : le menu EST l'ecran d'accueil,
         # rien ne doit en faire sortir tout seul (voir docstring).
@@ -1142,6 +1320,8 @@ class GameController:
             self._open_memoria_choice("memoria_vilatge")
         elif activity_id == "quiz_calandreta":
             self._open_quiz_players()
+        elif activity_id == "escota_occitan":
+            self.open_escota()
 
     def _open_quiz_players(self):
         """v1.8 : tuile Quiz -- 1 jogador (Quiz) ou 2 jogadors (Duèl)."""
@@ -2174,6 +2354,8 @@ class GameController:
                 "duel": dict(self.duel) if self.duel else None,
                 "quiz": dict(self.quiz) if self.quiz else None,
                 "memoria": memoria,
+                "escota": {"id": self.escota["playing"]["id"], "title": self.escota["playing"]["title"]}
+                if self.escota and self.escota.get("playing") else None,
             }
 
     def get_state_payload(self):
@@ -2266,6 +2448,9 @@ class GameController:
 
         if state == STATE_RECORDS:
             return self._records_payload()
+
+        if state in (STATE_ESCOTA, STATE_ESCOTA_PLAY):
+            return self._escota_payload(state)
 
         if state == STATE_QUIZ_PLAYERS:
             with self._lock:

@@ -1,0 +1,76 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ 'Modifier' if item else 'Ajouter' }} — Escota occitan{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><div class="page-eyebrow"><a href="{{ url_for('admin.escota_list') }}">Escota occitan</a></div>
+  <h1>{{ 'Modifier « ' ~ item.title ~ ' »' if item else 'Ajouter un son ou une vidéo' }}</h1></div>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="object-form card elev esc-form">
+  <label>Fichier son ou vidéo {{ '(laisser vide pour garder l\'actuel)' if item else '' }}
+    <input type="file" name="media" id="esc-media" accept=".mp3,.ogg,.wav,.m4a,.mp4,.webm,audio/*,video/*" {{ '' if item else 'required' }}>
+    <small class="muted">mp3, ogg, wav, m4a (son) · mp4, webm (vidéo){% if item %} · actuel : {{ item.filename.split('_', 1)[-1] }}{% endif %}</small>
+  </label>
+  <input type="hidden" name="duration" id="esc-duration" value="">
+  <small class="muted" id="esc-duration-text"></small>
+
+  <label>Titre
+    <input type="text" name="title" required value="{{ form.title if form.title is defined else (item.title if item else '') }}" placeholder="ex. « Se canta »">
+  </label>
+
+  <div class="field-block"><span class="field-label">Rubrique</span>
+    {%- set current = (form.rubric_id|int if form.rubric_id is defined and form.rubric_id else (item.rubric_id if item else (rubrics[0].id if rubrics else 0))) %}
+    <div class="chips">
+      {%- for r in rubrics %}<label class="chip-radio"><input type="radio" name="rubric_id" value="{{ r.id }}" {{ 'checked' if r.id == current }}><span>{{ r.name }}</span></label>{% endfor %}
+      <label class="chip-radio"><input type="radio" name="rubric_id" value="" {{ 'checked' if not current }}><span>sans</span></label>
+    </div>
+    <input class="input" type="text" name="new_rubric" placeholder="+ nouvelle rubrique (remplace le choix ci-dessus)" style="margin-top:8px; width:100%; box-sizing:border-box">
+  </div>
+
+  <label>Vignette (facultatif)
+    <input type="file" name="thumb" accept=".png,.jpg,.jpeg,.webp,image/*">
+    <small class="muted">Sinon, une couleur et une icône selon la rubrique.</small>
+  </label>
+  {%- if item and item.thumb_filename %}
+  <div class="esc-current-thumb"><img class="esc-thumb" src="{{ url_for('media_escota_thumb', filename=item.thumb_filename) }}" alt="">
+    <label class="checkbox-label"><input type="checkbox" name="clear_thumb" value="1"> Retirer la vignette</label></div>
+  {%- endif %}
+
+  <label>Paroles ou résumé (facultatif)
+    <textarea name="lyrics" rows="10" placeholder="Une ligne par vers. Affiché sous le lecteur sur la borne.">{{ form.lyrics if form.lyrics is defined else (item.lyrics or '' if item else '') }}</textarea>
+  </label>
+
+  {%- if item %}
+  <label class="checkbox-label"><input type="checkbox" name="active" {{ 'checked' if item.active }}> Actif (visible sur la borne)</label>
+  {%- endif %}
+
+  <div class="form-actions">
+    <button type="submit" class="button">Enregistrer</button>
+    <a href="{{ url_for('admin.escota_list') }}">Annuler</a>
+  </div>
+</form>
+<script>
+// Duree lue dans le navigateur au choix du fichier (affichee dans la liste).
+(function () {
+  const input = document.getElementById("esc-media");
+  const out = document.getElementById("esc-duration");
+  const text = document.getElementById("esc-duration-text");
+  input.addEventListener("change", () => {
+    out.value = ""; text.textContent = "";
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const el = document.createElement(file.type.startsWith("video") ? "video" : "audio");
+    el.preload = "metadata";
+    el.onloadedmetadata = () => {
+      if (isFinite(el.duration)) {
+        out.value = Math.round(el.duration);
+        const s = Math.round(el.duration);
+        text.textContent = "Durée : " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+      }
+      URL.revokeObjectURL(el.src);
+    };
+    el.src = URL.createObjectURL(file);
+  });
+})();
+</script>
+{% endblock %}

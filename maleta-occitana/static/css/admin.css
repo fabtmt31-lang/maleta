@@ -769,3 +769,13 @@ mark { background: #F5C518; color: inherit; border-radius: 3px; }
 @media (max-width: 900px) { .rec-grid { grid-template-columns: 1fr; } }
 .rec-table td, .rec-table th { padding: 8px 10px; }
 .form-actions form { display: inline-block; margin-right: 10px; }
+
+/* v1.8 : Escota occitan */
+.esc-thumb { width: 56px; height: 42px; border-radius: 8px; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; }
+.esc-thumb-none { background: var(--surface-2, #efe6d6); font-size: 22px; }
+.esc-thumb-cell { width: 64px; }
+.esc-rubrics { list-style: none; padding: 0; margin: 10px 0 14px; display: grid; gap: 8px; }
+.esc-rubric-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.esc-rubric-form input[type=text] { max-width: 260px; }
+.esc-form { max-width: 720px; }
+.esc-current-thumb { display: flex; align-items: center; gap: 12px; }

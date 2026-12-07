@@ -951,7 +951,7 @@ def _delete(key):
 KEY_UI = "ui_settings"
 # v1.8 : Memòria vilatge et Duèl ne sont plus des tuiles (themes de la Memòria,
 # « 2 jogadors » du Quiz) -- voir game_controller.MENU_ACTIVITIES.
-GAME_IDS = ["troba_objecte", "vertadier", "memoria", "quiz_calandreta"]
+GAME_IDS = ["troba_objecte", "vertadier", "memoria", "quiz_calandreta", "escota_occitan"]
 UI_COLUMNS = ("auto", "2", "3", "4")
 UI_RETURN_SECONDS = (20, 40, 60, 120)
 UI_DEFAULTS = {
@@ -1092,6 +1092,7 @@ def _game_defaults():
         "quiz_calandreta": {"seconds": config.QUIZ_SECONDS_PER_QUESTION, "count": config.QUIZ_ROUND_QUESTION_COUNT},
         "duel_occitan": {"seconds": config.DUEL_SECONDS_PER_QUESTION, "count": config.DUEL_ROUND_QUESTION_COUNT},
         "memoria": {},
+        "escota_occitan": {},
     }
 
 
