@@ -14,7 +14,9 @@ Historique :
 - **révision 2** : choix de Fabien, résumés au § 0 ;
 - **révision 2 bis** (ce document) : pas de L/R, la manette pour les
   consoles, béquilles de série, cadre d'écran amovible, fixation propre de
-  l'écran (§ 6), maquette 3D (§ 12).
+  l'écran (§ 6), maquette 3D (§ 12) ;
+- **révision 2 ter** : patron de toutes les pièces, avec les cotes de
+  fabrication (§ 13).
 
 ## 0. Choix de Fabien (révision 2)
 
@@ -299,8 +301,9 @@ l'écran passe par **les côtés** du couvercle, jamais par la dalle, et
 et les câbles, et tient une **plaque de plexi 3 mm**, à 5 mm devant la
 dalle.
 
-- Cadre en contreplaqué 8 mm, peint en noir ou recouvert de vinyle, plexi
-  vissé dessus par l'arrière (aucune vis visible devant).
+- Cadre en contreplaqué 9 mm, peint en noir ou recouvert de vinyle, plexi
+  logé dans une **feuillure** au dos (aucune vis visible devant, et rien
+  ne dépasse derrière le cadre : voir le patron, § 13).
 - **Fixé par 8 aimants néodyme** (Ø 10 mm, à visser dans des cuvettes)
   sur des tasseaux du couvercle, avec des **contre-plaques en acier** dans
   le cadre ; **2 ergots de centrage** en bas, qui portent son poids et le
@@ -528,3 +531,39 @@ le plateau, retirer le cadre de l'écran, déplier les béquilles et ouvrir
 le volet du PC. On la fait tourner à la souris ou au doigt. Elle montre
 aussi la poignée, les fermetures papillon et la croix occitane du dessus.
 Captures : `7-3d-fermee.png`, `8-3d-ouverte.png`, `9-3d-cadre-retire.png`.
+
+## 13. Patron et cotes de fabrication
+
+[`patron/patron-maleta.pdf`](patron/patron-maleta.pdf) : 12 pages A4
+paysage, à imprimer **à 100 %** (la version HTML voisine est la même). Elles
+sont générées par [`patron/gen_patron.py`](patron/gen_patron.py) : pour
+changer une cote, on la change dans le script et on le relance.
+
+| Page | Contenu |
+|---|---|
+| 1 | Dimensions générales : fermée, ouverte, de face, de côté, dessus |
+| 2 | Liste de débit (27 pièces repérées B…, L…, C…) et quincaillerie |
+| 3 – 4 | Caisson : fond, 4 parois, bandeau, béquilles, volet, petites pièces |
+| 5 | Plateau : manche, boutons, Select, Start, bac à cartes, zone NFC |
+| 6 – 7 | Couvercle : dessus et parois, implantation de l'écran, plaque VESA |
+| 8 | Cadre avant amovible (fenêtre, feuillure du plexi, aimants, ergots) |
+| 9 | Calepinage : tout le 9 mm tient dans un demi-panneau 2500 × 610 |
+| 10 – 11 | Gabarit de perçage du plateau à l'échelle 1:1 |
+| 12 | Ordre d'assemblage et ce qu'il faut mesurer sur le matériel acheté |
+
+Dimensions générales :
+
+| | mm |
+|---|---|
+| Fermée | 620 × 460 × 250 (275 sur ses pieds) |
+| Ouverte, sur ses pieds | 620 × ≈ 640 de profondeur × ≈ 630 de haut |
+| Surface du plateau | ≈ 165 au-dessus de la table |
+| Centre de l'écran | ≈ 350 au-dessus de la table |
+
+Le principe de construction : le fond et le dessus sont pleins
+(620 × 460), les faces avant et arrière (620) posent dessus, les côtés
+(442) se glissent entre elles. Toutes les cotes sont à vérifier sur le
+matériel réel avant de découper : zone d'image et VESA de l'écran,
+poignée, embase IEC, platine du manche, boutons, fermetures et compas.
+
+![Dimensions générales](patron/apercu-dimensions.png)
