@@ -108,14 +108,25 @@
     {%- endfor %}
     {%- if labels %}
     {%- for game, label in label_games %}
-    {%- set current = ((event.overrides.get(game) or {}).get('labels') or [None])[0] %}
-    <label class="ev-ov">{{ label }} · objets
-      <select name="lab_{{ game }}">
-        <option value="">comme d'habitude</option>
-        {%- for l in labels %}<option value="{{ l.id }}" {{ 'selected' if current == l.id }}>étiquette « {{ l.name_oc }} »</option>{% endfor %}
-      </select></label>
+    {%- set current = (event.overrides.get(game) or {}).get('labels') or [] %}
+    <div class="ev-label">{{ label }} · objets des étiquettes</div>
+    <div class="ev-chips">
+      {%- for l in labels %}<label class="chip-radio"><input type="checkbox" name="lab_{{ game }}" value="{{ l.id }}" {{ 'checked' if l.id in current }}><span>{{ l.name_oc }}</span></label>{% endfor %}
+    </div>
     {%- endfor %}
+    <p class="muted ev-note">Rien de coché = comme d'habitude. Plusieurs étiquettes = les objets de l'une ou l'autre.</p>
     {%- endif %}
+
+    {%- set mem = event.overrides.get('memoria') or {} %}
+    <div class="ev-label">Memòria · thèmes proposés</div>
+    <div class="ev-chips">
+      {%- for key, label, n in memoria_themes %}<label class="chip-radio"><input type="checkbox" name="mem_themes" value="{{ key }}" {{ 'checked' if key in (mem.themes or []) }}><span>{{ label }}{% if n is not none %} <small class="muted">({{ n }} img)</small>{% endif %}</span></label>{% endfor %}
+    </div>
+    <p class="muted ev-note">Rien de coché = tous les thèmes jouables. Une étiquette doit avoir au moins 6 objets avec image ; avec un seul thème, la borne passe directement au nombre de cartes.</p>
+    <div class="ev-label">Memòria · tailles de partie</div>
+    <div class="ev-chips">
+      {%- for n in memoria_sizes %}<label class="chip-radio"><input type="checkbox" name="mem_sizes" value="{{ n }}" {{ 'checked' if not mem.sizes or n in mem.sizes }}><span>{{ n }} parelhs</span></label>{% endfor %}
+    </div>
   </div>
 </div>
 <div class="form-actions"><button type="submit" class="button">Enregistrer</button>

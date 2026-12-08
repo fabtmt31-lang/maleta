@@ -137,6 +137,20 @@ polkit.addRule(function(action, subject) {
     }
 });
 EOF
+# v1.92 : bouton « Éteindre la maleta » de l'admin (utilisateur ${APP_USER} seulement).
+cat > /etc/polkit-1/rules.d/50-maleta-power.rules <<EOF
+// Maleta Occitana : eteindre / redemarrer depuis l'admin.
+polkit.addRule(function(action, subject) {
+    if ((action.id == "org.freedesktop.login1.power-off" ||
+         action.id == "org.freedesktop.login1.power-off-multiple-sessions" ||
+         action.id == "org.freedesktop.login1.power-off-ignore-inhibit" ||
+         action.id == "org.freedesktop.login1.reboot" ||
+         action.id == "org.freedesktop.login1.reboot-multiple-sessions" ||
+         action.id == "org.freedesktop.login1.reboot-ignore-inhibit") && subject.user == "${APP_USER}") {
+        return polkit.Result.YES;
+    }
+});
+EOF
 systemctl enable --now NetworkManager || true
 systemctl restart polkit || true
 

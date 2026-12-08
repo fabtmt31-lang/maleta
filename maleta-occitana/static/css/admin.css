@@ -875,3 +875,12 @@ mark { background: #F5C518; color: inherit; border-radius: 3px; }
 .ev-preview-menu { background: #F5C518; padding: 14px 18px; font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: 26px; }
 .ev-ov { margin: 8px 0 !important; }
 .flash-error { background: #FBE3E0; border-color: #B3141C; color: #8A1010; }
+
+/* --- v1.92 : eteindre la maleta ---------------------------------------------- */
+.sidebar-footer-power { color: #F08A80 !important; }
+.pw-card { max-width: 640px; }
+.pw-form { display: flex; flex-wrap: wrap; gap: 12px; margin: 6px 0 12px; }
+.pw-off { background: #B3141C !important; color: #fff !important; font-size: 18px; padding: 14px 26px; }
+.pw-done { max-width: 640px; text-align: center; padding: 30px; }
+.pw-icon { font-size: 54px; line-height: 1; color: #B3141C; }
+.pw-form .button:disabled { opacity: .4; cursor: not-allowed; }

@@ -40,6 +40,17 @@ OVERRIDE_FIELDS = [
 ]
 LABEL_GAMES = [("troba_objecte", "Tròba l'objècte"), ("calandreta_golut", "Calandreta golut"),
                ("que_ausisses", "Qué ausisses ?")]
+# v1.92 : Memòria -- themes proposes ("all", "vilatges", "label:<id>") et tailles
+MEMORIA_SIZES = (6, 12)
+
+
+def memoria_theme_choices():
+    """Tous les themes possibles de la Memòria (meme ceux pas encore jouables)."""
+    from managers import label_manager
+    out = [("all", "Totes los objèctes", None), ("vilatges", "Vilas e vilatges", None)]
+    for label in label_manager.list_labels():
+        out.append((f"label:{label['id']}", label["name_oc"], label["n_images"] or 0))
+    return out
 
 DEFAULT_OPTIONS = {
     "banner": True, "banner_text": "", "banner_color": "red",
@@ -202,7 +213,23 @@ def clean_options(raw):
     for game, _ in LABEL_GAMES:
         labels = (raw.get("overrides") or {}).get(game, {}).get("labels")
         if isinstance(labels, list) and labels:
-            overrides.setdefault(game, {})["labels"] = [int(x) for x in labels if str(x).isdigit()]
+            ids = [int(x) for x in labels if str(x).isdigit()]
+            if ids:
+                overrides.setdefault(game, {})["labels"] = ids
+    memoria = (raw.get("overrides") or {}).get("memoria", {})
+    themes = [t for t in memoria.get("themes") or []
+              if t in ("all", "vilatges") or (str(t).startswith("label:") and str(t)[6:].isdigit())]
+    if themes:
+        overrides.setdefault("memoria", {})["themes"] = themes
+    sizes = []
+    for x in memoria.get("sizes") or []:
+        try:
+            if int(x) in MEMORIA_SIZES:
+                sizes.append(int(x))
+        except (TypeError, ValueError):
+            continue
+    if sizes and sorted(set(sizes)) != list(MEMORIA_SIZES):
+        overrides.setdefault("memoria", {})["sizes"] = sorted(set(sizes))
     opts["overrides"] = overrides
     return opts
 

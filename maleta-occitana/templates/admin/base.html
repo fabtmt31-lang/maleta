@@ -68,6 +68,7 @@
       <div class="sidebar-footer">
         <a class="sidebar-footer-link" href="{{ url_for('kiosk.index') }}"{% if not demo_mode %} target="_blank"{% endif %}>{{ m.icon('external', sw=2) }}Veire lo quiòsc</a>
         <a class="sidebar-footer-logout" href="{{ url_for('admin.logout') }}">{{ m.icon('logout', sw=2) }}Se desconnectar</a>
+        <a class="sidebar-footer-logout sidebar-footer-power {{ 'active' if request.endpoint == 'admin.power_page' }}" href="{{ url_for('admin.power_page') }}"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>Éteindre la maleta</a>
         <span class="sidebar-footer-version">v{{ app_version }}{% if demo_mode %} · <strong class="demo-badge">DÉMO</strong>{% endif %}</span>
       </div>
     </aside>

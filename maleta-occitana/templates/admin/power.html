@@ -1,0 +1,29 @@
+{% extends "admin/base.html" %}
+{% block title %}Éteindre{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-eyebrow">Sistèma</div>
+    <h1>Éteindre la maleta</h1>
+    <p class="muted" style="margin-top:4px">Éteint proprement l'ordinateur de la borne (la base et les recòrds sont enregistrés), plutôt que de couper le courant.</p>
+  </div>
+</div>
+
+{%- if done %}
+<div class="card elev pw-done">
+  <div class="pw-icon" aria-hidden="true">⏻</div>
+  <h2>{{ "La maleta s'éteint…" if done == 'poweroff' else "La maleta redémarre…" }}</h2>
+  <p>{% if done == 'poweroff' %}Attendre que l'écran de la borne soit noir (une trentaine de secondes) avant de débrancher.
+     Pour la rallumer : bouton marche de l'ordinateur.{% else %}La borne revient toute seule sur l'écran d'accueil dans une minute environ.{% endif %}</p>
+</div>
+{%- else %}
+<div class="card elev pw-card">
+  {%- if reason %}<p class="flash flash-error">Pas disponible ici : {{ reason }}.</p>{% endif %}
+  <form method="post" class="pw-form" onsubmit="return confirm(event.submitter && event.submitter.value === 'reboot' ? 'Redémarrer la maleta ?' : 'Éteindre la maleta ? La borne ne sera plus utilisable jusqu\'à ce qu\'on la rallume.')">
+    <button type="submit" name="action" value="poweroff" class="button pw-off" {{ 'disabled' if reason }}>⏻ Éteindre la maleta</button>
+    <button type="submit" name="action" value="reboot" class="button btn-secondary" {{ 'disabled' if reason }}>↻ Redémarrer</button>
+  </form>
+  <p class="muted">Une partie en cours est perdue. La borne s'éteint 3 secondes après la confirmation.</p>
+</div>
+{%- endif %}
+{% endblock %}

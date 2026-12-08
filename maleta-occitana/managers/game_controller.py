@@ -2225,8 +2225,9 @@ class GameController:
             return objects
         return [dict(v) for v in village_manager.list_villages(only_active=True)]
 
-    def _memoria_themes(self):
-        """v1.8 : themes proposes par la tuile Memòria (dans l'app context)."""
+    def _memoria_themes(self, apply_event=True):
+        """v1.8 : themes proposes par la tuile Memòria (dans l'app context).
+        v1.92 : un evenement peut n'en garder que certains."""
         themes = [
             {"activity_id": "memoria", "label_id": None, "label": "Totes los objèctes", "icon": "memoria",
              "count": len(self._list_memoria_eligible("memoria"))},
@@ -2238,7 +2239,15 @@ class GameController:
                 themes.append({"activity_id": "memoria", "label_id": label["id"], "label": label["name_oc"],
                                "icon": "memoria", "count": len(self._list_memoria_eligible("memoria", label["id"])),
                                "color": label["color"]})
-        return [t for t in themes if t["count"] >= config.MEMORIA_PAIR_COUNT_SMALL]
+        themes = [t for t in themes if t["count"] >= config.MEMORIA_PAIR_COUNT_SMALL]
+        wanted = self._game_setting("memoria", "themes", None) if apply_event else None
+        if wanted:
+            def key(theme):
+                if theme["activity_id"] == "memoria_vilatge":
+                    return "vilatges"
+                return f"label:{theme['label_id']}" if theme["label_id"] else "all"
+            themes = [t for t in themes if key(t) in wanted]
+        return themes
 
     def _open_memoria_choice(self, activity_id):
         """v0.9 : premiere etape du lancement de Memòria/Memòria vilatge --
@@ -2281,6 +2290,9 @@ class GameController:
         """v1.8 : 2e etape -- « Quantas cartas ? ». 12 parelhs seulement si le
         theme a assez de contenu."""
         options = [p for p in MEMORIA_CHOICE_OPTIONS if p <= theme["count"]] or [MEMORIA_CHOICE_OPTIONS[0]]
+        sizes = self._game_setting("memoria", "sizes", None)  # v1.92 : evenement
+        if sizes:
+            options = [p for p in options if p in sizes] or options[:1]
         with self._lock:
             self.state = MEMORIA_VARIANTS[theme["activity_id"]]["state_choice"]
             self.memoria_choice = {

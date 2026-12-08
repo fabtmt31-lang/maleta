@@ -1209,7 +1209,7 @@ def _game_summaries():
 
 def _memoria_themes():
     """v1.8 : themes que proposera la tuile Memòria (meme calcul que le kiosque)."""
-    return current_app.extensions["game_controller"]._memoria_themes()
+    return current_app.extensions["game_controller"]._memoria_themes(apply_event=False)
 
 
 def _seconds_label(seconds):
@@ -2554,9 +2554,11 @@ def _event_form_values(form):
         if value != "":
             overrides.setdefault(game, {})[key] = value
     for game, _ in event_manager.LABEL_GAMES:
-        value = form.get(f"lab_{game}", "")
-        if value.isdigit():
-            overrides.setdefault(game, {})["labels"] = [int(value)]
+        values = [v for v in form.getlist(f"lab_{game}") if v.isdigit()]
+        if values:
+            overrides.setdefault(game, {})["labels"] = [int(v) for v in values]
+    # Memòria : themes et tailles proposes pendant l'evenement
+    overrides["memoria"] = {"themes": form.getlist("mem_themes"), "sizes": form.getlist("mem_sizes")}
     return {
         "name": form.get("name"), "subtitle": form.get("subtitle"),
         "starts_at": form.get("starts_at"), "ends_at": form.get("ends_at"), "auto": form.get("auto"),
@@ -2582,6 +2584,7 @@ def _event_form(event, error=None):
         photo_modes=event_manager.PHOTO_MODES, templates=settings_manager.TEMPLATES,
         override_fields=event_manager.OVERRIDE_FIELDS, override_choices=event_manager.override_choices(),
         label_games=event_manager.LABEL_GAMES, labels=label_manager.list_labels(),
+        memoria_themes=event_manager.memoria_theme_choices(), memoria_sizes=event_manager.MEMORIA_SIZES,
         seconds_label=_seconds_label, base_settings=settings_manager.get_game_settings(),
         date_label=event_manager.date_label(event) if event.get("starts_at") and event.get("ends_at") else "",
     ), (400 if error else 200)
@@ -2693,3 +2696,20 @@ def events_action(event_id, action):
         return redirect(url_for("kiosk.index"))
     _events_refresh()
     return redirect(url_for("admin.events_page"))
+
+
+# --- v1.92 : eteindre / redemarrer la maleta -----------------------------------
+
+@admin_bp.route("/atudar", methods=["GET", "POST"])
+@login_required
+def power_page():
+    from managers import power_manager
+    done = None
+    if request.method == "POST":
+        action = request.form.get("action")
+        error = power_manager.request(action)
+        if error:
+            flash(f"Impossible : {error}.")
+            return redirect(url_for("admin.power_page"))
+        done = action
+    return render_template("admin/power.html", reason=power_manager.available(), done=done)

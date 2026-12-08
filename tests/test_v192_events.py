@@ -118,3 +118,57 @@ def test_theme_banner_and_export(tmp_path):
         events = em2.list_events()
         assert len(events) == 1 and "calandreta_golut" in events[0]["games"]
         assert rm2.count() == 0
+
+
+def test_event_memoria_themes_and_labels(tmp_path):
+    app, client = make_client(tmp_path, demo=False)
+    gc = app.extensions["game_controller"]
+    client.post("/admin/villages/new", data={"name_fr": "Ville", "name_oc": "Vila"})
+    resp = client.post("/admin/eveniments/enregistrar", data=form(
+        games=["memoria", "troba_objecte"], featured="memoria", mem_themes=["vilatges", "label:7"],
+        mem_sizes=["6"], lab_troba_objecte=["3", "5"]))
+    assert resp.status_code == 302
+    ov = gc.event["overrides"]
+    assert ov["memoria"] == {"themes": ["vilatges", "label:7"], "sizes": [6]}
+    assert ov["troba_objecte"]["labels"] == [3, 5]
+    assert gc._game_setting("troba_objecte", "labels", []) == [3, 5]
+    # filtre des themes : seul « Vilas e vilatges » (s'il est jouable) reste
+    gc.reload_settings(broadcast=False)
+    with app.app_context():
+        themes = gc._memoria_themes()
+        assert all(t["activity_id"] == "memoria_vilatge" for t in themes)
+        assert len(gc._memoria_themes(apply_event=False)) >= len(themes)
+    # les deux tailles cochees = comme d'habitude (pas d'override)
+    event_id = gc.event["id"]
+    client.post("/admin/eveniments/enregistrar", data=form(id=str(event_id), games=["memoria"], mem_sizes=["6", "12"]))
+    assert "memoria" not in gc.event["overrides"]
+    page = client.get(f"/admin/eveniments/{event_id}").get_data(as_text=True)
+    assert "Memòria · thèmes proposés" in page and "12 parelhs" in page
+
+
+class Done:
+    returncode, stdout, stderr = 0, "", ""
+
+
+def test_power_button(tmp_path):
+    app, client = make_client(tmp_path, demo=False)
+    page = client.get("/admin/atudar").get_data(as_text=True)
+    assert "Éteindre la maleta" in page and "mode développement" in page and "disabled" in page
+    resp = client.post("/admin/atudar", data={"action": "poweroff"})
+    assert resp.status_code == 302  # refuse hors borne : rien n'est eteint
+    import config
+    from managers import power_manager
+    calls = []
+    config.HARDWARE_MODE = "pc"
+    try:
+        assert power_manager.request("poweroff", run=lambda *a, **k: calls.append(a[0]) or Done(), delay=0) in (
+            None, "commande systemctl introuvable")
+        assert power_manager.request("rm") == "action inconnue"
+        config.DEMO_MODE = True
+        assert "démonstration" in power_manager.available()
+    finally:
+        config.HARDWARE_MODE = "dev"
+        config.DEMO_MODE = False
+    import time
+    time.sleep(0.2)
+    assert calls in ([], [["systemctl", "poweroff", "--no-wall"]])

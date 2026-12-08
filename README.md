@@ -49,6 +49,16 @@ une des deux mauvaises, tirée au hasard. Les questions propres au Duèl des
 anciens exports sont ignorées à l'import, sans erreur. Les boutons de la
 manette restent propres à chaque jeu.
 
+## Éteindre la maleta, Memòria des événements (v1.93)
+
+- **Éteindre la maleta** (en bas de la barre de l'admin) : éteint ou
+  redémarre proprement l'ordinateur de la borne. La règle système
+  nécessaire est posée par la mise à jour. Rien ne s'éteint en démo ni en
+  mode développement.
+- **Eveniments** : choix des thèmes de la Memòria (tous les objets, villages,
+  étiquettes) et des tailles (6 / 12 parelhs). Plusieurs étiquettes possibles
+  pour Tròba l'objècte, Calandreta golut et Qué ausisses ?.
+
 ## Eveniments, Recòrds et jeux revus (v1.92)
 
 - **Qué ausisses ?** : un temps par mot (10, 15, 20 ou 30 s ; 20 par défaut).
