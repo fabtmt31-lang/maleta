@@ -602,16 +602,21 @@
     <div class="stage golut-stage">
       <canvas id="golut-canvas"></canvas>
       <header class="golut-hud">
-        <div class="golut-word"><span class="golut-atrapa">Atrapa</span><span class="golut-word-oc" id="golut-word"></span>
-          <span class="golut-word-fr">{{ m.icon('speaker', sw=2) }}<span id="golut-word-fr"></span></span></div>
+        <div class="golut-word">
+          <button type="button" class="golut-speaker" id="golut-speaker" aria-label="Tornar escotar">{{ m.icon('speaker', sw=2.2) }}</button>
+          <div class="golut-word-text"><span class="golut-atrapa">Atrapa</span>
+            <span class="golut-word-line"><span class="golut-word-oc" id="golut-word"></span><span class="golut-word-fr" id="golut-word-fr"></span></span></div>
+        </div>
         <div class="golut-boxes">
-          <div class="golut-box golut-series hidden" id="golut-series-box"><small>Sèria</small><b id="golut-series"></b></div>
+          <div class="golut-box golut-series hidden" id="golut-series-box"><small>Sèria</small><b id="golut-series"></b><em id="golut-series-next"></em></div>
           <div class="golut-box"><small>Torn</small><b id="golut-round"></b></div>
-          <div class="golut-box"><small>Temps</small><b id="golut-time"></b></div>
+          <div class="golut-box golut-time"><small>Temps</small><b id="golut-time"></b></div>
           <div class="golut-box golut-points"><small>Ponches</small><b id="golut-score">0</b></div>
         </div>
-        <div class="golut-track"><div class="golut-bar" id="golut-bar"></div></div>
+        <div class="golut-track"><div class="golut-bar" id="golut-bar"></div><div class="golut-ticks" id="golut-ticks"></div>
+          <span class="golut-bar-bird" id="golut-bar-bird">{{ m.icon('calandreta_golut', sw=2.2) }}</span></div>
       </header>
+      <div class="golut-count hidden" id="golut-count"></div>
       <footer class="golut-foot hints">
         <span class="hint">{{ m.key('◀▶') }}<span>bolegar</span></span>
         <span class="hint" id="golut-jump-hint">{{ m.key(action_labels.select) }}<span>saut</span></span>

@@ -515,35 +515,57 @@ img { display: block; }
 .tile-icon.has-cover { padding: 0; overflow: hidden; background: #1c1210; }
 .tile-icon .tile-cover { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-/* ===================== v1.9 : Calandreta golut ===================== */
+/* ===================== v1.9 : Calandreta golut (v1.92 : nouveau visuel) ===================== */
 .golut-stage { background: #9fd1f3; }
 #golut-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .golut-hud {
-  position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
-  padding: 18px 26px 0; font-family: var(--body); color: #1C1210;
+  position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 14px;
+  padding: 18px 24px 0; font-family: var(--body); color: #1C1210;
 }
 .golut-word {
-  display: flex; align-items: baseline; gap: 14px; flex: 1 1 auto; min-width: 0;
-  background: #FFF8E8; border: 3px solid #1C1210; border-radius: 18px; padding: 10px 20px;
-  box-shadow: 4px 4px 0 #1C1210;
+  display: flex; align-items: center; gap: 16px; min-width: 0; max-width: 620px;
+  background: #FFF8E8; border: 4px solid #1C1210; border-radius: 22px; padding: 10px 22px 10px 12px;
+  box-shadow: 5px 5px 0 #1C1210;
 }
-.golut-atrapa { font-weight: 800; text-transform: uppercase; letter-spacing: .08em; font-size: 15px; color: #6B5A4E; }
-.golut-word-oc { font-family: var(--display); font-size: 40px; line-height: 1; color: #B3141C; max-width: 440px; white-space: nowrap; }
-.golut-word-fr { display: inline-flex; align-items: center; gap: 6px; font-size: 18px; color: #5A4A40; }
-.golut-word-fr .icon { width: 22px; height: 22px; }
-.golut-boxes { display: flex; gap: 10px; }
+.golut-speaker {
+  width: 62px; height: 62px; flex: none; border-radius: 50%; background: #B3141C; color: #FFF4DC; border: 4px solid #1C1210;
+  display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer;
+}
+.golut-speaker .icon { width: 30px; height: 30px; }
+.golut-word-text { min-width: 0; }
+.golut-atrapa { display: block; font-weight: 800; text-transform: uppercase; letter-spacing: .14em; font-size: 13px; color: #6B5A4E; }
+.golut-word-line { display: flex; align-items: baseline; gap: 10px; }
+.golut-word-oc { font-family: var(--display); font-size: 44px; line-height: 1; color: #B3141C; white-space: nowrap; max-width: 420px; }
+.golut-word-fr { font-size: 17px; color: #5A4A40; white-space: nowrap; }
+.golut-boxes { display: flex; gap: 12px; margin-left: auto; align-items: flex-start; }
 .golut-box {
-  min-width: 92px; padding: 6px 14px; text-align: center; background: #FFF8E8; color: #1C1210;
-  border: 3px solid #1C1210; border-radius: 14px; box-shadow: 3px 3px 0 #1C1210; font-family: var(--body);
+  min-width: 104px; padding: 7px 14px; text-align: center; background: #FFF8E8; color: #1C1210;
+  border: 4px solid #1C1210; border-radius: 18px; box-shadow: 4px 4px 0 #1C1210; font-family: var(--body);
 }
 .golut-box small { display: block; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; opacity: .7; }
-.golut-box b { display: block; font-family: var(--display); font-size: 28px; line-height: 1.1; }
-.golut-series { background: #B3141C; color: #FFF4DC; }
+.golut-box b { display: block; font-family: var(--display); font-size: 30px; line-height: 1.1; }
+.golut-box em { display: block; font-style: normal; font-weight: 800; font-size: 12px; }
+.golut-series { background: #B3141C; color: #FFF4DC; transform: rotate(-3deg); animation: golut-wiggle 1.2s ease-in-out infinite; }
+.golut-series small { opacity: .85; }
+@keyframes golut-wiggle { 50% { transform: rotate(2deg) scale(1.04); } }
 .golut-points { background: #F5C518; }
-.golut-track { flex: 1 0 100%; height: 10px; border-radius: 6px; background: rgba(28, 18, 16, .18); overflow: hidden; }
-.golut-bar { height: 100%; width: 100%; background: #1C1210; border-radius: 6px; }
+.golut-track { position: relative; flex: 1 0 100%; height: 16px; border-radius: 10px; background: rgba(28, 18, 16, .18); margin-top: 6px; }
+.golut-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #1C1210; border-radius: 10px; }
+.golut-ticks span { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #FFF8E8; opacity: .7; }
+.golut-bar-bird {
+  position: absolute; top: -15px; left: 0; width: 40px; height: 40px; margin-left: -20px; border-radius: 50%;
+  background: #FFF8E8; border: 3px solid #1C1210; display: flex; align-items: center; justify-content: center; color: #1C1210;
+}
+.golut-bar-bird .icon { width: 24px; height: 24px; }
+.golut-count {
+  position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; pointer-events: none;
+  font-family: var(--display); font-size: 200px; color: #FFF8E8; -webkit-text-stroke: 10px #1C1210; paint-order: stroke fill;
+  text-shadow: 8px 8px 0 #1C1210;
+}
+.golut-count.pop { animation: golut-pop .9s ease-out both; }
+@keyframes golut-pop { 0% { transform: scale(.4); opacity: 0; } 25% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); opacity: .9; } }
 .golut-foot { position: absolute; left: 0; right: 0; bottom: 14px; z-index: 2; justify-content: center; color: #1C1210; }
-.golut-foot .hint { background: rgba(255, 248, 232, .85); border-radius: 999px; padding: 4px 12px 4px 4px; }
+.golut-foot .hint { background: rgba(255, 248, 232, .92); border: 3px solid #1C1210; border-radius: 999px; padding: 4px 14px 4px 4px; }
 
 /* ===================== v1.9 : Qué ausisses ? ===================== */
 .qa-stage { padding: 30px 48px 20px; gap: 16px; font-family: var(--body); }
