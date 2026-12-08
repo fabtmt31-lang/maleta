@@ -180,8 +180,8 @@ for(const z of[5,7.4])box(.1,.7,1.5,M(0x2f6db5),31.03,2.6,z,base);
 cyl(.35,.1,mBlack,31.04,2.6,10.2,base,'x');cyl(.6,.1,M(0x9aa0a6,{metalness:.6}),31.04,2.6,16.5,base,'x');
 box(11,3,5,mGrey,2.5,t+1.5,2.5,base);box(14,3.6,5,M(0xf2f2f2),20,t+1.8,-16.5,base);
 const tube=(pts,r,m)=>{const c=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)));const o=new T.Mesh(new T.TubeGeometry(c,40,r,8),m);o.castShadow=true;base.add(o)};
-tube([[12.6,3,6],[8,3,-6],[5,4,-18],[4,10,-21.5],[4,14.6,-22.2]],.35,M(0x222266));
-tube([[13,3,-16.5],[8,6,-20],[6,12,-21.6],[6,14.6,-22.2]],.4,mBlack);
+tube([[12.6,3,6],[16,2,-8],[22,2.5,-19],[24,6,-21.6],[24,12,-21.7],[24,15.2,-22.6]],.35,M(0x222266));
+tube([[13,3,-16.5],[18,4,-20.5],[23,8,-21.6],[23.2,12,-21.7],[23.2,15.2,-22.6]],.4,mBlack);
 tube([[27,3,-16.5],[29,6,-17],[30.5,9,-17]],.4,mBlack);
 
 /* ---------- béquilles ---------- */
@@ -249,7 +249,7 @@ box(30,.3,20,mAlu,0,7.15,18.75,lid);
 for(const x of[-12,12])for(const z of[13.75,23.75])cyl(1.1,.8,mBlack,x,6.6,z,lid);
 // écran
 box(54,4.5,32.5,mDark,0,4.75,18.75,lid);
-box(50,4.5,1.6,mFelt,0,4.75,1.7,lid);
+box(20,4.5,1.6,mFelt,-15,4.75,1.7,lid);box(20,4.5,1.6,mFelt,15,4.75,1.7,lid);
 for(const sx of[-1,1])box(1.4,3.5,14,mFelt,sx*28.1,5,18.75,lid);
 const screenTex=canvasTex(1054,592,(g,w,h)=>{
   const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#5b0f14');gr.addColorStop(1,'#a3242c');g.fillStyle=gr;g.fillRect(0,0,w,h);
@@ -264,6 +264,11 @@ const screenTex=canvasTex(1054,592,(g,w,h)=>{
 });
 const scr=new T.Mesh(new T.PlaneGeometry(52.7,29.6),new T.MeshBasicMaterial({map:screenTex}));
 scr.rotation.x=Math.PI/2;scr.position.set(0,2.47,18.75);lid.add(scr);
+{const tl=(pts,r,m)=>{const c=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)));const o=new T.Mesh(new T.TubeGeometry(c,40,r,8),m);lid.add(o)};
+ tl([[0,7.6,4],[6,8.2,4.5],[20,8.2,4],[24,6,1.6],[24,1.2,1.1],[24,.2,.6]],.35,M(0x222266));
+ tl([[1.5,7.6,4],[7,8.4,5],[19.5,8.4,4.5],[23.2,6,1.6],[23.2,1.2,1.1],[23.2,.2,.6]],.4,mBlack);
+ box(3,1.5,.4,mRubber,23.6,.75,.45,lid);}
+box(3,1.5,.4,mRubber,23.6,HB-.75,-hd+.45,base);
 // fronton (au fond de la bande haute)
 const frontTex=canvasTex(1160,172,(g,w,h)=>{g.fillStyle='#9e2329';g.fillRect(0,0,w,h);g.fillStyle='#e8b419';
   g.font='700 92px Barlow Condensed, sans-serif';g.textAlign='center';g.fillText('La Maleta Occitana',w/2,h/2+32);croix(g,110,h/2,62,'#e8b419','#9e2329');croix(g,w-110,h/2,62,'#e8b419','#9e2329');});
@@ -337,6 +342,7 @@ const L=[
  ['Zone carte (NFC dessous)',plat,[...(()=>{const[x,z]=P(48,27);return[x,.5,z]})()],s=>s.open>.8&&s.plat<.5],
  ['Bac à cartes',plat,[...(()=>{const[x,z]=P(29,3);return[x,1,z]})()],s=>s.open>.8&&s.plat<.5],
  ['Compas',lid,[-29.4,3,14],s=>s.open>.8&&s.plat<.5],
+ ['Câbles écran (encoche)',base,[23.6,15.3,-22.4],s=>s.cadre>.8||s.plat>.8],
  ['Lenovo M920q',base,[21,4.6,10],s=>s.plat>.8],
  ['Lecteur NFC',plat,[...(()=>{const[x,z]=P(48,29.5);return[x,-1.9,z]})()],s=>s.plat>.8],
  ['Alim PC',base,[2.5,4.2,2.5],s=>s.plat>.8],

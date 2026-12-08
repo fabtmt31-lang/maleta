@@ -258,8 +258,12 @@ pied. À vérifier avant l'achat :
 - des **trous VESA 100 × 100** au dos ;
 - l'**épaisseur** sans pied (≈ 4,5 cm maximum) et le **poids** (≈ 3 kg) ;
 - une dalle **mate** et lumineuse (reflets des stands) ;
-- une **alimentation intégrée en 230 V** si possible (un bloc de moins
-  dans la valise) ;
+- **de préférence un bloc d'alimentation externe** (12 ou 19 V) : le bloc
+  reste dans le fond, et seul un **petit câble basse tension** traverse
+  la charnière (§ 6.1). Une alimentation intégrée en 230 V marche aussi,
+  avec un cordon secteur souple ;
+- des **prises au dos, en bas, au milieu**, comme sur la plupart des
+  écrans : elles tombent juste au-dessus de la charnière ;
 - une entrée **DisplayPort**, ou sinon HDMI : voir § 7.2 pour le câble.
 
 **La fixation, pour que ce soit propre et démontable.** Le poids de
@@ -278,20 +282,14 @@ l'écran passe par **les côtés** du couvercle, jamais par la dalle, et
 3. **L'écran et sa plaque se posent sur les traverses** et se serrent par
    **4 molettes M6 à main** dans les inserts. On sort l'écran en 2
    minutes, sans outil, sans toucher à la valise.
-4. **Un berceau en bas** (côté charnière), doublé de feutre : il porte le
+4. **Un berceau en bas** (côté charnière), en deux morceaux avec un vide au
+   milieu pour les prises de l'écran, doublé de feutre : il porte le
    poids et place l'écran toujours au même endroit. **Des cales feutrées**
    sur les côtés et en haut l'empêchent de bouger quand on porte la valise
    debout ou qu'elle cogne. Les molettes tiennent l'écran, les cales
    encaissent les chocs.
-5. **Les câbles** :
-   - prises **coudées** (DisplayPort et secteur) au dos de l'écran, pour
-     gagner de la place ;
-   - une **goulotte** le long d'un côté du couvercle, jusqu'à la
-     charnière ;
-   - une **gaine spirale** à la charnière (le câble se plie à chaque
-     ouverture), puis un **passe-câble** en caoutchouc pour entrer dans le
-     fond ;
-   - un **peu de mou** de chaque côté, attaché au collier.
+5. **Les câbles** : derrière l'écran, puis à travers la charnière par
+   l'intérieur (§ 6.1).
 6. **L'intérieur du couvercle peint en noir mat** : les jours entre
    l'écran et le cadre ne se voient pas.
 7. Les **boutons de réglage** de l'écran restent accessibles (une encoche
@@ -324,6 +322,64 @@ vide 0,5 + plexi 0,3 = **≈ 8,3 cm**. Avec un couvercle de 10 cm, il reste
 
 Côté logiciel : rien à changer, la résolution est déjà forcée par
 `install.sh` (`xrandr --auto`).
+
+### 6.1 Faire passer les câbles de l'écran
+
+Maquette `10-cables.png`. Deux câbles vont de l'écran au fond :
+
+- **la vidéo** : DisplayPort, vers l'arrière du M920q ;
+- **le courant** : le petit câble du bloc externe (le bloc est dans le
+  fond), ou le cordon secteur si l'alimentation est intégrée à l'écran.
+
+**Le principe** : les câbles traversent la charnière **par l'intérieur**,
+au plus près de son axe. Un câble qui passe à environ 1 cm de l'axe ne
+s'allonge que d'environ **2 cm** entre valise ouverte et fermée : pas
+besoin d'une grande boucle, et rien ne pend à l'extérieur.
+
+Le chemin, de l'écran au PC :
+
+1. **Au dos de l'écran** : prises **coudées à 90°** (DisplayPort coudé,
+   cordon coudé). Il reste ≈ 2 cm entre le dos de l'écran et le fond du
+   couvercle (épaisseur des traverses) : les câbles filent **derrière
+   l'écran**, invisibles, maintenus par des embases adhésives vissées.
+2. **Vers la droite**, jusqu'à ≈ 6 cm du côté droit : loin du compas
+   droit, et du côté du PC et de la multiprise.
+3. **Un collier** sur la paroi arrière du couvercle, juste avant la
+   charnière : au-delà, le câble ne bouge pas.
+4. **L'encoche** : une encoche de ≈ 2,5 × 1,5 cm dans le bord de la paroi
+   arrière **du couvercle et du fond**, l'une en face de l'autre, côté
+   charnière. Valise fermée, elles forment un trou où passent les câbles
+   sans être pincés. Un **passe-câble à brosse** (ou un profilé caoutchouc)
+   cache le trou et protège la gaine.
+5. **Un collier** sur la paroi arrière du fond, ≈ 5 cm sous le bord.
+   Entre les deux colliers, seuls ≈ 10 cm de câble travaillent à chaque
+   ouverture : une **gaine spirale** les protège.
+6. **Une fente dans le bandeau fixe** : le plateau est vissé sur un
+   bandeau fixe de ≈ 3 cm, le long de la paroi arrière, qui porte sa
+   charnière. Les câbles passent derrière, par une fente : on relève le
+   plateau sans les pincer.
+7. **Au fond de la valise** : la vidéo rejoint l'arrière du M920q, le
+   courant rejoint la multiprise (ou le bloc de l'écran), câbles attachés
+   au fond.
+
+**Les câbles à prendre** :
+
+- un **câble DisplayPort fin et souple** de **1 m** (ou DisplayPort →
+  HDMI si l'écran n'a que du HDMI), coudé côté écran. Les câbles épais
+  et raides supportent mal d'être pliés à chaque ouverture ;
+- si l'alimentation est intégrée à l'écran : un **cordon secteur souple
+  coudé** (C13 coudé, gaine caoutchouc), jamais un câble rigide ;
+- garder **un rayon de courbure** d'au moins 2 à 3 cm à l'encoche : ne
+  pas serrer les colliers au point de casser le câble.
+
+**Pour démonter l'écran** : on retire le cadre, on dévisse les 4 molettes,
+on débranche les deux prises coudées au dos de l'écran. Les câbles restent
+en place dans la valise.
+
+**Variante, si on veut pouvoir retirer tout le couvercle** : des
+**traversées de panneau** dans la paroi arrière du fond (DisplayPort
+femelle-femelle, prise d'alimentation à visser). Plus de connecteurs, donc
+un peu moins fiable : pas utile tant que le couvercle reste fixé.
 
 ## 7. Sous le plateau : PC, courant, son, air
 
