@@ -133,3 +133,83 @@ L'onglet Recòrds de chaque jeu garde ses interrupteurs (activer, diaporama). Il
    - Garder le classement par jour du calendrier, ou passer par défaut au mode « événement » ?
    - La liste d'initiales refusées : utile ?
    - L'export CSV : utile ?
+
+---
+
+## 5. Réponses de Fabien
+
+1, 2 et 3 : **ok**, tels que proposés.
+- Qué ausisses ? :
+  - +2 avant l'indice, +1 après ;
+  - 20 s par mot ;
+  - tirets du mot désactivés par défaut.
+- Calandreta golut : décor village et collines, « 3, 2, 1… Zo ! ».
+- Recòrds : page de gestion, mode événement, initiales refusées, export CSV.
+
+Nouvelle demande : **pouvoir créer un événement**, avec ses dates, les recòrds, le choix des jeux, etc., et un **bandeau spécial** avec le nom de l'événement. Proposition ci-dessous, avant le développement.
+
+---
+
+## 6. Proposition : les Eveniments
+
+Une fête, un salon, une journée portes ouvertes : on prépare l'événement à l'avance dans l'admin. Pendant ses dates, la borne « s'habille » pour l'occasion, puis revient toute seule à la normale. Rien n'est effacé ni modifié dans les réglages habituels.
+
+Cela remplace le simple bouton « Nouvel événement » de la page Recòrds (section 3). Ce bouton ouvre maintenant la fiche d'un événement.
+
+### Liste des événements — `6-evenements-liste.png`
+
+Nouvelle page **Configuracion > Eveniments**, en 3 parties :
+- **En cours** : l'événement actif, mis en valeur, avec Modifier, Podium et **Terminer maintenant**.
+- **À venir** : ils démarrent tout seuls à leur date. Boutons Modifier, Dupliquer et Supprimer.
+- **Passés** : le bilan (parties jouées, recòrds, gagnants), avec Podium, Statistiques et **Dupliquer**. Dupliquer sert à refaire la même fête l'année suivante en changeant seulement les dates.
+
+Un seul événement peut être actif à la fois. L'admin refuse deux événements qui se chevauchent.
+
+### Fiche d'un événement — `7-evenement-fiche.png`
+
+1. **L'événement**
+   - Nom en occitan, lieu ou sous-titre.
+   - **Début et fin** (date et heure).
+   - « Démarrer et arrêter tout seul aux dates ». Sinon, boutons Démarrer / Terminer à la main.
+   - Logo ou affiche facultatif.
+2. **Bandeau sur la borne**
+   - À afficher ou non.
+   - Texte d'accueil (« Benvenguda a la Fèsta d'Òc ! ») et couleur (5 au choix).
+   - Aperçu direct dans la fiche.
+3. **Jeux proposés**
+   - On coche les jeux du menu pendant l'événement : par exemple, pas d'arcade ni d'Escota sur un salon bruyant.
+   - Un jeu peut être **mis en avant** (★). Sa tuile passe en premier, avec la pastille « 🏆 Concors ! ».
+   - **Thème de la borne** pendant l'événement : Senhal, Mercat, Nuèch, ou « comme d'habitude ».
+4. **Recòrds et concours**
+   - **Recòrds de l'événement** : un classement propre à l'événement, qui remplace « Uèi » sur la borne, pour les jeux cochés.
+   - « Los melhors de la Fèsta » dans le diaporama.
+   - **Annonce du gagnant** : à la fin, la borne montre le podium pendant 30 min (`11-evenement-podium.png`).
+5. **Diaporama et textes**
+   - Photos de la veille : toutes, celles d'une étiquette (par exemple « Fèsta d'Òc »), ou l'affiche seule.
+   - Phrase des écrans de fin (« Vèni nos veire a l'estand… »), à la place de la phrase Calandreta habituelle.
+
+### Sur la borne
+
+- **Bandeau** (`8-evenement-menu-senhal.png`, `9-evenement-menu-nuech.png`)
+  - Une bande en haut de l'écran : « ✦ Fèsta d'Òc · Tolosa · 6 – 8 de decembre », avec la pastille d'accueil à droite.
+  - Visible sur le menu, la veille, le diaporama, les recòrds et les écrans de fin. Pendant une partie, elle se réduit à une fine bande, pour ne pas gêner le jeu.
+  - Les couleurs suivent le thème : rouge sur Senhal, or sur Nuèch, rouille sur Mercat.
+- **Menu** : seuls les jeux choisis, le jeu mis en avant en premier avec « 🏆 Concors ! ».
+- **Recòrds** (`10-evenement-records.png`) : le tableau « Uèi » devient « Fèsta d'Òc ». « De totjorn » reste.
+- **Podium de fin** (`11-evenement-podium.png`)
+  - Les 3 meilleurs du jeu mis en avant, avec les gagnants des autres jeux à côté et un message pour venir chercher son lot.
+  - ◀ ▶ fait défiler les autres jeux.
+
+### Après l'événement
+
+- Le bilan est gardé dans la liste des « Passés ». Les **statistiques** peuvent être filtrées sur un événement : parties, jeux les plus joués, heures d'affluence.
+- Export CSV des recòrds de l'événement, pour annoncer les gagnants ou les publier.
+- Les **événements** partent dans l'export du contenu (Exportar / Importar), sans leurs scores, comme pour les recòrds aujourd'hui. On peut ainsi préparer un événement sur un PC et l'importer sur la borne.
+
+### Questions à trancher
+
+1. Le **podium de fin** automatique (30 min) : utile, ou seulement depuis l'admin (bouton « Podium ») ?
+2. Pendant une partie : bandeau **réduit** (proposé), complètement **caché**, ou toujours **entier** ?
+3. Faut-il pouvoir choisir le **thème** pour un événement, ou le garder toujours identique ?
+4. Le texte du bandeau : en occitan seul, ou occitan + français en alternance ?
+5. D'autres choses à régler par événement ? Par exemple la durée des parties (golut 1 min ou 2 min), le nombre de questions, la sélection d'objets par étiquette.
