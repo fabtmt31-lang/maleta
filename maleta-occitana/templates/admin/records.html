@@ -1,0 +1,203 @@
+{% extends "admin/base.html" %}
+{% block title %}Recòrds{% endblock %}
+{% block content %}
+{%- set period_label = dict(periods)[f.period] %}
+<div class="page-header">
+  <div>
+    <div class="page-eyebrow">Configuracion</div>
+    <h1>Recòrds</h1>
+    <p class="muted" style="margin-top:4px">Tous les scores de la borne : filtrer, corriger des initiales, supprimer une journée ou une période, remettre à zéro.</p>
+  </div>
+  <div class="page-header-actions">
+    <a class="button btn-secondary" href="{{ url_for('admin.records_page', **csv_args) }}">⬇ Exporter (CSV)</a>
+  </div>
+</div>
+
+<div class="st-tiles">
+  <div class="st-tile"><div class="v">{{ info.total }}</div><div class="l">recòrds sur la période</div><div class="d">{{ period_label }}</div></div>
+  <div class="st-tile"><div class="v">{{ info.days|length }}</div><div class="l">journées avec des recòrds</div></div>
+  <div class="st-tile">{% if info.best %}<div class="v">{{ info.best.initials }} · {{ info.best.score }}</div>
+    <div class="l">meilleur score</div><div class="d">{{ info.best.label }}</div>{% else %}<div class="v">—</div><div class="l">meilleur score</div>{% endif %}</div>
+  {%- if f.event %}
+  <div class="st-tile"><div class="v rc-event">{{ f.event.name }}</div><div class="l">événement en cours</div></div>
+  {%- endif %}
+</div>
+
+<form method="get" action="{{ url_for('admin.records_page') }}" class="st-filters rc-filters" id="rc-filters">
+  <span class="rc-periods">
+  {%- for key, label in periods %}
+    <label class="chip-radio"><input type="radio" name="period" value="{{ key }}" {{ 'checked' if key == f.period }}><span>{{ label }}</span></label>
+  {%- endfor %}
+  </span>
+  <span class="rc-range {{ '' if f.period == 'range' else 'hidden' }}">
+    <input type="date" name="from" value="{{ f.from }}" aria-label="Du"> au <input type="date" name="to" value="{{ f.to }}" aria-label="Au">
+    <button class="button btn-secondary" type="submit">OK</button>
+  </span>
+  <select name="game" onchange="this.form.submit()" aria-label="Jeu">
+    <option value="">Tous les jeux</option>
+    {%- for key, label, _ in boards %}<option value="{{ key }}" {{ 'selected' if key == f.game }}>{{ label }}</option>{% endfor %}
+  </select>
+  <input type="search" name="q" value="{{ f.initials }}" placeholder="Initiales…" maxlength="4" class="rc-q" aria-label="Initiales">
+  {%- if f.day %}<input type="hidden" name="day" value="{{ f.day }}">{% endif %}
+</form>
+{%- if f.period == 'event' and not f.event %}<p class="muted">Pas d'événement en cours : la période affichée est aujourd'hui.</p>{% endif %}
+
+<div class="rc-grid">
+  <div class="card elev rc-days">
+    <div class="card-kicker">Journées</div>
+    {%- for day, n in info.days %}
+    <div class="rc-day {{ 'on' if day == f.day }}">
+      <a href="{{ url_for('admin.records_page', **dict(args, day=(None if day == f.day else day))) }}"><strong>{{ day|frday }}</strong></a>
+      <span class="muted">{{ n }} recòrd{{ 's' if n > 1 }}</span>
+      <form method="post" action="{{ url_for('admin.records_action') }}" onsubmit="return confirm('Supprimer les {{ n }} recòrd(s) du {{ day|frday }} ?')">
+        {%- for k, v in args.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+        <input type="hidden" name="action" value="delete_day"><input type="hidden" name="target_day" value="{{ day }}">
+        <button type="submit" class="link-danger">Supprimer</button>
+      </form>
+    </div>
+    {%- else %}<p class="muted">Aucune journée.</p>{% endfor %}
+    {%- if info.days %}<p class="muted rc-hint">Cliquer une journée pour ne voir qu'elle.{% if f.game %} « Supprimer » ne touche que le jeu choisi.{% endif %}</p>{% endif %}
+  </div>
+
+  <div class="card elev rc-list">
+    <form method="post" action="{{ url_for('admin.records_action') }}" id="rc-sel-form">
+      {%- for k, v in args.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+      <div class="rc-selbar hidden" id="rc-selbar">
+        <span id="rc-selcount"></span>
+        <span class="rc-selbtns">
+          <input type="text" name="initials" maxlength="4" placeholder="ABC" class="rc-newinit" aria-label="Nouvelles initiales">
+          <button type="submit" name="action" value="rename" class="button btn-secondary">Modifier les initiales</button>
+          <button type="submit" name="action" value="delete_ids" class="button lf-danger" onclick="return confirm('Retirer les recòrds sélectionnés ?')">Retirer</button>
+        </span>
+      </div>
+      <table class="admin-table rc-table">
+        <thead><tr><th class="lf-col"><input type="checkbox" id="rc-all" aria-label="Tout sélectionner"></th>
+          <th>#</th><th>Jeu</th><th>Initiales</th><th>Score</th><th>Temps</th><th>Quand</th><th></th></tr></thead>
+        <tbody>
+        {%- for r in items %}
+          <tr>
+            <td class="lf-col"><input type="checkbox" name="ids" value="{{ r.id }}" class="rc-check" aria-label="Sélectionner"></td>
+            <td>{% if r.rank <= 3 %}<span class="rc-medal rc-medal-{{ r.rank }}">{{ r.rank }}</span>{% else %}{{ r.rank }}{% endif %}</td>
+            <td>{{ r.label }}</td>
+            <td><button type="button" class="rc-init" data-id="{{ r.id }}" data-initials="{{ r.initials }}" title="Corriger les initiales">{{ r.initials }} <span aria-hidden="true">✎</span></button></td>
+            <td>{{ r.score_text or r.score }}</td>
+            <td>{{ r.time_text or '—' }}</td>
+            <td class="rc-when">{{ r.day|frday }} · {{ (r.created_at or '')[11:16] }}</td>
+            <td><button type="submit" name="one" value="{{ r.id }}" class="link-danger rc-one">Retirer</button></td>
+          </tr>
+        {%- else %}<tr><td colspan="8" class="muted">Aucun recòrd sur cette période.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+      {%- if total > items|length %}<p class="muted">{{ items|length }} affichés sur {{ total }} — affiner les filtres ou exporter en CSV.</p>{% endif %}
+    </form>
+  </div>
+</div>
+
+<div class="rc-reset">
+  <h2>Remettre à zéro</h2>
+  <form method="post" action="{{ url_for('admin.records_action') }}" class="rc-reset-form" id="rc-reset"
+        data-count-period="{{ reset_count }}" data-count-all="{{ reset_count_all }}">
+    {%- for k, v in args.items() if k != 'game' %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <input type="hidden" name="game" value="{{ f.game }}">
+    <input type="hidden" name="reset_game" value="{{ f.game }}">
+    Effacer les recòrds de <strong>{{ game_label or 'tous les jeux' }}</strong> sur
+    <select name="reset_scope" id="rc-scope" aria-label="Période">
+      <option value="period">la période choisie ({{ period_label|lower }})</option>
+      <option value="all">toute la durée</option>
+    </select>
+    <button type="submit" name="action" value="reset" class="button lf-danger" id="rc-reset-btn">Effacer {{ reset_count }} recòrd(s)…</button>
+  </form>
+  <p class="muted">Le jeu suit le filtre « jeu » plus haut. Une sauvegarde des recòrds effacés est faite avant : on peut les remettre ci-dessous.</p>
+  {%- if backups %}
+  <div class="rc-backups">
+    {%- for b in backups %}
+    <form method="post" action="{{ url_for('admin.records_action') }}" class="rc-backup">
+      {%- for k, v in args.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+      <span>{{ b.when.strftime('%d/%m/%Y %H:%M') }} · {{ b.count }} recòrd(s){% if b.reason %} · {{ b.reason }}{% endif %}</span>
+      <input type="hidden" name="backup" value="{{ b.name }}">
+      <button type="submit" name="action" value="restore" class="button btn-secondary">Remettre</button>
+    </form>
+    {%- endfor %}
+  </div>
+  {%- endif %}
+</div>
+
+<div class="card elev rc-settings">
+  <div class="card-kicker">Réglages des recòrds</div>
+  <form method="post" action="{{ url_for('admin.records_action') }}">
+    {%- for k, v in args.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <div class="rc-set-row"><strong>Garder les recòrds :</strong>
+      {%- for days, label in keep_choices %}
+      <label class="chip-radio"><input type="radio" name="keep_days" value="{{ days }}" {{ 'checked' if days == settings.keep_days }}><span>{{ label }}</span></label>
+      {%- endfor %}
+      <span class="muted">les plus anciens partent tout seuls</span></div>
+    <div class="rc-set-row"><strong>Initiales refusées :</strong>
+      <input type="text" name="banned" value="{{ settings.banned|join(', ') }}" class="rc-banned" aria-label="Initiales refusées">
+      <span class="muted">remplacées par « ??? » sur la borne</span></div>
+    <div class="form-actions"><button type="submit" name="action" value="settings" class="button">Enregistrer</button></div>
+  </form>
+</div>
+
+<dialog class="lf-dialog" id="rc-dialog">
+  <form method="post" action="{{ url_for('admin.records_action') }}">
+    {%- for k, v in args.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <div class="card-kicker">Corriger les initiales</div>
+    <input type="hidden" name="ids" id="rc-dialog-id">
+    <input type="text" name="initials" id="rc-dialog-initials" maxlength="4" class="rc-newinit rc-big" autocomplete="off">
+    <p class="muted">Jusqu'à 4 lettres, sans accent (A à Z).</p>
+    <div class="lf-dialog-buttons">
+      <button type="button" class="button btn-secondary" onclick="this.closest('dialog').close()">Annuler</button>
+      <button type="submit" name="action" value="rename" class="button">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(function () {
+  const checks = Array.from(document.querySelectorAll(".rc-check"));
+  const bar = document.getElementById("rc-selbar");
+  const all = document.getElementById("rc-all");
+  function refresh() {
+    const n = checks.filter(c => c.checked).length;
+    bar.classList.toggle("hidden", n === 0);
+    document.getElementById("rc-selcount").textContent = n + " sélectionné" + (n > 1 ? "s" : "");
+    if (all) all.checked = n && n === checks.length;
+  }
+  checks.forEach(c => c.addEventListener("change", refresh));
+  if (all) all.addEventListener("change", () => { checks.forEach(c => { c.checked = all.checked; }); refresh(); });
+  // « Retirer » sur une ligne : ne garde que cette ligne cochee
+  document.querySelectorAll(".rc-one").forEach(btn => btn.addEventListener("click", ev => {
+    if (!confirm("Retirer ce recòrd ?")) { ev.preventDefault(); return; }
+    checks.forEach(c => { c.checked = c.value === btn.value; });
+    btn.name = "action"; btn.value = "delete_ids";
+  }));
+  const dialog = document.getElementById("rc-dialog");
+  document.querySelectorAll(".rc-init").forEach(btn => btn.addEventListener("click", () => {
+    document.getElementById("rc-dialog-id").value = btn.dataset.id;
+    const input = document.getElementById("rc-dialog-initials");
+    input.value = btn.dataset.initials === "???" ? "" : btn.dataset.initials;
+    dialog.showModal(); input.select();
+  }));
+  const reset = document.getElementById("rc-reset");
+  const scope = document.getElementById("rc-scope");
+  const resetBtn = document.getElementById("rc-reset-btn");
+  function resetLabel() {
+    const n = scope.value === "all" ? reset.dataset.countAll : reset.dataset.countPeriod;
+    resetBtn.textContent = "Effacer " + n + " recòrd(s)…";
+    resetBtn.disabled = n === "0";
+  }
+  scope.addEventListener("change", resetLabel); resetLabel();
+  reset.addEventListener("submit", ev => {
+    if (!confirm(resetBtn.textContent.replace("…", " ?") + "\nUne sauvegarde est faite avant.")) ev.preventDefault();
+  });
+  document.querySelectorAll(".rc-periods input").forEach(r => r.addEventListener("change", () => {
+    const day = document.querySelector("#rc-filters input[name=day]"); if (day) day.remove();
+    if (r.value === "range") { document.querySelector(".rc-range").classList.remove("hidden"); return; }
+    r.form.submit();
+  }));
+  document.querySelectorAll('.rc-newinit').forEach(i => i.addEventListener("input", () => {
+    i.value = i.value.toUpperCase().normalize("NFD").replace(/[^A-Z]/g, "").slice(0, 4);
+  }));
+})();
+</script>
+{% endblock %}

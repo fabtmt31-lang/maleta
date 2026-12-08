@@ -49,6 +49,21 @@ def login_required(view):
     return wrapped
 
 
+_FR_DAYS = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]
+_FR_MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
+
+
+@admin_bp.app_template_filter("frday")
+def frday(value):
+    """v1.92 : « 2026-12-08 » -> « mar. 8 déc. »."""
+    try:
+        d = datetime.date.fromisoformat(str(value)[:10])
+    except ValueError:
+        return value
+    return f"{_FR_DAYS[d.weekday()]} {d.day} {_FR_MONTHS[d.month - 1]}" + (
+        f" {d.year}" if d.year != datetime.date.today().year else "")
+
+
 @admin_bp.context_processor
 def inject_app_version():
     """v0.82 : rend `app_version` disponible dans TOUTES les pages admin, y
@@ -2417,3 +2432,99 @@ def wifi_test():
     step, message = hidden_games.check_aprene(hidden_games.get_aprene_settings()["url"])
     flash(message or "Internet OK — aprene répond.")
     return redirect(url_for("admin.wifi"))
+
+
+# --- v1.92 : Configuracion > Recòrds (tous les scores de la borne) -----------
+
+def _records_filters(source):
+    period = source.get("period") or "week"
+    if period not in dict(records_manager.PERIODS):
+        period = "week"
+    game = source.get("game") or ""
+    if game not in records_manager.BOARD_LABELS:
+        game = ""
+    start, end = source.get("from") or "", source.get("to") or ""
+    event = _active_event()
+    day_from, day_to = records_manager.period_range(period, start, end, event)
+    if period == "event" and not event:
+        day_from = day_to = records_manager.today()
+    return {"period": period, "game": game, "from": start, "to": end, "initials": (source.get("q") or "").strip()[:4],
+            "day": source.get("day") or "", "games": [game] if game else None,
+            "day_from": day_from, "day_to": day_to, "event": event}
+
+
+def _active_event():
+    """Evenement en cours (v1.92d) -- None tant qu'il n'y en a pas."""
+    try:
+        from managers import event_manager
+        return event_manager.active()
+    except ImportError:
+        return None
+
+
+def _records_args(f, **extra):
+    args = {"period": f["period"], "game": f["game"] or None, "q": f["initials"] or None,
+            "from": f["from"] or None, "to": f["to"] or None, "day": f["day"] or None}
+    args.update(extra)
+    return {k: v for k, v in args.items() if v}
+
+
+@admin_bp.route("/records")
+@login_required
+def records_page():
+    f = _records_filters(request.args)
+    day_from, day_to = (f["day"], f["day"]) if f["day"] else (f["day_from"], f["day_to"])
+    items, total = records_manager.search(f["games"], day_from, day_to, f["initials"])
+    info = records_manager.summary(f["games"], f["day_from"], f["day_to"], f["initials"])
+    if request.args.get("format") == "csv":
+        everything, _ = records_manager.search(f["games"], day_from, day_to, f["initials"], limit=1000000)
+        return current_app.response_class(
+            records_manager.export_csv(everything), mimetype="text/csv",
+            headers={"Content-Disposition": f"attachment; filename=records-{records_manager.today()}.csv"})
+    return render_template(
+        "admin/records.html", f=f, items=items, total=total, info=info,
+        periods=records_manager.PERIODS, boards=records_manager.BOARDS,
+        reset_count=records_manager.count(f["games"], f["day_from"], f["day_to"]),
+        reset_count_all=records_manager.count(f["games"]),
+        settings=records_manager.get_settings(), keep_choices=records_manager.KEEP_CHOICES,
+        backups=records_manager.list_backups()[:5], args=_records_args(f),
+        game_label=records_manager.BOARD_LABELS.get(f["game"], ""),
+        csv_args=_records_args(f, format="csv"),
+    )
+
+
+@admin_bp.route("/records", methods=["POST"])
+@login_required
+def records_action():
+    f = _records_filters(request.form)
+    action = request.form.get("action")
+    ids = [int(i) for i in request.form.getlist("ids") if str(i).isdigit()]
+    if action == "delete_ids" and ids:
+        n, name = records_manager.remove(ids=ids, reason="sélection")
+        flash(f"{n} recòrd(s) retiré(s)." + (f" Sauvegarde : sauvegardes/{name}" if name else ""))
+    elif action == "rename" and ids:
+        n, letters = records_manager.rename(ids, request.form.get("initials"))
+        flash(f"Initiales changées en « {letters} » pour {n} recòrd(s).")
+    elif action == "delete_day":
+        day = request.form.get("target_day", "")
+        n, name = records_manager.remove(f["games"], day, day, reason=f"journée {day}")
+        flash(f"Journée du {day} : {n} recòrd(s) supprimé(s)." + (f" Sauvegarde : sauvegardes/{name}" if name else ""))
+    elif action == "reset":
+        games = [request.form["reset_game"]] if request.form.get("reset_game") in records_manager.BOARD_LABELS else None
+        if request.form.get("reset_scope") == "all":
+            n, name = records_manager.remove(games, reason="remise à zéro (tout)")
+        else:
+            n, name = records_manager.remove(games, f["day_from"], f["day_to"], reason="remise à zéro (période)")
+        flash(f"{n} recòrd(s) effacé(s)." + (f" Sauvegarde faite avant : sauvegardes/{name}" if name else ""))
+    elif action == "restore":
+        n = records_manager.restore(request.form.get("backup", ""))
+        flash(f"{n} recòrd(s) remis depuis la sauvegarde.")
+    elif action == "settings":
+        try:
+            keep = int(request.form.get("keep_days", ""))
+        except ValueError:
+            keep = None
+        records_manager.set_settings(keep, records_manager.parse_banned(request.form.get("banned", "")))
+        flash("Réglages des recòrds enregistrés.")
+    f["day"] = ""
+    return redirect(url_for("admin.records_page", **_records_args(f)))

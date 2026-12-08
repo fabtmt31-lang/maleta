@@ -779,3 +779,47 @@ mark { background: #F5C518; color: inherit; border-radius: 3px; }
 .esc-rubric-form input[type=text] { max-width: 260px; }
 .esc-form { max-width: 720px; }
 .esc-current-thumb { display: flex; align-items: center; gap: 12px; }
+
+/* --- v1.92 : Configuracion > Recòrds ---------------------------------------- */
+.rc-filters { margin-top: 18px; }
+.rc-periods { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.rc-range input[type=date] { padding: 6px 8px; border: 2px solid var(--ink); border-radius: 10px; }
+.rc-filters select, .rc-q { padding: 7px 10px; border: 2px solid var(--ink); border-radius: 12px; background: var(--surface); font-weight: 700; }
+.rc-q { width: 120px; text-transform: uppercase; font-weight: 600; }
+.rc-event { font-size: 24px !important; }
+.rc-grid { display: grid; grid-template-columns: minmax(250px, 300px) 1fr; gap: 18px; align-items: start; }
+@media (max-width: 900px) { .rc-grid { grid-template-columns: 1fr; } }
+.rc-day { display: flex; align-items: center; gap: 10px; padding: 10px 10px; border-bottom: 1px solid rgba(0,0,0,.08); border-radius: 10px; }
+.rc-day a { flex: 1; color: var(--ink) !important; text-decoration: none; }
+.rc-day form { margin: 0; }
+.rc-day.on { background: rgba(212, 43, 30, .12); }
+.rc-day .muted { font-size: 13px; }
+.rc-hint { font-size: 13px; margin-top: 10px; }
+.rc-list { overflow-x: auto; }
+.rc-selbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; background: var(--ink); color: var(--surface); padding: 10px 14px; border-radius: 12px; margin-bottom: 12px; font-weight: 700; }
+.rc-selbtns { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.rc-newinit { width: 90px; padding: 7px 10px; border-radius: 10px; border: 2px solid var(--ink); text-transform: uppercase; font-weight: 800; letter-spacing: .1em; }
+.rc-newinit.rc-big { width: 100%; font-size: 32px; text-align: center; margin: 10px 0 4px; }
+.rc-table td { vertical-align: middle; }
+.rc-init { background: none; border: 0; padding: 2px 4px; font: inherit; font-weight: 800; letter-spacing: .08em; cursor: pointer; color: var(--ink); border-radius: 6px; }
+.rc-init span { opacity: .45; font-weight: 400; }
+.rc-init:hover { background: rgba(0,0,0,.06); }
+.rc-medal { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; background: #E9E2D2; }
+.rc-medal-1 { background: #F5C518; }
+.rc-medal-2 { background: #D8D8D8; }
+.rc-medal-3 { background: #E3A46B; }
+.rc-when { font-size: 14px; }
+.rc-reset { margin-top: 22px; border: 2px dashed #B3141C; border-radius: var(--card-radius); padding: 16px 20px; }
+.rc-reset h2 { color: #B3141C; margin: 0 0 10px; font-size: 22px; }
+.rc-reset-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.rc-reset-form select { padding: 7px 10px; border: 2px solid var(--ink); border-radius: 12px; font-weight: 700; }
+.rc-reset .muted { font-size: 13px; margin: 10px 0 0; }
+.rc-backups { margin-top: 10px; display: grid; gap: 6px; }
+.rc-backup { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.rc-settings { margin-top: 22px; }
+.rc-set-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 12px 0; }
+.rc-banned { flex: 1; min-width: 220px; max-width: 420px; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 12px; text-transform: uppercase; }
+.rc-reset .lf-danger, .rc-selbar .lf-danger { background: #B3141C; color: #fff; }
+.rc-reset .lf-danger:disabled { opacity: .45; cursor: default; }
+.rc-init, .rc-day a, .rc-table td:nth-child(5), .rc-table td:nth-child(6) { white-space: nowrap; }
+.rc-days { padding-left: 16px; padding-right: 16px; }
