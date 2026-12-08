@@ -1779,6 +1779,14 @@ STATS_PERIODS = [("jorn", "Aujourd'hui"), ("7", "7 jours"), ("30", "30 jours"), 
 
 def _stats_period():
     name = request.args.get("periode", "7")
+    if name.startswith("ev") and name[2:].isdigit():
+        # v1.92 : statistiques d'un evenement (ses dates)
+        from managers import event_manager
+        event = event_manager.get(int(name[2:]))
+        if event:
+            fmt = event_manager.FMT
+            return (name, datetime.datetime.strptime(event["starts_at"], fmt),
+                    datetime.datetime.strptime(event["ends_at"], fmt), f"événement « {event['name']} »")
     if name not in dict(STATS_PERIODS):
         name = "7"
     start, end, label = stats_manager.period(name)
@@ -1931,6 +1939,8 @@ def transfer_import():
         flash("Choisis d'abord un fichier d'export (.zip) ou des fichiers CSV.")
         return redirect(url_for("admin.transfer"))
     sections = [s["name"] for s in content_transfer.SECTIONS if request.form.get(f"section_{s['name']}")]
+    if request.form.get("section_events"):
+        sections.append("events")  # v1.92
     if not sections and not request.form.get("settings"):
         flash("Coche au moins une section à importer.")
         return redirect(url_for("admin.transfer"))
@@ -2445,6 +2455,10 @@ def _records_filters(source):
         game = ""
     start, end = source.get("from") or "", source.get("to") or ""
     event = _active_event()
+    if str(source.get("event") or "").isdigit():
+        from managers import event_manager
+        event = event_manager.get(int(source["event"])) or event
+        period = "event"
     day_from, day_to = records_manager.period_range(period, start, end, event)
     if period == "event" and not event:
         day_from = day_to = records_manager.today()
@@ -2528,3 +2542,154 @@ def records_action():
         flash("Réglages des recòrds enregistrés.")
     f["day"] = ""
     return redirect(url_for("admin.records_page", **_records_args(f)))
+
+
+# --- v1.92 : Configuracion > Eveniments ---------------------------------------
+
+def _event_form_values(form):
+    from managers import event_manager
+    overrides = {}
+    for game, key, _, _ in event_manager.OVERRIDE_FIELDS:
+        value = form.get(f"ov_{game}_{key}", "")
+        if value != "":
+            overrides.setdefault(game, {})[key] = value
+    for game, _ in event_manager.LABEL_GAMES:
+        value = form.get(f"lab_{game}", "")
+        if value.isdigit():
+            overrides.setdefault(game, {})["labels"] = [int(value)]
+    return {
+        "name": form.get("name"), "subtitle": form.get("subtitle"),
+        "starts_at": form.get("starts_at"), "ends_at": form.get("ends_at"), "auto": form.get("auto"),
+        "options": {
+            "banner": form.get("banner"), "banner_text": form.get("banner_text"),
+            "banner_color": form.get("banner_color"), "games": form.getlist("games"),
+            "featured": form.get("featured"), "theme": form.get("theme"),
+            "records": form.get("records"), "records_diapo": form.get("records_diapo"),
+            "photos": form.get("photos"), "fin_text": form.get("fin_text"), "overrides": overrides,
+        },
+    }
+
+
+def _events_refresh():
+    current_app.extensions["game_controller"].refresh_event()
+
+
+def _event_form(event, error=None):
+    from managers import event_manager
+    return render_template(
+        "admin/event_form.html", event=event, error=error, games=event_manager.EVENT_GAMES,
+        record_games=event_manager.RECORD_FEATURED, colors=event_manager.BANNER_COLORS,
+        photo_modes=event_manager.PHOTO_MODES, templates=settings_manager.TEMPLATES,
+        override_fields=event_manager.OVERRIDE_FIELDS, override_choices=event_manager.override_choices(),
+        label_games=event_manager.LABEL_GAMES, labels=label_manager.list_labels(),
+        seconds_label=_seconds_label, base_settings=settings_manager.get_game_settings(),
+        date_label=event_manager.date_label(event) if event.get("starts_at") and event.get("ends_at") else "",
+    ), (400 if error else 200)
+
+
+@admin_bp.route("/eveniments")
+@login_required
+def events_page():
+    from managers import event_manager
+    events = event_manager.list_events()
+    for event in events:
+        if event["status"] != "upcoming":
+            event["summary"] = event_manager.summary(event)
+        event["date_label"] = event_manager.date_label(event)
+    return render_template(
+        "admin/events.html",
+        active=[e for e in events if e["status"] == "active"],
+        upcoming=[e for e in events if e["status"] == "upcoming"],
+        past=sorted((e for e in events if e["status"] == "past"), key=lambda e: e["starts_at"], reverse=True),
+        game_labels=dict(event_manager.EVENT_GAMES),
+    )
+
+
+@admin_bp.route("/eveniments/nou")
+@login_required
+def events_new():
+    from managers import event_manager
+    start = datetime.datetime.now().replace(minute=0, second=0, microsecond=0) + datetime.timedelta(days=1)
+    start = start.replace(hour=10)
+    event = dict(event_manager.DEFAULT_OPTIONS, id=None, name="", subtitle="", auto=1, logo_filename=None,
+                 starts_at=start.strftime(event_manager.FMT),
+                 ends_at=start.replace(hour=18).strftime(event_manager.FMT), status="upcoming", manual="")
+    return _event_form(event)
+
+
+@admin_bp.route("/eveniments/<int:event_id>")
+@login_required
+def events_edit(event_id):
+    from managers import event_manager
+    event = event_manager.get(event_id)
+    if event is None:
+        abort(404)
+    return _event_form(event)
+
+
+@admin_bp.route("/eveniments/enregistrar", methods=["POST"])
+@login_required
+def events_save():
+    from managers import event_manager
+    event_id = request.form.get("id", "")
+    event_id = int(event_id) if event_id.isdigit() else None
+    values = _event_form_values(request.form)
+    try:
+        logo = settings_manager.save_branding_upload(request.files.get("logo"))
+    except ValueError as exc:
+        logo, values["error"] = None, f"Logo refusé : {exc}"
+    if logo:
+        values["logo_filename"] = logo
+    elif request.form.get("remove_logo"):
+        values["logo_filename"] = None
+    error = values.pop("error", None)
+    saved_id = None
+    if not error:
+        saved_id, error = event_manager.save(values, event_id)
+    if error:
+        current = event_manager.get(event_id) if event_id else {}
+        event = dict(current or {}, **{k: values[k] for k in ("name", "subtitle", "starts_at", "ends_at")})
+        event.update(event_manager.clean_options(values["options"]))
+        event.update(id=event_id, auto=1 if values["auto"] else 0, status=(current or {}).get("status", "upcoming"),
+                     logo_filename=(current or {}).get("logo_filename"), manual=(current or {}).get("manual", ""))
+        return _event_form(event, error)
+    _events_refresh()
+    flash("Événement enregistré." + (" Il est en cours : la borne est à jour."
+                                     if event_manager.get(saved_id)["status"] == "active" else ""))
+    return redirect(url_for("admin.events_edit", event_id=saved_id))
+
+
+@admin_bp.route("/eveniments/<int:event_id>/<action>", methods=["POST"])
+@login_required
+def events_action(event_id, action):
+    from managers import event_manager
+    event = event_manager.get(event_id)
+    if event is None:
+        abort(404)
+    gc = current_app.extensions["game_controller"]
+    if action == "start":
+        error = event_manager.start(event_id)
+        flash(error or f"« {event['name']} » a commencé : la borne est habillée pour l'événement.")
+    elif action == "stop":
+        event_manager.stop(event_id)
+        flash(f"« {event['name']} » est terminé : la borne revient à la normale.")
+    elif action == "duplicate":
+        new_id = event_manager.duplicate(event_id)
+        flash("Copie créée : changer les dates puis enregistrer.")
+        _events_refresh()
+        return redirect(url_for("admin.events_edit", event_id=new_id))
+    elif action == "delete":
+        event_manager.delete(event_id)
+        flash("Événement supprimé (ses recòrds restent, sans classement d'événement).")
+    elif action == "podium":
+        _events_refresh()
+        featured = event.get("featured")
+        board = {"memoria": "memoria_6", "quiz_calandreta": "quiz_calandreta"}.get(featured, featured)
+        gc.open_records(board or None)
+        flash("La borne affiche les recòrds de l'événement (◀ ▶ pour les autres jeux).")
+        return redirect(request.referrer or url_for("admin.events_page"))
+    elif action == "voir":
+        gc.go_to_menu()
+        return redirect(url_for("kiosk.index"))
+    _events_refresh()
+    return redirect(url_for("admin.events_page"))

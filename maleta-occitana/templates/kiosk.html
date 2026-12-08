@@ -83,6 +83,11 @@
   </script>
 </head>
 <body data-template="{{ template }}">
+  <!-- v1.92 : bandeau de l'evenement en cours (static/js/kiosk.js renderEvent) -->
+  <div id="event-banner" class="event-banner hidden" aria-live="polite">
+    <div class="eb-in"><span class="eb-star" aria-hidden="true">✦</span><strong id="eb-name"></strong>
+      <span id="eb-sub"></span><span class="eb-pill" id="eb-text"></span></div>
+  </div>
 
   <!-- v0.83 : element audio PARTAGE entre Descobèrta et Tròba l'objècte
        (prononciation de l'objet), hors des ecrans pour rester utilisable

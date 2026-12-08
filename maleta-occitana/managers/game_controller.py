@@ -156,6 +156,7 @@ coder, mais documente ici pour etre facilement ajuste si besoin) :
   silencieux plutot que d'agir sur un etat qui n'est plus le sien.
 """
 
+import json
 import logging
 import random
 import threading
@@ -506,6 +507,9 @@ class GameController:
         self.menu_columns = 3          # mesure par l'ecran de la borne (set_menu_columns)
         self.ui = {}
         self.diaporama_settings = {}
+        # v1.92 : evenement en cours (event_manager), relu par reload_settings
+        self.event = None
+        self._event_signature = None
         self._veille_timer = None
         self._veille_token = 0
         self._veille_reason_idle = None  # secondes d'inactivite ayant declenche la veille (statistiques)
@@ -521,6 +525,7 @@ class GameController:
         self._input_lockout_until = 0.0
         self.reload_settings(broadcast=False)
         self._arm_veille_timer()
+        self._start_event_watch()
 
     # --- evenements entrants ------------------------------------------------
 
@@ -1254,7 +1259,16 @@ class GameController:
     # --- v1.8 : recòrds --------------------------------------------------------
 
     def _records_enabled(self, board):
-        return bool(self._game_setting(records_manager.BOARD_SETTING.get(board, ""), "records", False))
+        game = records_manager.BOARD_SETTING.get(board, "")
+        event = self.event
+        if event and event["records"]:
+            # v1.92 : pendant un evenement a recòrds, les jeux proposes en ont
+            return game in event["games"]
+        return bool(self._game_setting(game, "records", False))
+
+    def _event_records_id(self):
+        event = self.event
+        return event["id"] if event and event["records"] else None
 
     def _prepare_record(self, board, score, total_ms, score_text, player=None):
         """A la fin d'une partie : si le score entre au top 10 du jour, la
@@ -1262,10 +1276,10 @@ class GameController:
         pending = None
         if self._records_enabled(board):
             with self.app.app_context():
-                rank = records_manager.qualifies(board, score, total_ms)
+                rank = records_manager.qualifies(board, score, total_ms, self._event_records_id())
             if rank:
                 pending = {"board": board, "score": int(score), "total_ms": int(total_ms or 0),
-                           "score_text": score_text, "player": player, **rank}
+                           "score_text": score_text, "player": player, "event_id": self._event_records_id(), **rank}
         with self._lock:
             self.pending_record = pending
 
@@ -1332,7 +1346,7 @@ class GameController:
         initials = "".join(l for l in entry["letters"] if l)
         with self.app.app_context():
             score_id = records_manager.add(entry["board"], initials, entry["score"], entry["total_ms"],
-                                           entry["score_text"])
+                                           entry["score_text"], entry.get("event_id"))
         self.open_records(entry["board"], highlight=score_id)
 
     def _record_boards(self):
@@ -1365,13 +1379,19 @@ class GameController:
     def _diaporama_records(self):
         """v1.8 : diapositives « Los melhors del jorn » (option par jeu)."""
         slides = []
+        event_id = self._event_records_id()
         for board in self._record_boards():
-            if not self._game_setting(records_manager.BOARD_SETTING[board], "records_diapo", False):
+            if event_id:
+                if not self.event.get("records_diapo"):
+                    continue
+            elif not self._game_setting(records_manager.BOARD_SETTING[board], "records_diapo", False):
                 continue
             with self.app.app_context():
-                rows = records_manager.top(board, "day", limit=5)
+                rows = (records_manager.top(board, "event", limit=5, event_id=event_id) if event_id
+                        else records_manager.top(board, "day", limit=5))
             if rows:
                 slides.append({"label": records_manager.BOARD_LABELS[board],
+                               "title": ("Los melhors · " + self.event["name"]) if event_id else None,
                                "rows": [{k: r[k] for k in ("rank", "initials", "score_text")} for r in rows]})
         return slides
 
@@ -1381,8 +1401,10 @@ class GameController:
         if not view:
             return {"state": STATE_MENU, "activities": MENU_ACTIVITIES, "selected_index": 0, "notice": None}
         board = view["boards"][view["index"]]
+        event_id = self._event_records_id()
         with self.app.app_context():
-            day = records_manager.top(board, "day")
+            day = (records_manager.top(board, "event", event_id=event_id) if event_id
+                   else records_manager.top(board, "day"))
             ever = records_manager.top(board, "all")
         keep = ("id", "rank", "initials", "score_text", "time_text")
         return {
@@ -1390,6 +1412,8 @@ class GameController:
             "boards": [{"key": b, "label": records_manager.BOARD_LABELS[b]} for b in view["boards"]],
             "index": view["index"], "scope": view["scope"], "highlight": view.get("highlight"),
             "day": [{k: r[k] for k in keep} for r in day], "all": [{k: r[k] for k in keep} for r in ever],
+            # v1.92 : « Uèi » devient le nom de l'evenement
+            "first_label": self.event["name"] if event_id else "Uèi",
         }
 
     def _initials_payload(self):
@@ -1617,20 +1641,37 @@ class GameController:
 
     def reload_settings(self, broadcast=True):
         """v1.5 : relit Configuracion (jeux proposes, interface, veille)."""
-        from managers import settings_manager
+        from managers import event_manager, settings_manager
         with self.app.app_context():
             ui = settings_manager.get_ui_settings()
             diaporama = settings_manager.get_diaporama_settings()
             games = settings_manager.get_game_settings()
             arcade = settings_manager.get_arcade_settings()
             arcade_tiles = self._arcade_tiles(arcade)
+            try:
+                event = event_manager.active()
+            except Exception:  # base ancienne ou abimee : pas d'evenement
+                logger.exception("Lecture de l'evenement en cours impossible")
+                event = None
         by_id = {a["id"]: a for a in MENU_ACTIVITIES}
         activities = [by_id[g] for g in ui["order"] if g in by_id and g not in ui["hidden"]] + arcade_tiles
+        if event:
+            # v1.92 : seulement les jeux de l'evenement, le jeu mis en avant en premier
+            allowed = set(event["games"])
+            activities = [a for a in activities
+                          if (a["id"] in allowed) or (a.get("kind") in ("rom", "aprene") and "arcade" in allowed)]
+            featured = event.get("featured")
+            activities.sort(key=lambda a: 0 if a["id"] == featured else 1)
+            activities = [dict(a, featured=True) if a["id"] == featured else a for a in activities]
         extras = [icon for icon, key in (("diaporama", "show_diapo_icon"), ("admin", "show_admin_icon")) if ui[key]]
         # v1.8 : icone trophee des recòrds, si au moins un jeu les active
-        if any(games.get(g, {}).get("records") for g in settings_manager.RECORD_GAMES):
+        # (v1.92 : toujours la pendant un evenement a recòrds)
+        if any(games.get(g, {}).get("records") for g in settings_manager.RECORD_GAMES) or (
+                event and event["records"] and set(event["games"]) & set(settings_manager.RECORD_GAMES)):
             extras.insert(0, "records")
         with self._lock:
+            self.event = event
+            self._event_signature = self._signature_of(event)
             self.ui = ui
             self.diaporama_settings = diaporama
             self.game_settings = games
@@ -1704,8 +1745,79 @@ class GameController:
     # --- Tròba l'objècte -------------------------------------------------------
 
     def _game_setting(self, game_id, key, default):
-        """v1.8 : reglage d'un jeu (Configuracion > Jòcs), lu par reload_settings."""
+        """v1.8 : reglage d'un jeu (Configuracion > Jòcs), lu par reload_settings.
+        v1.92 : un evenement en cours peut en changer certains (duree, nombre...)."""
+        event = getattr(self, "event", None)
+        if event:
+            override = (event.get("overrides") or {}).get(game_id, {})
+            if key in override:
+                return override[key]
         return (getattr(self, "game_settings", None) or {}).get(game_id, {}).get(key, default)
+
+    # --- v1.92 : evenements ------------------------------------------------------
+
+    @staticmethod
+    def _signature_of(event):
+        """Ce qui, en changeant, oblige a relire les reglages (et a recharger
+        l'ecran si le theme change)."""
+        if not event:
+            return None
+        return (event["id"], event.get("theme") or "", json.dumps(event, sort_keys=True, default=str))
+
+    def current_theme(self, base_theme):
+        event = self.event
+        return (event or {}).get("theme") or base_theme
+
+    def refresh_event(self):
+        """Relit l'evenement en cours ; s'il a change (debut, fin, fiche
+        modifiee) : reglages relus, ecran mis a jour -- recharge si le theme
+        de la borne change. Appele toutes les 20 s et par l'admin."""
+        from managers import event_manager
+        with self.app.app_context():
+            try:
+                event = event_manager.active()
+            except Exception:
+                logger.exception("Lecture de l'evenement en cours impossible")
+                return
+        signature = self._signature_of(event)
+        if signature == self._event_signature:
+            return
+        old_theme = (self.event or {}).get("theme") or ""
+        self.reload_settings(broadcast=False)
+        if ((event or {}).get("theme") or "") != old_theme:
+            self.socketio.emit("reload_page", {}, namespace="/kiosk")
+        with self._lock:
+            state = self.state
+        if state in (STATE_MENU, STATE_VEILLE, STATE_RECORDS):
+            if state == STATE_MENU:
+                self.go_to_menu()
+            else:
+                self._broadcast_state()
+
+    def _start_event_watch(self):
+        if getattr(config, "EVENT_WATCH_SECONDS", 20) <= 0:
+            return
+
+        def loop():
+            while True:
+                time.sleep(getattr(config, "EVENT_WATCH_SECONDS", 20))
+                try:
+                    self.refresh_event()
+                except Exception:
+                    logger.exception("Surveillance des evenements")
+
+        threading.Thread(target=loop, name="maleta-eveniments", daemon=True).start()
+
+    def _event_payload(self):
+        event = self.event
+        if not event:
+            return None
+        from managers import event_manager
+        return {"id": event["id"], "name": event["name"], "subtitle": event.get("subtitle") or "",
+                "dates": event_manager.date_label(event), "banner": bool(event["banner"]),
+                "text": event.get("banner_text") or "", "color": event["banner_color"],
+                "fin_text": event.get("fin_text") or "",
+                "logo": f"/media/branding/{event['logo_filename']}" if event.get("logo_filename") else None}
 
     def start_troba(self):
         self._cancel_all_timers()
@@ -2738,6 +2850,7 @@ class GameController:
 
     def get_state_payload(self):
         payload = self._build_state_payload()
+        payload["event"] = self._event_payload()
         # v1.8 : ecran de fin -- annonce un recòrd (initiales a l'ecran suivant)
         if str(payload.get("state", "")).endswith("_fin"):
             with self._lock:
@@ -2791,6 +2904,12 @@ class GameController:
         if state == STATE_VEILLE:
             with self.app.app_context():
                 media = [self._media_to_dict(m) for m in media_manager.list_media(only_active=True)]
+            event = self.event
+            if event and event.get("photos") == "posters":
+                media = [m for m in media if m.get("fullscreen")] or media
+            elif event and event.get("photos") == "logo" and event.get("logo_filename"):
+                media = [{"id": 0, "url": f"/media/branding/{event['logo_filename']}", "media_type": "image",
+                          "type": "image", "caption": None, "display_seconds": None, "fullscreen": True}]
             settings = self.diaporama_settings or {}
             return {"state": state, "media": media, "diaporama": {key: settings.get(key) for key in (
                 "banner", "banner_oc", "banner_fr", "banner_position", "transitions", "order", "seconds")},

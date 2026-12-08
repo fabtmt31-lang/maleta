@@ -1,0 +1,75 @@
+{% extends "admin/base.html" %}
+{% block title %}Eveniments{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-eyebrow">Configuracion</div>
+    <h1>Eveniments</h1>
+    <p class="muted" style="margin-top:4px">Une fête, un salon, une journée portes ouvertes : pendant ses dates, la borne
+      s'habille pour l'occasion (bandeau, jeux, recòrds), puis revient toute seule à la normale.</p>
+  </div>
+  <div class="page-header-actions">
+    <a class="button" href="{{ url_for('admin.events_new') }}">+ Nouvel événement</a>
+  </div>
+</div>
+
+{%- macro actions(e) %}
+  <div class="ev-actions">
+    <a class="button btn-secondary" href="{{ url_for('admin.events_edit', event_id=e.id) }}">Modifier</a>
+    {%- if e.status == 'active' %}
+    <form method="post" action="{{ url_for('admin.events_action', event_id=e.id, action='podium') }}"><button class="button btn-secondary">🏆 Podium sur la borne</button></form>
+    <form method="post" action="{{ url_for('admin.events_action', event_id=e.id, action='stop') }}" onsubmit="return confirm('Terminer « {{ e.name }} » maintenant ?')"><button class="button lf-danger ev-danger">Terminer maintenant</button></form>
+    {%- elif e.status == 'upcoming' %}
+    {%- if not e.auto %}<form method="post" action="{{ url_for('admin.events_action', event_id=e.id, action='start') }}"><button class="button">Démarrer</button></form>{% endif %}
+    <form method="post" action="{{ url_for('admin.events_action', event_id=e.id, action='duplicate') }}"><button class="button btn-secondary">Dupliquer</button></form>
+    <form method="post" action="{{ url_for('admin.events_action', event_id=e.id, action='delete') }}" onsubmit="return confirm('Supprimer « {{ e.name }} » ?')"><button class="link-danger">Supprimer</button></form>
+    {%- else %}
+    <a class="button btn-secondary" href="{{ url_for('admin.records_page', period='event', event=e.id) }}">Recòrds</a>
+    <a class="button btn-secondary" href="{{ url_for('admin.stats_overview', periode='ev' ~ e.id) }}">Statistiques</a>
+    <form method="post" action="{{ url_for('admin.events_action', event_id=e.id, action='duplicate') }}"><button class="button btn-secondary">Dupliquer</button></form>
+    <form method="post" action="{{ url_for('admin.events_action', event_id=e.id, action='delete') }}" onsubmit="return confirm('Supprimer « {{ e.name }} » ? Ses recòrds restent dans la page Recòrds.')"><button class="link-danger">Supprimer</button></form>
+    {%- endif %}
+  </div>
+{%- endmacro %}
+
+{%- macro when(e) %}{{ e.starts_at[:10]|frday }} {{ e.starts_at[11:] }} → {{ e.ends_at[:10]|frday }} {{ e.ends_at[11:] }}{% endmacro %}
+
+<h2 class="ev-h">En cours</h2>
+{%- for e in active %}
+<div class="card elev ev-card ev-active">
+  <div class="ev-banner-preview" style="--eb-bg: {{ e.color_hex }}" data-color="{{ e.banner_color }}">✦ <strong>{{ e.name }}</strong> <span>{{ [e.subtitle, e.date_label]|select|join(' · ') }}</span></div>
+  <div class="ev-body">
+    <div>
+      <div class="ev-meta">{{ when(e) }} · {{ 's\'arrête tout seul à la fin' if e.auto else 'terminer à la main' }}</div>
+      <div class="ev-meta">{{ e.games|length }} jeu(x) proposé(s){% if e.featured %} · ★ {{ game_labels[e.featured] }}{% endif %}{% if e.theme %} · thème {{ e.theme }}{% endif %}</div>
+      <div class="ev-meta"><strong>{{ e.summary.games }}</strong> partie(s) · <strong>{{ e.summary.records }}</strong> recòrd(s) de l'événement</div>
+    </div>
+    {{ actions(e) }}
+  </div>
+</div>
+{%- else %}<p class="muted">Aucun événement en cours : la borne est comme d'habitude.</p>{% endfor %}
+
+<h2 class="ev-h">À venir</h2>
+{%- for e in upcoming %}
+<div class="card elev ev-card">
+  <div class="ev-body">
+    <div><div class="ev-name">{{ e.name }}{% if e.subtitle %} <span class="muted">· {{ e.subtitle }}</span>{% endif %}</div>
+      <div class="ev-meta">{{ when(e) }} · {{ 'démarre tout seul' if e.auto else 'à démarrer à la main' }}</div></div>
+    {{ actions(e) }}
+  </div>
+</div>
+{%- else %}<p class="muted">Rien de prévu.</p>{% endfor %}
+
+<h2 class="ev-h">Passés</h2>
+{%- for e in past %}
+<div class="card elev ev-card ev-past">
+  <div class="ev-body">
+    <div><div class="ev-name">{{ e.name }}{% if e.subtitle %} <span class="muted">· {{ e.subtitle }}</span>{% endif %}</div>
+      <div class="ev-meta">{{ when(e) }} · {{ e.summary.games }} partie(s) · {{ e.summary.records }} recòrd(s)</div>
+      {%- if e.summary.winners %}<div class="ev-winners">{% for w in e.summary.winners %}<span>🏆 {{ w.label }} : <strong>{{ w.initials }}</strong> ({{ w.score }})</span>{% endfor %}</div>{% endif %}
+    </div>
+    {{ actions(e) }}
+  </div>
+</div>
+{%- else %}<p class="muted">Pas encore d'événement passé.</p>{% endfor %}
+{% endblock %}

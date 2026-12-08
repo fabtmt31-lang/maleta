@@ -823,3 +823,55 @@ mark { background: #F5C518; color: inherit; border-radius: 3px; }
 .rc-reset .lf-danger:disabled { opacity: .45; cursor: default; }
 .rc-init, .rc-day a, .rc-table td:nth-child(5), .rc-table td:nth-child(6) { white-space: nowrap; }
 .rc-days { padding-left: 16px; padding-right: 16px; }
+
+/* --- v1.92 : Configuracion > Eveniments ------------------------------------ */
+.ev-h { margin: 26px 0 10px; font-size: 22px; }
+.ev-card { margin-bottom: 14px; padding: 0; overflow: hidden; }
+.ev-body { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 20px; }
+.ev-name { font-weight: 800; font-size: 18px; }
+.ev-meta { font-size: 14px; color: var(--ink-soft); margin-top: 3px; }
+.ev-winners { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 14px; }
+.ev-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ev-actions form { margin: 0; }
+.ev-danger { background: #B3141C !important; color: #fff !important; }
+.ev-active { border-color: #B3141C; }
+.ev-past { opacity: .92; }
+.ev-banner-preview {
+  --eb-bg: #B3141C; display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--eb-bg);
+  color: #FFF8E8; font-size: 14px; white-space: nowrap; overflow: hidden;
+}
+.ev-banner-preview strong { font-family: var(--font-heading); font-size: 17px; }
+.ev-banner-preview em { margin-left: auto; font-style: normal; font-weight: 800; background: #F5C518; color: #1C1210; padding: 3px 12px; border-radius: 999px; font-size: 13px; }
+.ev-banner-preview[data-color="red"] { --eb-bg: #B3141C; }
+.ev-banner-preview[data-color="yellow"] { --eb-bg: #F5C518; color: #1C1210; }
+.ev-banner-preview[data-color="yellow"] em { background: #1C1210; color: #F5C518; }
+.ev-banner-preview[data-color="green"] { --eb-bg: #1E6B3A; }
+.ev-banner-preview[data-color="blue"] { --eb-bg: #24489A; }
+.ev-banner-preview[data-color="black"] { --eb-bg: #1C1210; }
+.ev-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+@media (max-width: 1000px) { .ev-grid { grid-template-columns: 1fr; } }
+.ev-form label { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 14px; margin: 12px 0; }
+.ev-form input[type=text], .ev-form input[type=datetime-local], .ev-form select {
+  padding: 9px 12px; border: 2px solid var(--ink); border-radius: 12px; font: inherit; font-weight: 500; background: var(--surface);
+}
+.ev-form label.ev-inline, .ev-form label.chip-radio, .ev-form label.switch, .ev-form label.ev-color { display: inline-flex; flex-direction: row; margin: 0; }
+.ev-inline { align-items: center; gap: 4px; font-weight: 500 !important; }
+.ev-sec { display: flex; align-items: center; gap: 10px; font-size: 21px; margin: 0 0 6px; }
+.ev-sec span { display: inline-flex; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--surface); align-items: center; justify-content: center; font-size: 15px; }
+.ev-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ev-label { font-weight: 700; font-size: 14px; margin: 14px 0 6px; }
+.ev-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ev-note { font-size: 13px; margin: 8px 0; }
+.ev-games { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.ev-form label.ev-game { flex-direction: row; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border: 2px dashed rgba(0,0,0,.3); border-radius: 12px; font-weight: 600; color: var(--ink-soft); }
+.ev-form label.ev-game.on { border: 2px solid var(--ink); color: var(--ink); }
+.ev-star { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; color: #B3141C; font-size: 18px; }
+.ev-star input { accent-color: #B3141C; }
+.ev-colors { display: flex; gap: 8px; }
+.ev-color input { position: absolute; opacity: 0; }
+.ev-color span { width: 34px; height: 34px; border-radius: 10px; border: 3px solid var(--ink); cursor: pointer; }
+.ev-color input:checked + span { outline: 3px solid #B3141C; outline-offset: 2px; }
+.ev-preview { border: 3px solid var(--ink); border-radius: 14px; overflow: hidden; }
+.ev-preview-menu { background: #F5C518; padding: 14px 18px; font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: 26px; }
+.ev-ov { margin: 8px 0 !important; }
+.flash-error { background: #FBE3E0; border-color: #B3141C; color: #8A1010; }

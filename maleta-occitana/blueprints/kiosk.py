@@ -25,7 +25,8 @@ def index():
         "kiosk.html",
         initial_state=game_controller.get_state_payload(),
         branding=branding,
-        template=branding["theme"],
+        # v1.92 : un evenement en cours peut choisir un autre theme
+        template=game_controller.current_theme(branding["theme"]),
         # v1.1 : nombre de colonnes de la grille Memòria (doit correspondre a
         # la navigation haut/bas cote serveur, voir config.py).
         memoria_grid_columns=config.MEMORIA_GRID_COLUMNS,

@@ -10,6 +10,7 @@
   </div>
   <div class="page-header-actions">
     <a class="button btn-secondary" href="{{ url_for('admin.records_page', **csv_args) }}">⬇ Exporter (CSV)</a>
+    <a class="button" href="{{ url_for('admin.events_new') }}">+ Nouvel événement</a>
   </div>
 </div>
 
@@ -19,7 +20,7 @@
   <div class="st-tile">{% if info.best %}<div class="v">{{ info.best.initials }} · {{ info.best.score }}</div>
     <div class="l">meilleur score</div><div class="d">{{ info.best.label }}</div>{% else %}<div class="v">—</div><div class="l">meilleur score</div>{% endif %}</div>
   {%- if f.event %}
-  <div class="st-tile"><div class="v rc-event">{{ f.event.name }}</div><div class="l">événement en cours</div></div>
+  <div class="st-tile"><div class="v rc-event">{{ f.event.name }}</div><div class="l">{{ 'événement en cours' if f.event.status == 'active' else 'événement' }}</div></div>
   {%- endif %}
 </div>
 

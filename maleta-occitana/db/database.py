@@ -57,6 +57,8 @@ ADDED_COLUMNS = [
     # v1.8 : dessin PNG transparent pour les jeux (Calandreta golut)
     ("objects", "drawing_filename", "TEXT"),
     ("objects", "drawing_game", "INTEGER NOT NULL DEFAULT 0"),
+    # v1.92 : recòrd fait pendant un evenement (classement de l'evenement)
+    ("scores", "event_id", "INTEGER"),
 ]
 
 

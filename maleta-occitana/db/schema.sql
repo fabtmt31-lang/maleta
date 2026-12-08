@@ -260,3 +260,18 @@ CREATE TABLE IF NOT EXISTS escota_items (
     created_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (rubric_id) REFERENCES escota_rubrics(id) ON DELETE SET NULL
 );
+
+-- v1.92 : evenements (fete, salon...) -- la borne « s'habille » pendant leurs
+-- dates (bandeau, jeux, theme, recòrds propres). Options en JSON.
+CREATE TABLE IF NOT EXISTS events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    subtitle TEXT,
+    starts_at TEXT NOT NULL,
+    ends_at TEXT NOT NULL,
+    auto INTEGER NOT NULL DEFAULT 1,
+    manual TEXT NOT NULL DEFAULT '',
+    logo_filename TEXT,
+    options TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);

@@ -212,7 +212,33 @@ function playObjectAudio(filename) {
   });
 }
 
+// v1.92 : evenement en cours -- bandeau en haut (menu, veille, recòrds, fins ;
+// cache pendant une partie) et phrase des ecrans de fin.
+const EVENT_BANNER_STATES = ["menu", "veille", "records", "initials"];
+function renderEvent(payload) {
+  const ev = payload.event;
+  const banner = $("event-banner");
+  const show = !!(ev && ev.banner && (EVENT_BANNER_STATES.includes(payload.state) || /_fin$/.test(payload.state)));
+  document.body.classList.toggle("ev-on", show);
+  if (banner) {
+    banner.classList.toggle("hidden", !show);
+    if (ev) {
+      banner.dataset.color = ev.color;
+      $("eb-name").textContent = ev.name;
+      $("eb-sub").textContent = [ev.subtitle, ev.dates].filter(Boolean).join(" · ");
+      $("eb-text").textContent = ev.text;
+      $("eb-text").classList.toggle("hidden", !ev.text);
+    }
+  }
+  document.querySelectorAll(".fin-cta").forEach((el) => {
+    if (el.dataset.base === undefined) el.dataset.base = el.textContent;
+    el.textContent = (ev && ev.fin_text) || el.dataset.base;
+  });
+  if (window.maletaRefit) window.maletaRefit();
+}
+
 function renderState(payload) {
+  renderEvent(payload);
   externeActive = payload.state === "externe";
   if (!AUDIO_STATES.includes(payload.state)) pauseObjectAudio();
   if (payload.state !== "escota_play") stopEscota();
@@ -379,6 +405,7 @@ function takeMorePhotos(count) {
 }
 
 function mediaUrl(item) {
+  if (item.url) return item.url;  // v1.92 : affiche d'un evenement
   return "/media/library/" + encodeURIComponent(item.filename);
 }
 
@@ -406,7 +433,7 @@ function nextDiaporamaSlide() {
     const box = document.createElement("div");
     box.className = "dslide-records-box";
     const h = document.createElement("h2");
-    h.textContent = "🏆 Los melhors del jorn — " + item.board.label;
+    h.textContent = "🏆 " + (item.board.title || "Los melhors del jorn") + " — " + item.board.label;
     box.appendChild(h);
     const ol = document.createElement("ol");
     item.board.rows.forEach((r) => {
@@ -596,6 +623,14 @@ function showMenu(payload) {
       icon.classList.add("has-cover");
     }
     if (activity.kind) tile.classList.add("tile-arcade");
+    if (activity.featured) {
+      // v1.92 : jeu mis en avant par l'evenement en cours
+      tile.classList.add("tile-featured");
+      const pill = document.createElement("span");
+      pill.className = "tile-concors";
+      pill.textContent = "🏆 Concors !";
+      tile.appendChild(pill);
+    }
     tiles.appendChild(tile);
   });
   tiles.querySelectorAll(".tile-label-oc").forEach((el) => fitText(el, 16));
@@ -1085,6 +1120,8 @@ function showRecords(payload) {
     t.textContent = b.label;
     tabs.appendChild(t);
   });
+  const dayTitle = document.querySelector("#records-day-box h2");
+  if (dayTitle) dayTitle.textContent = payload.first_label || "Uèi";  // v1.92 : nom de l'evenement
   [["day", "records-day"], ["all", "records-all"]].forEach(([scope, id]) => {
     const list = $(id);
     list.innerHTML = "";
@@ -1412,6 +1449,8 @@ if (typeof io === "function") {
 
   socket.on("escota_control", escotaControl);
   socket.on("golut_input", golutInput);
+  // v1.92 : debut / fin d'un evenement qui change le theme de la borne
+  socket.on("reload_page", () => window.location.reload());
   socket.on("open_admin", () => {
     window.location.href = "/admin";
   });

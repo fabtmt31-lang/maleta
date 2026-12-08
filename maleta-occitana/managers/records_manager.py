@@ -48,46 +48,56 @@ def clean_initials(text, banned=None):
     return letters or EMPTY_INITIALS
 
 
-def _better_count(db, game, score, total_ms, day=None):
+def _better_count(db, game, score, total_ms, day=None, event_id=None):
     where, args = "game = ? AND (score > ? OR (score = ? AND COALESCE(total_ms, 0) < ?))", [game, score, score, total_ms or 0]
     if day:
         where += " AND day = ?"
         args.append(day)
+    if event_id:
+        where += " AND event_id = ?"
+        args.append(event_id)
     return db.execute(f"SELECT COUNT(*) FROM scores WHERE {where}", args).fetchone()[0]
 
 
-def rank_of(game, score, total_ms):
-    """(rang du jour, rang de toujours) qu'aurait ce score -- 1 = meilleur."""
+def rank_of(game, score, total_ms, event_id=None):
+    """(rang du jour -- ou de l'evenement --, rang de toujours) qu'aurait ce
+    score -- 1 = meilleur."""
     db = get_db()
-    return (_better_count(db, game, score, total_ms, today()) + 1, _better_count(db, game, score, total_ms) + 1)
+    first = (_better_count(db, game, score, total_ms, event_id=event_id) if event_id
+             else _better_count(db, game, score, total_ms, today()))
+    return (first + 1, _better_count(db, game, score, total_ms) + 1)
 
 
-def qualifies(game, score, total_ms):
-    """Un score entre au tableau s'il est dans le top 10 du jour."""
+def qualifies(game, score, total_ms, event_id=None):
+    """Un score entre au tableau s'il est dans le top 10 du jour (v1.92 : ou
+    de l'evenement en cours)."""
     if game not in BOARD_LABELS or not score or score <= 0:
         return None
-    day_rank, all_rank = rank_of(game, score, total_ms)
+    day_rank, all_rank = rank_of(game, score, total_ms, event_id)
     if day_rank > TOP:
         return None
     return {"day_rank": day_rank, "all_rank": all_rank}
 
 
-def add(game, initials, score, total_ms=None, score_text=None):
+def add(game, initials, score, total_ms=None, score_text=None, event_id=None):
     db = get_db()
     cur = db.execute(
-        "INSERT INTO scores (game, initials, score, total_ms, score_text, day) VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO scores (game, initials, score, total_ms, score_text, day, event_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
         (game, clean_initials(initials), int(score), int(total_ms) if total_ms is not None else None,
-         score_text, today()))
+         score_text, today(), event_id))
     limit = (datetime.date.today() - datetime.timedelta(days=get_settings()["keep_days"])).isoformat()
     db.execute("DELETE FROM scores WHERE day < ?", (limit,))
     db.commit()
     return cur.lastrowid
 
 
-def top(game, scope="day", limit=TOP):
+def top(game, scope="day", limit=TOP, event_id=None):
     args = [game]
     where = "game = ?"
-    if scope == "day":
+    if scope == "event":
+        where += " AND event_id = ?"
+        args.append(event_id)
+    elif scope == "day":
         where += " AND day = ?"
         args.append(today())
     rows = get_db().execute(
@@ -142,7 +152,7 @@ PERIODS = [("today", "Aujourd'hui"), ("event", "Événement en cours"), ("week",
            ("month", "Ce mois"), ("range", "Du … au …"), ("all", "Tout")]
 BACKUP_PREFIX = "records-sauvegarde-"
 BACKUP_KEEP = 10
-FIELDS = ("id", "game", "initials", "score", "total_ms", "score_text", "day", "created_at")
+FIELDS = ("id", "game", "initials", "score", "total_ms", "score_text", "day", "created_at", "event_id")
 
 
 def get_settings():
@@ -316,8 +326,8 @@ def restore(name):
     for r in rows:
         try:
             added += db.execute(
-                "INSERT OR IGNORE INTO scores (id, game, initials, score, total_ms, score_text, day, created_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", tuple(r.get(k) for k in FIELDS)).rowcount
+                f"INSERT OR IGNORE INTO scores ({', '.join(FIELDS)}) VALUES ({', '.join('?' for _ in FIELDS)})",
+                tuple(r.get(k) for k in FIELDS)).rowcount
         except Exception:  # ligne abimee : on passe
             continue
     db.commit()

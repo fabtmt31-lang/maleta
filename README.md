@@ -49,6 +49,35 @@ une des deux mauvaises, tirée au hasard. Les questions propres au Duèl des
 anciens exports sont ignorées à l'import, sans erreur. Les boutons de la
 manette restent propres à chaque jeu.
 
+## Eveniments, Recòrds et jeux revus (v1.92)
+
+- **Qué ausisses ?** : un temps par mot (10, 15, 20 ou 30 s ; 20 par défaut).
+  Le mot écrit n'apparaît qu'à la moitié du temps, comme un indice 💡 :
+  +2 ponches avant l'indice, +1 après. Option : tirets « lo _ _ _ ».
+- **Calandreta golut** : nouveau décor (collines, village, clocher), alouette
+  redessinée avec son écharpe, ombres des objets, « 3, 2, 1… Zo ! », barre
+  de temps par manches.
+- **Configuracion > Recòrds** : tous les scores, filtrés par période, jeu ou
+  initiales. On peut supprimer une journée ou une sélection, corriger des
+  initiales, remettre à zéro. Une sauvegarde est faite avant chaque
+  effacement, et on peut la remettre. Réglages : durée de conservation
+  (1 mois à 2 ans) et initiales refusées (remplacées par « ??? »). Export CSV.
+- **Configuracion > Eveniments** : une fête ou un salon, préparé à
+  l'avance. Pendant ses dates (ou entre « Démarrer » et « Terminer ») :
+  - bandeau en haut de l'écran (en occitan, 5 couleurs), caché pendant les
+    parties ;
+  - seulement les jeux choisis, avec un jeu mis en avant « 🏆 Concors ! » ;
+  - thème de la borne au choix ;
+  - un classement propre à l'événement, à la place de « Uèi », avec l'icône
+    🏆 Recòrds dans le menu ;
+  - photos de la veille, phrase des écrans de fin, et durée ou nombre de
+    questions des jeux propres à l'événement.
+
+  Un seul événement à la fois : les dates qui se chevauchent sont refusées.
+  Les événements passés gardent leur bilan, avec un lien vers leurs
+  statistiques. Dupliquer refait la même fête à d'autres dates. Les
+  événements partent dans l'export du contenu, sans leurs scores.
+
 ## Calandreta golut et Qué ausisses ? (v1.9)
 
 Deux nouveaux jeux dans le menu (réglages : *Configuracion > Jòcs*).

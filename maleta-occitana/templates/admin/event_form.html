@@ -1,0 +1,150 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ event.name or 'Nouvel événement' }}{% endblock %}
+{% block content %}
+<form method="post" action="{{ url_for('admin.events_save') }}" enctype="multipart/form-data" class="ev-form" id="ev-form">
+<input type="hidden" name="id" value="{{ event.id or '' }}">
+<div class="page-header">
+  <div>
+    <div class="page-eyebrow">Configuracion · <a href="{{ url_for('admin.events_page') }}">Eveniments</a></div>
+    <h1>{{ event.name or 'Nouvel événement' }}{% if event.subtitle %} · {{ event.subtitle }}{% endif %}</h1>
+    <p class="muted" style="margin-top:4px">
+      {%- if event.status == 'active' %}En cours{% if event.auto %} · s'arrête tout seul le {{ event.ends_at[:10]|frday }} à {{ event.ends_at[11:] }}{% endif %}
+      {%- elif event.status == 'past' %}Passé
+      {%- elif event.id %}À venir{% if event.auto %} · démarre tout seul le {{ event.starts_at[:10]|frday }} à {{ event.starts_at[11:] }}{% endif %}
+      {%- else %}Rien n'est changé sur la borne avant le début de l'événement.{% endif %}</p>
+  </div>
+  <div class="page-header-actions">
+    <button type="submit" class="button">Enregistrer</button>
+  </div>
+</div>
+{%- if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
+
+<div class="ev-grid">
+  <div class="card elev">
+    <h2 class="ev-sec"><span>1</span> L'événement</h2>
+    <label>Nom (occitan)<input type="text" name="name" value="{{ event.name }}" required maxlength="60" id="ev-name" placeholder="Fèsta d'Òc"></label>
+    <label>Lieu ou sous-titre<input type="text" name="subtitle" value="{{ event.subtitle or '' }}" maxlength="60" id="ev-sub" placeholder="Tolosa · Salle des fêtes"></label>
+    <div class="ev-two">
+      <label>Début<input type="datetime-local" name="starts_at" value="{{ event.starts_at }}" required></label>
+      <label>Fin<input type="datetime-local" name="ends_at" value="{{ event.ends_at }}" required></label>
+    </div>
+    <div class="opt-row"><label class="switch"><input type="checkbox" name="auto" value="1" {{ 'checked' if event.auto }}><span></span></label>
+      <div class="opt-text"><strong>Démarrer et arrêter tout seul aux dates</strong><small>sinon : boutons « Démarrer » / « Terminer » à la main (page Eveniments)</small></div></div>
+    <label>Logo ou affiche (facultatif)
+      {%- if event.logo_filename %}<span class="current-file">actuel : <img class="branding-preview" src="{{ url_for('media_branding_file', filename=event.logo_filename) }}" alt="">
+        <label class="ev-inline"><input type="checkbox" name="remove_logo" value="1"> retirer</label></span>{% endif %}
+      <input type="file" name="logo" accept="image/*"></label>
+  </div>
+
+  <div class="card elev">
+    <h2 class="ev-sec"><span>3</span> Jeux proposés</h2>
+    <div class="ev-games">
+      {%- for gid, label in games %}
+      <label class="ev-game {{ 'on' if gid in event.games }}">
+        <input type="checkbox" name="games" value="{{ gid }}" {{ 'checked' if gid in event.games }}>
+        <span>{{ label }}</span>
+        {%- if gid in record_games %}
+        <span class="ev-star" title="Mettre en avant"><input type="radio" name="featured" value="{{ gid }}" {{ 'checked' if event.featured == gid }} aria-label="Mettre en avant {{ label }}">★</span>
+        {%- endif %}
+      </label>
+      {%- endfor %}
+    </div>
+    <p class="muted ev-note">★ = jeu mis en avant : sa tuile passe en premier, avec « 🏆 Concors ! ».
+      <label class="ev-inline"><input type="radio" name="featured" value="" {{ 'checked' if not event.featured }}> aucun</label></p>
+    <div class="ev-label">Thème de la borne</div>
+    <div class="ev-chips">
+      {%- for key, tpl in templates.items() %}<label class="chip-radio"><input type="radio" name="theme" value="{{ key }}" {{ 'checked' if event.theme == key }}><span>{{ tpl.label }}</span></label>{% endfor %}
+      <label class="chip-radio"><input type="radio" name="theme" value="" {{ 'checked' if not event.theme }}><span>comme d'habitude</span></label>
+    </div>
+  </div>
+
+  <div class="card elev">
+    <h2 class="ev-sec"><span>2</span> Bandeau sur la borne</h2>
+    <div class="opt-row"><label class="switch"><input type="checkbox" name="banner" value="1" {{ 'checked' if event.banner }} id="ev-banner-on"><span></span></label>
+      <div class="opt-text"><strong>Afficher le bandeau</strong><small>en haut du menu, de la veille, des recòrds et des écrans de fin — caché pendant une partie</small></div></div>
+    <label>Texte d'accueil (occitan)<input type="text" name="banner_text" value="{{ event.banner_text }}" maxlength="80" id="ev-text" placeholder="Benvenguda a la Fèsta d'Òc !"></label>
+    <div class="ev-label">Couleur</div>
+    <div class="ev-colors">
+      {%- for key, hex in colors %}<label class="ev-color"><input type="radio" name="banner_color" value="{{ key }}" {{ 'checked' if event.banner_color == key }}><span style="background: {{ hex }}"></span></label>{% endfor %}
+    </div>
+    <div class="ev-label">Aperçu</div>
+    <div class="ev-preview">
+      <div class="ev-banner-preview" id="ev-preview" data-color="{{ event.banner_color }}">✦ <strong id="ev-p-name">{{ event.name or 'Fèsta d\'Òc' }}</strong>
+        <span id="ev-p-sub">{{ [event.subtitle, date_label]|select|join(' · ') }}</span><em id="ev-p-text">{{ event.banner_text }}</em></div>
+      <div class="ev-preview-menu">Tria un jòc</div>
+    </div>
+  </div>
+
+  <div class="card elev">
+    <h2 class="ev-sec"><span>4</span> Recòrds &amp; concours</h2>
+    <div class="opt-row"><label class="switch"><input type="checkbox" name="records" value="1" {{ 'checked' if event.records }}><span></span></label>
+      <div class="opt-text"><strong>Recòrds de l'événement</strong><small>un classement propre à l'événement (remplace « Uèi » sur la borne) pour les jeux cochés, et l'icône 🏆 Recòrds dans le menu pendant l'événement</small></div></div>
+    <div class="opt-row"><label class="switch"><input type="checkbox" name="records_diapo" value="1" {{ 'checked' if event.records_diapo }}><span></span></label>
+      <div class="opt-text"><strong>« Los melhors » de l'événement dans le diaporama</strong><small>de temps en temps pendant la veille</small></div></div>
+    <p class="muted ev-note">Pour annoncer les gagnants : bouton « 🏆 Podium sur la borne » dans la page Eveniments, ou l'icône 🏆 du menu.</p>
+  </div>
+
+  <div class="card elev">
+    <h2 class="ev-sec"><span>5</span> Diaporama &amp; textes</h2>
+    <div class="ev-label">Photos de la veille</div>
+    <div class="ev-chips">
+      {%- for key, label in photo_modes %}<label class="chip-radio"><input type="radio" name="photos" value="{{ key }}" {{ 'checked' if event.photos == key }}><span>{{ label }}</span></label>{% endfor %}
+    </div>
+    <p class="muted ev-note">« affiches seules » = les photos marquées « affiche » dans Fotos &amp; vidèos. « l'affiche de l'événement » = le logo / l'affiche ci-dessus.</p>
+    <label>Phrase des écrans de fin (occitan)<input type="text" name="fin_text" value="{{ event.fin_text }}" maxlength="200" placeholder="Vèni nos veire a l'estand de la Calandreta, al fons de la sala !"></label>
+    <p class="muted ev-note">Vide = la phrase habituelle.</p>
+  </div>
+
+  <div class="card elev">
+    <h2 class="ev-sec"><span>6</span> Réglages des jeux pendant l'événement</h2>
+    <p class="muted ev-note">« comme d'habitude » = le réglage de Configuracion &gt; Jòcs.</p>
+    {%- for game, key, label, choice_key in override_fields %}
+    {%- set current = (event.overrides.get(game) or {}).get(key) %}
+    <label class="ev-ov">{{ label }}
+      <select name="ov_{{ game }}_{{ key }}">
+        <option value="">comme d'habitude ({{ seconds_label(base_settings[game][key]) if key in ('seconds', 'duration', 'word_seconds') else (base_settings[game][key] or 'tous') }})</option>
+        {%- for v in override_choices[choice_key] %}<option value="{{ v }}" {{ 'selected' if current == v }}>{{ seconds_label(v) if key in ('seconds', 'duration', 'word_seconds') else (v or 'tous') }}</option>{% endfor %}
+      </select></label>
+    {%- endfor %}
+    {%- if labels %}
+    {%- for game, label in label_games %}
+    {%- set current = ((event.overrides.get(game) or {}).get('labels') or [None])[0] %}
+    <label class="ev-ov">{{ label }} · objets
+      <select name="lab_{{ game }}">
+        <option value="">comme d'habitude</option>
+        {%- for l in labels %}<option value="{{ l.id }}" {{ 'selected' if current == l.id }}>étiquette « {{ l.name_oc }} »</option>{% endfor %}
+      </select></label>
+    {%- endfor %}
+    {%- endif %}
+  </div>
+</div>
+<div class="form-actions"><button type="submit" class="button">Enregistrer</button>
+  <a class="button btn-secondary" href="{{ url_for('admin.events_page') }}">Retour aux événements</a></div>
+</form>
+
+<script>
+(function () {
+  const form = document.getElementById("ev-form");
+  const prev = document.getElementById("ev-preview");
+  function update() {
+    document.getElementById("ev-p-name").textContent = form.elements["name"].value || "Fèsta d'Òc";
+    const sub = document.getElementById("ev-p-sub");
+    sub.textContent = form.elements["subtitle"].value + (form.elements["subtitle"].value && sub.dataset.dates ? " · " : "") + (sub.dataset.dates || "");
+    const text = document.getElementById("ev-p-text");
+    text.textContent = form.elements["banner_text"].value; text.style.display = form.elements["banner_text"].value ? "" : "none";
+    const color = form.querySelector("input[name=banner_color]:checked");
+    if (color) prev.dataset.color = color.value;
+    prev.style.opacity = document.getElementById("ev-banner-on").checked ? "1" : ".35";
+    form.querySelectorAll(".ev-game").forEach((g) => {
+      const box = g.querySelector("input[type=checkbox]");
+      g.classList.toggle("on", box.checked);
+      const star = g.querySelector("input[type=radio]");
+      if (star) { star.disabled = !box.checked; if (!box.checked && star.checked) form.querySelector("input[name=featured][value='']").checked = true; }
+    });
+  }
+  const sub = document.getElementById("ev-p-sub");
+  sub.dataset.dates = {{ date_label|tojson }};
+  form.addEventListener("input", update); form.addEventListener("change", update); update();
+})();
+</script>
+{% endblock %}

@@ -633,3 +633,36 @@ img { display: block; }
 }
 .qa-nfc .icon { width: 120px; height: 120px; }
 .qa-foot { justify-content: center; }
+
+/* --- v1.92 : evenement en cours -- bandeau en haut, tuile « Concors ! » ------ */
+:root { --eb-h: 48px; }
+.event-banner {
+  position: fixed; left: 0; top: 0; right: 0; z-index: 50; overflow: hidden;
+  height: calc(var(--eb-h) * var(--stage-scale, 1));
+  background: var(--eb-bg, #B3141C); color: var(--eb-fg, #FFF8E8);
+  border-bottom: calc(4px * var(--stage-scale, 1)) solid #1C1210;
+}
+.event-banner[data-color="red"] { --eb-bg: #B3141C; }
+.event-banner[data-color="yellow"] { --eb-bg: #F5C518; --eb-fg: #1C1210; --eb-pill-bg: #1C1210; --eb-pill-fg: #F5C518; }
+.event-banner[data-color="green"] { --eb-bg: #1E6B3A; }
+.event-banner[data-color="blue"] { --eb-bg: #24489A; }
+.event-banner[data-color="black"] { --eb-bg: #1C1210; }
+.eb-in {
+  width: var(--stage-w, 1280px); height: calc(var(--eb-h) - 4px);
+  transform: scale(var(--stage-scale, 1)); transform-origin: 0 0;
+  display: flex; align-items: center; gap: 16px; padding: 0 28px; box-sizing: border-box; white-space: nowrap;
+}
+.eb-star { font-size: 22px; }
+.eb-in strong { font-family: var(--display, inherit); font-size: 24px; letter-spacing: .01em; }
+#eb-sub { font-size: 17px; opacity: .9; overflow: hidden; text-overflow: ellipsis; }
+.eb-pill {
+  margin-left: auto; padding: 5px 16px; border-radius: 999px; font-weight: 800; font-size: 16px;
+  background: var(--eb-pill-bg, #F5C518); color: var(--eb-pill-fg, #1C1210); border: 2px solid #1C1210;
+}
+body.ev-on .screen { top: calc(var(--eb-h) * var(--stage-scale, 1)); }
+body.ev-on .stage { height: calc(var(--stage-h, 720px) - var(--eb-h)); }
+.tile-concors {
+  position: absolute; top: -14px; right: 22px; z-index: 2; padding: 5px 14px; border-radius: 999px;
+  background: #B3141C; color: #FFF8E8; border: 3px solid #1C1210; font-weight: 800; font-size: 15px;
+  transform: rotate(3deg); box-shadow: 2px 3px 0 #1C1210; white-space: nowrap;
+}

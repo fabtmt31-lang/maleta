@@ -294,6 +294,13 @@ def build_export(include_media=True, include_settings=True):
             items.append(item)
         data[section["name"]] = items
 
+    # v1.92 : evenements (sans leurs scores)
+    from managers import event_manager
+    data["events"] = event_manager.export_rows()
+    for event in data["events"]:
+        if event.get("logo_filename"):
+            files.add(("branding", event["logo_filename"]))
+
     if include_settings:
         settings = {}
         for key in SETTINGS_KEYS:
@@ -398,6 +405,7 @@ def _csv_readme():
 
 def _readme(data):
     counts = "\n".join(f"  - {s['label']} : {len(data[s['name']])}" for s in SECTIONS)
+    counts += f"\n  - Eveniments : {len(data.get('events') or [])} (sans leurs scores)"
     return (
         "La Maleta Occitana - export du contenu\n"
         f"Version de l'appli : {data['app_version']} ({data['source']})\n"
@@ -753,6 +761,12 @@ def _import_one(data, archive, sections, import_settings, import_tags):
                         _pair_tag_nocommit(db, uid, cur.lastrowid)
             added += 1
         report["sections"][section_name] = {"label": section["label"], "added": added, "skipped": skipped}
+
+    if "events" in sections and isinstance(data.get("events"), list) and data["events"]:
+        # v1.92 : evenements (jamais leurs scores) -- ajoutes s'ils manquent
+        from managers import event_manager
+        added, skipped = event_manager.import_rows_nocommit(db, data["events"], lambda f: import_file("branding", f))
+        report["sections"]["events"] = {"label": "Eveniments", "added": added, "skipped": skipped}
 
     if import_settings:
         settings = data.get("settings") or {}
