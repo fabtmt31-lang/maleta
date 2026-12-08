@@ -1238,14 +1238,16 @@ def config_joc(game_id):
                       "labels": _form_label_ids() if request.form.get("objects_mode") == "labels" else []}
         if game_id == "que_ausisses":
             values = {"count": request.form.get("count"), "mode": request.form.get("mode") or "images",
-                      "labels": _form_label_ids() if request.form.get("objects_mode") == "labels" else []}
+                      "labels": _form_label_ids() if request.form.get("objects_mode") == "labels" else [],
+                      "word_seconds": request.form.get("word_seconds"), "hint": bool(request.form.get("hint")),
+                      "double": bool(request.form.get("double")), "blanks": bool(request.form.get("blanks"))}
         if game_id == "troba_objecte":
             values["skip"] = bool(request.form.get("skip"))
             values["hint"] = bool(request.form.get("hint"))
             values["labels"] = (_form_label_ids() if request.form.get("objects_mode") == "labels" else [])
         cleaned = {}
         for key, value in values.items():
-            if key in ("seconds", "count", "duration"):
+            if key in ("seconds", "count", "duration", "word_seconds"):
                 try:
                     cleaned[key] = int(value)
                 except (TypeError, ValueError):
@@ -1270,6 +1272,7 @@ def config_joc(game_id):
         labels=label_manager.list_labels() if game_id in ("troba_objecte", "calandreta_golut", "que_ausisses") else [],
         drawing_report=object_manager.drawing_report() if game_id == "calandreta_golut" else [],
         golut_durations=settings_manager.GOLUT_DURATION_CHOICES, qa_counts=settings_manager.QA_COUNT_CHOICES,
+        qa_seconds=settings_manager.QA_SECONDS_CHOICES,
         duel=all_settings["duel_occitan"] if game_id == "quiz_calandreta" else None,
         themes=_memoria_themes() if game_id == "memoria" else [],
         memoria_min=6,

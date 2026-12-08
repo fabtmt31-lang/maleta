@@ -45,6 +45,10 @@
           </div>
           <small class="muted">Images : objets avec un son et une image. NFC : objets avec un son et un tag.</small>
         </div>
+        <div class="field-block"><span class="field-label">Temps par mot</span>
+          <div class="chips">{% for sec in qa_seconds %}<label class="chip-radio"><input type="radio" name="word_seconds" value="{{ sec }}" {{ 'checked' if settings.word_seconds == sec }}><span>{{ seconds_label(sec) }}</span></label>{% endfor %}</div>
+          <small class="muted">Temps écoulé : la réponse compte comme fausse et la bonne image est montrée.</small>
+        </div>
         {%- endif %}
         <div class="field-block"><span class="field-label">Objets utilisés</span>
           <div class="chips">
@@ -66,7 +70,13 @@
         <p class="muted">Points : +10 par bon objet, −5 par mauvais, +5 si tous les bons objets d'un tour sont attrapés. Série : à partir de 3 bons d'affilée, +5 de plus par bon objet, jusqu'au premier mauvais.</p>
         <p class="muted">Seuls les objets avec un dessin validé (fond transparent) et « Utiliser dans Calandreta golut » coché tombent.</p>
         {%- else %}
-        <p class="muted">La borne fait entendre le mot occitan ; on peut le réécouter avec le bouton 2. Le mot écrit s'affiche au bout de 5 s. Le temps total départage les recòrds.</p>
+        <div class="opt-row"><label class="switch"><input type="checkbox" name="hint" value="1" {{ 'checked' if settings.hint }}><span></span></label>
+          <div class="opt-text"><strong>Indice à la moitié du temps</strong><small>le mot écrit (💡 Indici) apparaît à mi-temps ; sans indice, il n'apparaît qu'après la réponse</small></div></div>
+        <div class="opt-row"><label class="switch"><input type="checkbox" name="double" value="1" {{ 'checked' if settings.double }}><span></span></label>
+          <div class="opt-text"><strong>Points doublés avant l'indice</strong><small>+2 avant l'indice, +1 après (sinon +1 par bonne réponse)</small></div></div>
+        <div class="opt-row"><label class="switch"><input type="checkbox" name="blanks" value="1" {{ 'checked' if settings.blanks }}><span></span></label>
+          <div class="opt-text"><strong>Tirets du mot avant l'indice</strong><small>« lo _ _ _ _ _ _ _ _ » : donne déjà la longueur du mot</small></div></div>
+        <p class="muted">La borne fait entendre le mot occitan ; bouton 2 pour le réécouter. Le temps total départage les recòrds.</p>
         {%- endif %}
       </div>
     </div>

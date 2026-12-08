@@ -209,7 +209,6 @@ GOLUT_ROUND_SECONDS = 8
 GOLUT_MIN_DRAWINGS = 3
 GOLUT_FIN_DISPLAY_SECONDS = 9
 QA_CHOICES = 4
-QA_WORD_AFTER_SECONDS = 5
 QA_FEEDBACK_SECONDS = 1.8
 QA_IDLE_SECONDS = 90
 QA_FIN_DISPLAY_SECONDS = 9
@@ -481,6 +480,7 @@ class GameController:
         self._golut_end_timer = None
         self._golut_fin_timer = None
         self._qa_word_timer = None
+        self._qa_timeout_timer = None
         self._qa_feedback_timer = None
         self._qa_fin_timer = None
         self._lock = threading.Lock()
@@ -958,8 +958,17 @@ class GameController:
         with self._lock:
             self._bump_epoch_locked()
             self.state = STATE_QA
-            self.qa = {"mode": mode, "pool": pool, "words": words, "index": -1, "score": 0, "total_ms": 0}
+            self.qa = {"mode": mode, "pool": pool, "words": words, "index": -1, "score": 0, "total_ms": 0,
+                       "rules": self._qa_rules()}
         self._next_qa_word()
+
+    def _qa_rules(self):
+        """v1.92 : temps par mot, indice (mot ecrit) a la moitie du temps,
+        points doubles avant l'indice."""
+        get = lambda key, default: self._game_setting("que_ausisses", key, default)  # noqa: E731
+        hint = bool(get("hint", True))
+        return {"seconds": int(get("word_seconds", 20)), "hint": hint,
+                "double": bool(get("double", True)) and hint, "blanks": bool(get("blanks", False))}
 
     def _next_qa_word(self):
         with self._lock:
@@ -979,16 +988,25 @@ class GameController:
                     choices = random.sample(others, QA_CHOICES - 1) + [target]
                     random.shuffle(choices)
                 qa.update(choices=choices, cursor=0, feedback=None, answered=None, show_word=False,
-                          q_started=time.monotonic(), replay=0)
+                          q_started=time.monotonic(), replay=0, points=0)
+            rules = qa["rules"]
         if finished:
             self._cancel_all_timers()
-            self._prepare_record("que_ausisses", qa["score"], qa["total_ms"], f"{qa['score']}/{len(qa['words'])}")
+            self._prepare_record("que_ausisses", qa["score"], qa["total_ms"], f"{qa['score']} ponches")
             self._broadcast_state()
             self._start_epoch_timer("_qa_fin_timer", QA_FIN_DISPLAY_SECONDS, self._after_fin)
             return
         self._broadcast_state()
-        self._start_epoch_timer("_qa_word_timer", QA_WORD_AFTER_SECONDS, self._qa_show_word)
+        if rules["hint"]:
+            self._start_epoch_timer("_qa_word_timer", rules["seconds"] / 2, self._qa_show_word)
+        self._start_epoch_timer("_qa_timeout_timer", rules["seconds"], self._qa_timeout)
         self._reset_idle_timer(QA_IDLE_SECONDS)
+
+    def _qa_timeout(self):
+        with self._lock:
+            if self.state != STATE_QA or self.qa is None or self.qa["feedback"] is not None:
+                return
+        self._handle_qa_answer(timeout=True)
 
     def _qa_show_word(self):
         with self._lock:
@@ -1022,24 +1040,31 @@ class GameController:
                 self.qa["cursor"] = index
             self._handle_qa_answer()
 
-    def _handle_qa_answer(self, object_id=None):
+    def _handle_qa_answer(self, object_id=None, timeout=False):
         with self._lock:
             qa = self.qa
             if self.state != STATE_QA or qa is None or qa["feedback"] is not None:
                 return
             target = qa["words"][qa["index"]]
-            if object_id is None:
+            if timeout:
+                object_id = None
+            elif object_id is None:
                 if not qa["choices"]:
                     return
                 object_id = qa["choices"][qa["cursor"]]["id"]
-            correct = object_id == target["id"]
-            qa["feedback"] = "correct" if correct else "wrong"
+            correct = object_id is not None and object_id == target["id"]
+            points = (2 if qa["rules"]["double"] and not qa["show_word"] else 1) if correct else 0
+            qa["feedback"] = "timeout" if timeout else ("correct" if correct else "wrong")
             qa["answered"] = object_id
+            qa["points"] = points
             qa["show_word"] = True
             _clock_stop_locked(qa)
-            if correct:
-                qa["score"] += 1
+            qa["score"] += points
         self._cancel_idle_timer()
+        for name in ("_qa_word_timer", "_qa_timeout_timer"):
+            timer = getattr(self, name, None)
+            if timer:
+                timer.cancel()
         self._broadcast_state()
         self._start_epoch_timer("_qa_feedback_timer", QA_FEEDBACK_SECONDS, self._next_qa_word)
 
@@ -1049,23 +1074,31 @@ class GameController:
         if not qa:
             return {"state": STATE_MENU, "activities": MENU_ACTIVITIES, "selected_index": 0, "notice": None}
         total = len(qa["words"])
+        rules = qa["rules"]
+        max_score = total * (2 if rules["double"] else 1)
         if state == STATE_QA_FIN:
-            return {"state": state, "score": qa["score"], "total": total}
+            return {"state": state, "score": qa["score"], "total": total, "max_score": max_score}
         target = qa["words"][qa["index"]]
+        running = qa["feedback"] is None and qa.get("q_started") is not None
+        spent = int((time.monotonic() - qa["q_started"]) * 1000) if running else 0
         payload = {
             "state": state, "mode": qa["mode"], "index": qa["index"], "total": total, "score": qa["score"],
-            "audio": "/media/objects/audio/" + target["audio_filename"], "replay": qa["replay"],
-            "word_key": f"{qa['index']}", "cursor": qa["cursor"], "feedback": qa["feedback"],
+            "max_score": max_score, "audio": "/media/objects/audio/" + target["audio_filename"],
+            "replay": qa["replay"], "word_key": f"{qa['index']}", "cursor": qa["cursor"], "feedback": qa["feedback"],
             "choices": [{"id": c["id"], "image": "/media/objects/images/" + c["image_filename"]} for c in qa["choices"]],
-            "elapsed_ms": qa.get("total_ms", 0) + (
-                0 if qa["feedback"] is not None else int((time.monotonic() - qa["q_started"]) * 1000)),
+            "elapsed_ms": qa.get("total_ms", 0) + spent,
+            "word_ms": rules["seconds"] * 1000, "spent_ms": spent, "hint": rules["hint"],
+            "points_now": (2 if rules["double"] and not qa["show_word"] else 1),
         }
         if qa["show_word"]:
             payload["word"] = target["name_oc"]
+        elif rules["blanks"]:
+            payload["blanks"] = "".join(c if c in " '-’" else "_" for c in target["name_oc"])
         if qa["feedback"] is not None:
             payload["correct_id"] = target["id"]
             payload["answered_id"] = qa["answered"]
             payload["name_fr"] = target["name_fr"]
+            payload["points"] = qa.get("points", 0)
             payload["image"] = "/media/objects/images/" + target["image_filename"] if target.get("image_filename") else None
         return payload
 
@@ -2621,7 +2654,7 @@ class GameController:
         self._cancel_quiz_feedback_timer()
         self._cancel_quiz_fin_timer()
         for name in ("_arcade_warn_timer", "_arcade_stop_timer", "_golut_end_timer", "_golut_fin_timer",
-                     "_qa_word_timer", "_qa_feedback_timer", "_qa_fin_timer"):
+                     "_qa_word_timer", "_qa_timeout_timer", "_qa_feedback_timer", "_qa_fin_timer"):
             timer = getattr(self, name, None)
             if timer is not None:
                 timer.cancel()
@@ -2697,7 +2730,8 @@ class GameController:
                 "memoria": memoria,
                 "golut": {"score": (self.golut.get("result") or {}).get("score")} if self.golut else None,
                 "qa": {k: self.qa.get(k) for k in ("index", "score", "feedback")}
-                | {"words": [{"id": w["id"], "name_oc": w["name_oc"]} for w in self.qa["words"]]} if self.qa else None,
+                | {"words": [{"id": w["id"], "name_oc": w["name_oc"]} for w in self.qa["words"]],
+                   "max_score": len(self.qa["words"]) * (2 if self.qa["rules"]["double"] else 1)} if self.qa else None,
                 "escota": {"id": self.escota["playing"]["id"], "title": self.escota["playing"]["title"]}
                 if self.escota and self.escota.get("playing") else None,
             }

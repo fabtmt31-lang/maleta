@@ -93,7 +93,7 @@ def test_que_ausisses_images(tmp_path):
     for name in ("Pòma", "Pera", "Prima", "Fromatge", "Pan"):
         add_object(client, name)
     add_object(client, "Mut", audio=False)          # sans son : ignore
-    client.post("/admin/config/jocs/que_ausisses", data={"count": "5", "mode": "images"})
+    client.post("/admin/config/jocs/que_ausisses", data={"count": "5", "mode": "images", "hint": "1", "double": "1"})
     client.post("/admin/config/jocs/que_ausisses/records", data={"action": "settings", "records": "1"})
     gc.start_qa()
     p = gc.get_state_payload()
@@ -114,7 +114,8 @@ def test_que_ausisses_images(tmp_path):
         assert p["feedback"] == ("wrong" if n == 4 else "correct") and p["correct_id"] == target
         gc._next_qa_word()
     fin = gc.get_state_payload()
-    assert fin["state"] == "que_ausisses_fin" and fin["score"] == 4 and fin["total"] == 5
+    # mot 1 apres l'indice (+1), mots 2 a 4 avant (+2), mot 5 faux
+    assert fin["state"] == "que_ausisses_fin" and fin["score"] == 7 and fin["total"] == 5 and fin["max_score"] == 10
     assert fin["record"]["all_rank"] == 1 and fin["time_text"].startswith("Temps total")
     gc._cancel_all_timers()
 
@@ -135,7 +136,7 @@ def test_que_ausisses_nfc(tmp_path):
         from managers import object_manager
         for i, obj in enumerate(object_manager.list_objects(only_active=True)):
             object_manager.pair_tag(f"UID{i}", obj["id"])
-    client.post("/admin/config/jocs/que_ausisses", data={"count": "5", "mode": "nfc"})
+    client.post("/admin/config/jocs/que_ausisses", data={"count": "5", "mode": "nfc", "hint": "1", "double": "1"})
     gc.start_qa()
     p = gc.get_state_payload()
     assert p["mode"] == "nfc" and p["total"] == 3 and p["choices"] == []
@@ -145,7 +146,7 @@ def test_que_ausisses_nfc(tmp_path):
         uid = next(t["uid"] for t in object_manager.list_tags_for_object(target))
     gc.on_tag_scanned(uid)
     p = gc.get_state_payload()
-    assert p["feedback"] == "correct" and gc.qa["score"] == 1
+    assert p["feedback"] == "correct" and gc.qa["score"] == 2
     gc._cancel_all_timers()
 
 
@@ -195,3 +196,31 @@ def test_maneta_info_sections(tmp_path):
     for section in ("volet-escota_occitan", "volet-calandreta_golut", "volet-que_ausisses"):
         assert section in page
     assert "pause / reprendre" in page and "revenir à la liste" in page
+
+
+def test_que_ausisses_timer_and_hint(tmp_path):
+    """v1.92 : indice a mi-temps, temps ecoule = faux, reglages."""
+    app, client, gc = setup(tmp_path)
+    for name in ("Pòma", "Pera", "Prima", "Fromatge"):
+        add_object(client, name)
+    client.post("/admin/config/jocs/que_ausisses", data={"count": "5", "mode": "images", "word_seconds": "10",
+                                                         "hint": "1", "double": "1", "blanks": "1"})
+    gc.start_qa()
+    p = gc.get_state_payload()
+    assert p["word_ms"] == 10000 and p["points_now"] == 2 and "word" not in p
+    assert set(p["blanks"]) <= {"_", " ", "'"} and p["max_score"] == 8
+    assert abs(gc._qa_word_timer.interval - 5) < 0.01 and abs(gc._qa_timeout_timer.interval - 10) < 0.01
+    gc._qa_show_word()
+    p = gc.get_state_payload()
+    assert p["word"] and p["points_now"] == 1 and "blanks" not in p
+    gc._qa_timeout()
+    p = gc.get_state_payload()
+    assert p["feedback"] == "timeout" and p["points"] == 0 and gc.qa["score"] == 0
+    gc._cancel_all_timers()
+    gc.go_to_menu()
+    client.post("/admin/config/jocs/que_ausisses", data={"count": "5", "mode": "images", "word_seconds": "20"})
+    gc.start_qa()
+    p = gc.get_state_payload()
+    assert not p["hint"] and p["points_now"] == 1 and p["max_score"] == 4 and gc._qa_word_timer is None or \
+        not gc._qa_word_timer.is_alive()
+    gc._cancel_all_timers()

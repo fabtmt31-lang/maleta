@@ -1125,7 +1125,8 @@ def _game_defaults():
         "escota_occitan": {},
         # v1.9
         "calandreta_golut": {"duration": 60, "labels": [], "jump": True},
-        "que_ausisses": {"count": 10, "mode": "images", "labels": []},
+        "que_ausisses": {"count": 10, "mode": "images", "labels": [], "word_seconds": 20, "hint": True,
+                         "double": True, "blanks": False},
     }
 
 
@@ -1167,6 +1168,7 @@ RECORD_DEFAULTS = {"records": False, "records_diapo": False}  # a activer jeu pa
 RECORD_GAMES = ("troba_objecte", "vertadier", "quiz_calandreta", "memoria", "calandreta_golut", "que_ausisses")
 GOLUT_DURATION_CHOICES = (30, 60, 90, 120)
 QA_COUNT_CHOICES = (5, 10, 15, 20)
+QA_SECONDS_CHOICES = (10, 15, 20, 30)
 
 
 def _clean_int(value, default, minimum, maximum, allow_zero=False):
@@ -1203,6 +1205,10 @@ def get_game_settings(game_id=None):
         if gid == "que_ausisses":
             game["count"] = saved.get("count") if saved.get("count") in QA_COUNT_CHOICES else 10
             game["mode"] = "nfc" if saved.get("mode") == "nfc" else "images"
+            game["word_seconds"] = saved.get("word_seconds") if saved.get("word_seconds") in QA_SECONDS_CHOICES else 20
+            for key in ("hint", "double", "blanks"):
+                if key in saved:
+                    game[key] = bool(saved[key])
         if gid == "troba_objecte":
             labels = saved.get("labels")
             game["labels"] = [int(x) for x in labels if str(x).isdigit()] if isinstance(labels, list) else []

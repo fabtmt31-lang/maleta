@@ -412,6 +412,14 @@ body {
 .qa-stage { background: var(--navy); color: var(--cream); }
 .qa-card, .qa-stage .golut-box { background: var(--navy-2); border-color: var(--gold-line); box-shadow: none; color: var(--cream); }
 .qa-speaker { background: var(--coral); border-color: var(--gold); box-shadow: none; }
+.qa-ring-bg { stroke: rgba(244, 237, 224, .15); }
+.qa-ring-arc { stroke: var(--gold); }
+.qa-ring-arc.is-late { stroke: var(--coral); }
+.qa-secs, .qa-pts { background: var(--gold); color: var(--navy); }
+.qa-hint { border-color: var(--gold-line); }
+.qa-hint.is-on { background: var(--navy-2); border-color: var(--gold); box-shadow: none; }
+.qa-hint.is-correct { background: #1d3b2c; }
+.qa-hint.is-wrong { background: #46222a; }
 .qa-card.selected { border-color: var(--gold); outline-color: var(--gold); }
 .qa-letter { background: var(--gold); color: var(--navy); }
 .qa-card.selected .qa-letter { background: var(--coral); color: var(--cream); }

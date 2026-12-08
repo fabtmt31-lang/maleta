@@ -638,9 +638,19 @@
         </div>
       </header>
       <div class="qa-listen">
-        <button type="button" class="qa-speaker" id="qa-speaker" aria-label="Tornar escotar">{{ m.icon('speaker', sw=2) }}</button>
-        <div><div class="qa-word" id="qa-word">…</div>
-          <div class="qa-word-hint" id="qa-word-hint">escota plan : lo mot escrich arriba dins 5 segondas</div></div>
+        <div class="qa-ring">
+          <svg viewBox="0 0 112 112" aria-hidden="true"><circle class="qa-ring-bg" cx="56" cy="56" r="52"/>
+            <circle class="qa-ring-arc" id="qa-ring-arc" cx="56" cy="56" r="52" transform="rotate(-90 56 56)"/></svg>
+          <button type="button" class="qa-speaker" id="qa-speaker" aria-label="Tornar escotar">{{ m.icon('speaker', sw=2) }}</button>
+          <span class="qa-secs" id="qa-secs"></span>
+        </div>
+        <div class="qa-hint" id="qa-hint">
+          <span class="qa-bulb" aria-hidden="true">💡</span>
+          <div class="qa-hint-text"><small id="qa-hint-label">Indici</small>
+            <div class="qa-word" id="qa-word"></div>
+            <div class="qa-word-hint" id="qa-word-hint"></div></div>
+          <span class="qa-pts" id="qa-pts"></span>
+        </div>
       </div>
       <div class="qa-choices" id="qa-choices"></div>
       <div class="qa-nfc hidden" id="qa-nfc">{{ m.icon('nfc', sw=2) }}<span>Pausa sus la maleta l'objècte qu'ausisses</span></div>

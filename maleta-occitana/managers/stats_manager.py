@@ -314,6 +314,8 @@ def _score(snap, activity):
     total = len(game.get(list_key) or [])
     if activity == "duel_occitan":
         return (game.get("score_p1") or 0) + (game.get("score_p2") or 0), 2 * total
+    if activity == "que_ausisses" and game.get("max_score"):
+        return game.get("score"), game["max_score"]
     return game.get("score"), total
 
 

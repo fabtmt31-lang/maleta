@@ -458,6 +458,10 @@ function qaPlay() {
   audio.play().catch(() => {});
 }
 
+// v1.92 : temps par mot (anneau autour du haut-parleur), mot ecrit en
+// indice a la moitie du temps, +2 avant l'indice / +1 apres.
+const QA_RING = 2 * Math.PI * 52;
+
 function showQa(payload) {
   if (typeof stopDiaporama === "function") stopDiaporama();
   showOnly("qa");
@@ -465,12 +469,33 @@ function showQa(payload) {
   $("qa-progress").textContent = (payload.index + 1) + " / " + payload.total;
   $("qa-title").textContent = nfc ? "Escota e pausa l'objècte" : "Escota e causís l'imatge";
   $("qa-score").textContent = payload.score;
+
+  // Indice
+  const hint = $("qa-hint");
   const word = $("qa-word");
-  word.textContent = payload.word ? "« " + payload.word + " »" : "…";
-  word.classList.toggle("qa-word-wait", !payload.word);
-  $("qa-word-hint").textContent = payload.feedback === "correct" ? "Plan ausit ! Bravo !"
-    : payload.feedback === "wrong" ? "Èra : " + (payload.word || "") + (payload.name_fr ? " (" + payload.name_fr + ")" : "")
-    : payload.word ? "tornar escotar : bouton 2" : "escota plan : lo mot escrich arriba dins 5 segondas";
+  const label = $("qa-hint-label");
+  const sub = $("qa-word-hint");
+  const pts = $("qa-pts");
+  hint.classList.toggle("is-on", !!payload.word);
+  hint.classList.toggle("is-correct", payload.feedback === "correct");
+  hint.classList.toggle("is-wrong", payload.feedback === "wrong" || payload.feedback === "timeout");
+  word.textContent = payload.word ? "« " + payload.word + " »" : (payload.blanks || "");
+  word.classList.toggle("qa-blanks", !payload.word && !!payload.blanks);
+  sub.textContent = "";
+  if (payload.feedback === "correct") {
+    label.textContent = payload.points > 1 ? "Plan ausit ! Sens indici" : "Plan ausit !";
+    pts.textContent = "+" + payload.points + (payload.points > 1 ? " ponches" : " ponch");
+  } else if (payload.feedback) {
+    label.textContent = payload.feedback === "timeout" ? "Temps acabat ! Èra" : "Èra";
+    sub.textContent = payload.name_fr || "";
+    pts.textContent = "0";
+  } else {
+    pts.textContent = "+" + payload.points_now + (payload.points_now > 1 ? " ponches" : " ponch");
+    label.textContent = payload.word ? "Indici" : "";
+  }
+  pts.classList.toggle("hidden", (payload.max_score === payload.total && !payload.feedback)
+    || (!!payload.feedback && !payload.points));
+
   document.querySelectorAll("#screen-qa .qa-images-only").forEach((el) => el.classList.toggle("hidden", nfc));
   $("qa-nfc").classList.toggle("hidden", !nfc || !!payload.feedback);
   const box = $("qa-choices");
@@ -513,17 +538,30 @@ function showQa(payload) {
     qaReplay = payload.replay;
     qaPlay();
   }
-  // Temps total : temps deja compte + question en cours
+  // Temps total + anneau du mot en cours
   clearInterval(qaClock);
   const base = payload.elapsed_ms || 0;
+  const spent = payload.spent_ms || 0;
   const since = performance.now();
+  const arc = $("qa-ring-arc");
   const tick = () => {
-    const ms = base + (payload.feedback ? 0 : performance.now() - since);
-    const s = Math.floor(ms / 1000);
+    const now = payload.feedback ? 0 : performance.now() - since;
+    const s = Math.floor((base + now) / 1000);
     $("qa-time").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    const left = payload.feedback ? 0 : Math.max(0, payload.word_ms - spent - now);
+    arc.style.strokeDashoffset = String(QA_RING * (1 - left / payload.word_ms));
+    arc.classList.toggle("is-late", left <= payload.word_ms / 2);
+    $("qa-secs").textContent = payload.feedback ? "" : Math.ceil(left / 1000) + " s";
+    if (!payload.word && !payload.feedback && payload.hint) {
+      const toHint = Math.ceil((left - payload.word_ms / 2) / 1000);
+      label.textContent = toHint > 0 ? "Indici dins " + toHint + " s" : "Indici";
+    } else if (!payload.word && !payload.feedback) {
+      label.textContent = "Escota plan…";
+    }
   };
+  arc.style.strokeDasharray = String(QA_RING);
   tick();
-  if (!payload.feedback) qaClock = setInterval(tick, 250);
+  if (!payload.feedback) qaClock = setInterval(tick, 200);
 }
 
 function stopQa() {
@@ -537,8 +575,10 @@ function showQaFin(payload) {
   stopQa();
   if (typeof stopDiaporama === "function") stopDiaporama();
   showOnly("qaFin");
-  setFin(screens.qaFin, $("qa-fin-score"), $("qa-fin-total"), String(payload.score), totalLabel(payload.total),
-    starsForRatio(payload.total ? payload.score / payload.total : 0));
+  const max = payload.max_score || payload.total;
+  setFin(screens.qaFin, $("qa-fin-score"), $("qa-fin-total"), String(payload.score),
+    max === payload.total ? totalLabel(payload.total) : "ponches " + totalLabel(max),
+    starsForRatio(max ? payload.score / max : 0));
 }
 
 document.addEventListener("DOMContentLoaded", () => {
