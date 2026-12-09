@@ -135,6 +135,17 @@ jobs:
               --title "La Maleta Occitana $GITHUB_REF_NAME — démo" \
               --notes "Démo : MaletaOccitana-Demo.exe (Windows 10/11) et paquet .deb (Debian 12+ / Ubuntu 22.04+). Borne (version standard) : maleta-occitana-v*.zip, à installer avec install.sh. Voir le README."
           else
+            # Ne jamais remplacer la release par une version plus ANCIENNE
+            # (ex. une autre branche restee sur une vieille version) : la
+            # borne proposerait alors une « mise a jour » vers le passe.
+            new_version=$(ls dist | sed -n 's/^maleta-occitana-v\([0-9.]*\)\.zip$/\1/p' | head -1)
+            old_version=$(gh release view demo-latest --json assets --jq '.assets[].name' 2>/dev/null \
+              | sed -n 's/^maleta-occitana-v\([0-9.]*\)\.zip$/\1/p' | head -1 || true)
+            echo "Version construite : ${new_version:-?} -- version publiee : ${old_version:-aucune}"
+            if [[ -n "$new_version" && -n "$old_version" ]] && python3 -c "import sys; from decimal import Decimal as D; sys.exit(0 if D(sys.argv[1]) < D(sys.argv[2]) else 1)" "$new_version" "$old_version"; then
+              echo "::warning::Publication ignorée : v${new_version} (branche ${GITHUB_REF_NAME}) est plus ancienne que la v${old_version} déjà publiée."
+              exit 0
+            fi
             gh release delete demo-latest --yes --cleanup-tag || true
             gh release create demo-latest dist/* --prerelease --target "$GITHUB_SHA" \
               --title "Démo — dernière version (${GITHUB_REF_NAME})" \
