@@ -1,5 +1,5 @@
 const { chromium } = require('playwright');
-const names = { 1: "1-debut-ecoute", 2: "2-indici-moitie", 3: "3-trobat", 4: "4-dos-perruquiers", 5: "5-error", 6: "6-admin-carta", 7: "7-admin-locs", 8: "8-admin-tipe", 9: "0-carta-cintagabela" };
+const names = { 1: "1-debut-ecoute", 2: "2-indici-moitie", 3: "3-trobat", 4: "4-doas-bolangerias", 5: "5-error", 6: "6-admin-carta", 7: "7-admin-locs", 8: "8-admin-tipe", 9: "0-carta-cintagabela" };
 (async () => {
   const b = await chromium.launch(); const errs = [];
   for (const v of Object.keys(names)) {

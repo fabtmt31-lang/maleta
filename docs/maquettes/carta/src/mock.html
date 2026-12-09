@@ -98,43 +98,51 @@ tr.off td { opacity:.5; }
 </style></head>
 <body>
 <div class="stage" id="stage"></div>
-<script src="map.js"></script>
+<script src="map_osm.js"></script>
 <script>
 const v = new URLSearchParams(location.search).get("v") || "1";
-// [cle, picto, x, y (coordonnees de la capture osmap), nom oc, nom fr, boutique (exemple), partenaire]
-// POSITIONS PROVISOIRES : a placer sur les vrais commerces dans l'admin.
+// [cle, picto, x, y du picto, nom oc, nom fr, boutique, partenaire, x, y du vrai lieu (OSM), source]
+// Coordonnees : pixels du cadre 1920 x 935 de map_osm.js. source "osm" = lieu present dans OpenStreetMap,
+// "?" = absent d'OSM, position a placer dans l'admin. Le picto est decale en eventail quand le centre est trop dense.
 const PLACES = [
-  ["bar", "☕", 890, 600, "Lo bar", "le bar", "Bar Exemple", true],
-  ["comuna", "🏛️", 1077, 585, "L'ostal de comuna", "la mairie", "", false],
-  ["jornal", "📰", 985, 632, "Lo marchand de jornals", "le marchand de journaux", "Tabac-presse Exemple", true],
-  ["bela", "💅", 925, 705, "Lo salon de bèutat", "le salon de beauté", "Institut Exemple", false],
-  ["maselier", "🥩", 1035, 790, "La maselariá", "la boucherie-charcuterie", "Boucherie Exemple", true],
-  ["bolangier", "🥖", 975, 800, "La bolangeriá", "la boulangerie", "Boulangerie Exemple", true],
-  ["perruquier", "✂️", 1050, 900, "Lo perruquièr", "le coiffeur", "Coiffure Exemple A", true],
-  ["banca", "🏦", 1195, 590, "La banca", "la banque", "", false],
-  ["flors", "💐", 1012, 470, "La floristariá", "le fleuriste", "Fleurs Exemple", true],
-  ["perruquier", "✂️", 1265, 415, "Lo perruquièr", "le coiffeur", "Coiffure Exemple B", false],
-  ["calandreta", "🐦", 1420, 480, "La Calandreta", "la Calandreta", "", false],
-  ["pizza", "🍕", 1390, 640, "La pizzariá", "la pizzeria", "Pizzeria Exemple", true],
-  ["restaurant", "🍽️", 1720, 520, "Lo restaurant", "le restaurant", "Restaurant Exemple", false],
-  ["primaria", "✏️", 570, 625, "L'escòla primària", "l'école primaire", "", false],
-  ["mairala", "🧸", 490, 380, "L'escòla mairala", "l'école maternelle", "", false],
-  ["collegi", "🎒", 205, 735, "Lo collègi", "le collège", "", false],
+  ["comuna", "🏛️", 1150, 292, "L'ostal de comuna", "la mairie", "", false, 1165, 359, "osm"],
+  ["bolangier", "🥖", 1238, 318, "La bolangeriá", "la boulangerie", "La Boulangerie", true, 1207, 391, "osm"],
+  ["maselier", "🥩", 1092, 468, "La maselariá", "la boucherie-charcuterie", "Boucherie Alex", true, 1174, 418, "osm"],
+  ["banca", "🏦", 1168, 560, "La banca", "la banque", "Crédit Agricole", false, 1158, 544, "osm"],
+  ["perruquier", "✂️", 1352, 455, "Lo perruquièr", "le coiffeur", "L'atelier de coiffure", true, 1290, 464, "osm"],
+  ["bolangier", "🥖", 1318, 742, "La bolangeriá", "la boulangerie", "", false, 1261, 731, "osm"],
+  ["primaria", "✏️", 706, 444, "L'escòla primària", "l'école primaire", "", false, 706, 444, "osm"],
+  ["mairala", "🧸", 704, 336, "L'escòla mairala", "l'école maternelle", "", false, 704, 336, "osm"],
+  ["collegi", "🎒", 291, 508, "Lo collègi", "le collège", "", false, 291, 508, "osm"],
+  ["calandreta", "🐦", 1555, 161, "La Calandreta", "la Calandreta", "", false, 1555, 161, "osm"],
+  ["jornal", "📰", 1015, 400, "Lo marchand de jornals", "le marchand de journaux", "", false, null, null, "?"],
+  ["flors", "💐", 1405, 330, "La floristariá", "le fleuriste", "", false, null, null, "?"],
+  ["bar", "☕", 1240, 625, "Lo bar", "le bar", "", false, null, null, "?"],
+  ["bela", "💅", 1170, 690, "Lo salon de bèutat", "le salon de beauté", "", false, null, null, "?"],
+  ["pizza", "🍕", 1505, 425, "La pizzariá", "la pizzeria", "", false, null, null, "?"],
+  ["restaurant", "🍽️", 1660, 445, "Lo restaurant", "le restaurant", "", false, null, null, "?"],
 ];
-// Le bolangier et le maselier sont trop proches : decaler.
-PLACES[4][2] = 1150; PLACES[4][3] = 690;
 
 const W = 1232, H = 600, OX = 24, OY = 118;
 const P = (x, y) => { const [a, b] = mapPos(x, y, W, H); return [OX + a, OY + b]; };
+// traits entre le picto et la vraie porte (dans le repere de conv)
+function stalks(conv) {
+  const lines = PLACES.filter(p => p[8] !== null && Math.hypot(p[2] - p[8], p[3] - p[9]) > 8).map(p => {
+    const [a, b] = conv(p[2], p[3]), [c, d] = conv(p[8], p[9]);
+    return `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#1C1210" stroke-width="2.5"/><circle cx="${c}" cy="${d}" r="5" fill="#B3141C" stroke="#1C1210" stroke-width="2"/>`;
+  }).join("");
+  return `<svg style="position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;z-index:1">${lines}</svg>`;
+}
 function pins(opts = {}) {
-  return PLACES.map((p, i) => {
+  return stalks(P) + PLACES.map((p, i) => {
     const [key, emo, x, y] = p; const [l, t] = P(x, y);
     let cls = "pin";
     if (opts.good && opts.good.includes(key)) cls = "pin good";
     else if (opts.bad === i) cls = "pin bad";
     else if (opts.near === i) cls = "pin near";
     else if (opts.good || opts.bad !== undefined) cls = "pin dim";
-    return `<div class="${cls}" style="left:${l}px;top:${t}px">${emo}</div>`;
+    const dash = opts.showTodo && p[10] === "?" ? "border-style:dashed;" : "";
+    return `<div class="${cls}" style="left:${l}px;top:${t}px;${dash}">${emo}</div>`;
   }).join("");
 }
 function hud(q, opts) {
@@ -160,37 +168,37 @@ const sponsorHtml = (logo, name, addr) => `<div class="sponsor"><div class="logo
 
 if (v === "1") {          // debut : on n'entend que la phrase ; pictos toujours visibles
   S.innerHTML = hud(`<div class="qsmall">Escota e tròba lo lòc !</div><div class="qtext" style="opacity:.25">· · · · · · · · · ·</div><div class="qhint">💡 La frasa escrita dins 8 s</div>`, { frac: .2, secs: "0:16" })
-    + mapBox + pins() + cursorAt(760, 720) + foot;
+    + mapBox + pins() + cursorAt(900, 640) + foot;
 }
 if (v === "2") {          // moitie du temps : la phrase est ecrite ; le picto sous le viseur grossit
-  S.innerHTML = hud(`<div class="qsmall">💡 Indici</div><div class="qtext">« Aquí crompi lo pan. »</div><div class="qhint">C'est là que j'achète le pain. · <b>+1</b> ara</div>`, { frac: .62, secs: "0:07" })
-    + mapBox + pins({ near: 3 }) + cursorAt(925, 705) + foot;
+  S.innerHTML = hud(`<div class="qsmall">💡 Indici</div><div class="qtext">« Aquí crompam la carn e lo saucissòt. »</div><div class="qhint">C'est là qu'on achète la viande et le saucisson. · <b>+1</b> ara</div>`, { frac: .62, secs: "0:07" })
+    + mapBox + pins({ near: 10 }) + cursorAt(1015, 400) + foot;
 }
 if (v === "3") {          // trouve : nom ecrit et dit + boutique partenaire
-  const b = PLACES[5];
-  S.innerHTML = hud(`<div class="qsmall">Plan polit !</div><div class="qtext">« Aquí crompi lo pan. »</div><div class="qhint">🔊 « La bolangeriá »</div>`, { frac: 1, secs: "0:14", pts: 6 })
-    + mapBox + pins({ good: ["bolangier"] })
-    + bubbleAt(b[2], b[3], `<div class="oc">La bolangeriá</div><div class="fr">la boulangerie</div>${sponsorHtml("🥖", "Boulangerie Exemple", "Rua de la Republica")}<div class="plus">+2</div>`) + foot;
+  const b = PLACES[2];
+  S.innerHTML = hud(`<div class="qsmall">Plan polit !</div><div class="qtext">« Aquí crompam la carn e lo saucissòt. »</div><div class="qhint">🔊 « La maselariá »</div>`, { frac: 1, secs: "0:14", pts: 6 })
+    + mapBox + pins({ good: ["maselier"] })
+    + bubbleAt(b[2], b[3], `<div class="oc">La maselariá</div><div class="fr">la boucherie-charcuterie</div>${sponsorHtml("🥩", "Boucherie Alex", "Rue de la République")}<div class="plus">+2</div>`) + foot;
 }
-if (v === "4") {          // plusieurs coiffeurs : tous valent, chacun son nom
-  const a = PLACES[6], c = PLACES[9]; const [lc, tc] = P(c[2], c[3]);
-  S.innerHTML = hud(`<div class="qsmall">Plan polit !</div><div class="qtext">« Aquí me fan copar los pials. »</div><div class="qhint">I a <b>2 perruquièrs</b> a Cintagabèla : totes dos son bons !</div>`, { frac: 1, secs: "0:11", pts: 8 })
-    + mapBox + pins({ good: ["perruquier"] })
-    + bubbleAt(a[2], a[3], `<div class="oc">Lo perruquièr</div><div class="fr">le coiffeur</div>${sponsorHtml("CA", "Coiffure Exemple A", "Rua de la Republica")}<div class="plus">+2</div>`)
-    + `<div class="lbl" style="left:${lc}px;top:${tc + 34}px">Coiffure Exemple B</div>` + foot;
+if (v === "4") {          // deux boulangeries : toutes valent
+  const a = PLACES[1], c = PLACES[5]; const [lc, tc] = P(c[2], c[3]);
+  S.innerHTML = hud(`<div class="qsmall">Plan polit !</div><div class="qtext">« Aquí crompi lo pan. »</div><div class="qhint">I a <b>2 bolangeriás</b> a Cintagabèla : totas doas son bonas !</div>`, { frac: 1, secs: "0:11", pts: 8 })
+    + mapBox + pins({ good: ["bolangier"] })
+    + bubbleAt(a[2], a[3], `<div class="oc">La bolangeriá</div><div class="fr">la boulangerie</div>${sponsorHtml("🥖", "La Boulangerie", "Rue de la République")}<div class="plus">+2</div>`)
+    + `<div class="lbl" style="left:${lc}px;top:${tc + 34}px">l'autra bolangeriá</div>` + foot;
 }
 if (v === "5") {          // erreur : on montre le bon endroit
-  const g = P(1077, 585), bd = P(1195, 590);
+  const bd = P(PLACES[3][2], PLACES[3][3]);
   S.innerHTML = hud(`<div class="qsmall">Pas aquí…</div><div class="qtext">« I trobam la sala dels maridatges. »</div><div class="qhint">On y trouve la salle des mariages.</div>`, { frac: 1, secs: "0:09", pts: 6 })
-    + mapBox + pins({ good: ["comuna"], bad: 7 })
-        + bubbleAt(1077, 585, `<div class="oc">L'ostal de comuna</div><div class="fr">la mairie</div>`)
-    + `<div class="lbl" style="left:${bd[0] + 30}px;top:${bd[1] + 30}px">✗ tu as causit : la banca</div>` + foot;
+    + mapBox + pins({ good: ["comuna"], bad: 3 })
+    + bubbleAt(PLACES[0][2], PLACES[0][3], `<div class="oc">L'ostal de comuna</div><div class="fr">la mairie</div>`)
+    + `<div class="lbl" style="left:${bd[0]}px;top:${bd[1] + 30}px">✗ tu as causit : la banca</div>` + foot;
 }
 if (v === "9") {          // la carte seule, avec legende
   const uniq = [...new Map(PLACES.map(p => [p[0], p])).values()];
   S.innerHTML = `<div class="hud"><div class="card question"><div><div class="qsmall">Nom de còde</div><div class="qtext">Ont es ? — Cintagabèla</div></div></div></div>`
-    + mapBox + pins() + `<div class="tag">Carte retracée d'après OpenStreetMap · positions des lieux provisoires</div>`
-    + `<div class="legend">${uniq.map(p => `<span>${p[1]} ${p[4]}</span>`).join("")}</div>`;
+    + mapBox + pins({ showTodo: true }) + `<div class="tag">Carte OpenStreetMap · point rouge = vraie porte · pictos en pointillés : absents d'OSM, à placer</div>`
+    + `<div class="legend">${uniq.map(p => `<span>${p[1]} ${p[4]}${p[10] === "?" ? " ?" : ""}</span>`).join("")}</div>`;
 }
 
 // ----------------------------- ADMIN -----------------------------
@@ -206,20 +214,20 @@ if (v === "6") {          // admin : la carte, poser / deplacer un point
     <div class="amain">
       <div class="eyebrow">ONT ES ? · CARTA</div><h1>Placer les lieux sur la carte</h1>
       <div style="font-size:13.5px;opacity:.75">Cliquer sur la carte pour poser un point, le glisser pour le déplacer. Les pictogrammes sont toujours visibles en jeu.</div>
-      <div class="toolbar"><span class="btn y">+ Poser un point</span><span class="btn">⬆ Changer le fond de carte</span><span class="btn">Recadrer</span><span class="mini" style="margin-left:auto">16 points · 15 types · fond : OpenStreetMap retracé</span></div>
+      <div class="toolbar"><span class="btn y">+ Poser un point</span><span class="btn">⬆ Changer le fond de carte</span><span class="btn">Recadrer</span><span class="mini" style="margin-left:auto">16 points · 10 trouvés dans OpenStreetMap · 6 à placer</span></div>
       <div class="agrid">
         <div class="amap">${cintaSvg({ noCredit: true })}
-          ${PLACES.map((p, i) => { const [l, t] = ap(p[2], p[3]); return `<div class="pin" style="left:${l}px;top:${t}px;width:30px;height:30px;font-size:15px;${i === 6 ? "width:42px;height:42px;font-size:20px;background:#F5C518;box-shadow:0 0 0 6px rgba(179,20,28,.4),2px 3px 0 #1C1210;z-index:2" : ""}">${p[1]}</div>`; }).join("")}
-          ${(() => { const [l, t] = ap(1050, 900); return `<div class="lbl" style="left:${l}px;top:${t + 26}px">glisser pour déplacer</div>`; })()}
+          ${stalks(ap)}${PLACES.map((p, i) => { const [l, t] = ap(p[2], p[3]); return `<div class="pin" style="left:${l}px;top:${t}px;width:30px;height:30px;font-size:15px;${p[10] === "?" ? "border-style:dashed;" : ""}${i === 5 ? "width:42px;height:42px;font-size:20px;background:#F5C518;box-shadow:0 0 0 6px rgba(179,20,28,.4),2px 3px 0 #1C1210;z-index:2" : ""}">${p[1]}</div>`; }).join("")}
+          ${(() => { const [l, t] = ap(PLACES[5][2], PLACES[5][3]); return `<div class="lbl" style="left:${l}px;top:${t + 26}px">glisser pour déplacer</div>`; })()}
         </div>
         <div class="apanel">
-          <h3>✂️ Point : Coiffure Exemple A</h3>
-          <div class="mini">Type : <b>Lo perruquièr</b> · 2 points de ce type</div>
-          <div class="field"><label>Nom de la boutique (affiché quand on trouve)</label><div class="in">Coiffure Exemple A</div></div>
-          <div class="field"><label>Adresse courte (facultatif)</label><div class="in">Rua de la Republica</div></div>
-          <div class="field"><label>Logo · photo de la devanture</label><div class="chips"><span class="chip ok">🖼 logo.png</span><span class="chip miss">+ photo</span></div></div>
+          <h3>🥖 Point : boulangerie du bas</h3>
+          <div class="mini">Type : <b>La bolangeriá</b> · 2 points de ce type · importé d'OpenStreetMap</div>
+          <div class="field"><label>Nom de la boutique (affiché quand on trouve)</label><div class="in ph">absent d'OpenStreetMap : à compléter</div></div>
+          <div class="field"><label>Adresse courte (facultatif)</label><div class="in">Rue de la République</div></div>
+          <div class="field"><label>Logo · photo de la devanture</label><div class="chips"><span class="chip miss">+ logo</span><span class="chip miss">+ photo</span></div></div>
           <div class="field"><label>Son « nom de la boutique » (facultatif)</label><div class="chips"><span class="chip miss">🎙 enregistrer</span><span class="chip">⬆ fichier</span></div></div>
-          <div class="field"><label><span class="sw on"></span>&nbsp; Comerçant partenari (afficher le bandeau)</label></div>
+          <div class="field"><label><span class="sw"></span>&nbsp; Comerçant partenari (afficher le bandeau)</label></div>
           <div class="field"><label><span class="sw on"></span>&nbsp; Point actif (sinon ignoré en jeu)</label></div>
           <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><span class="btn y">Enregistrer</span><span class="btn">Dupliquer</span><span class="btn red">Supprimer</span></div><div class="mini" style="margin-top:12px">Le nom, le logo et l'adresse s'affichent dans la bulle « trouvé ». Un lieu public (mairie, école) n'a pas de bandeau.</div>
         </div>
@@ -234,18 +242,18 @@ if (v === "7") {          // admin : liste des lieux
       <div class="eyebrow">ONT ES ? · LÒCS</div><h1>Les lieux du jeu</h1>
       <div class="toolbar"><div class="search">🔎 Rechercher un lieu, une boutique…</div><span class="chip on">Tous</span><span class="chip">Partenaires</span><span class="chip">Sons manquants</span><span class="chip">Inactifs</span><span class="btn y">+ Ajouter un lieu</span></div>
       <table>
-        <tr><th></th><th>Type de lieu</th><th>Boutique / nom affiché</th><th>Phrases</th><th>Sons</th><th>Partenaire</th><th>Actif</th><th></th></tr>
+        <tr><th></th><th>Type de lieu</th><th>Boutique / nom affiché</th><th>Position</th><th>Phrases</th><th>Sons</th><th>Partenaire</th><th>Actif</th><th></th></tr>
         ${rows.map((p, i) => {
           const sounds = i % 4 === 3 ? `<span class="pill r">1 / 3</span>` : `<span class="pill g">3 / 3</span>`;
-          const off = p[4] === "Lo restaurant";
+          const off = false;
           return `<tr class="${off ? "off" : ""}"><td class="e">${p[1]}</td><td><b>${p[4]}</b><div class="mini">${p[5]}</div></td>
-          <td>${p[6] || `<span class="mini">— (lieu public)</span>`}</td><td>${1 + (i % 3)}</td><td>${sounds}</td>
+          <td>${p[6] || (p[10] === "?" || p[0] === "bolangier" ? `<span class="mini">à compléter</span>` : `<span class="mini">— (lieu public)</span>`)}</td><td>${p[10] === "osm" ? `<span class="pill g">OSM</span>` : `<span class="pill r">à placer</span>`}</td><td>${1 + (i % 3)}</td><td>${sounds}</td>
           <td>${p[7] ? `<span class="pill y">★ partenaire</span>` : `<span class="pill n">non</span>`}</td>
           <td><span class="sw ${off ? "" : "on"}"></span></td>
           <td style="white-space:nowrap"><span class="btn" style="padding:3px 8px">✎</span> <span class="btn" style="padding:3px 8px">📍</span> <span class="btn" style="padding:3px 8px">🗑</span></td></tr>`;
         }).join("")}
       </table>
-      <div class="mini" style="margin-top:8px">16 points · 9 partenaires · 2 sons manquants · exportés avec le contenu (Transfert)</div>
+      <div class="mini" style="margin-top:8px">16 points · 10 placés d'après OpenStreetMap · 6 à placer · 3 partenaires (exemple) · exportés avec le contenu (Transfert)</div>
     </div></div>`;
 }
 if (v === "8") {          // admin : editer un type de lieu (picto, phrases, sons)
@@ -253,25 +261,25 @@ if (v === "8") {          // admin : editer un type de lieu (picto, phrases, son
   const emos = ["🥖","🥩","💅","🏛️","🧸","✏️","🎒","🐦","📰","🏦","🍕","☕","🍽️","✂️","💐","💊","📮","⛪","🏥","🚒","⚽","📚","🛒","🔧"];
   S.innerHTML = `<div class="admin">${side(3)}
     <div class="amain">
-      <div class="eyebrow">ONT ES ? · TIPES DE LÒCS</div><h1>✂️ Lo perruquièr</h1>
+      <div class="eyebrow">ONT ES ? · TIPES DE LÒCS</div><h1>🥖 La bolangeriá</h1>
       <div class="cols">
         <div class="apanel">
           <h3>Le type de lieu</h3>
-          <div class="field"><label>Nom en occitan (écrit et dit quand on trouve)</label><div class="in">Lo perruquièr</div></div>
-          <div class="field"><label>Nom en français (en petit)</label><div class="in">le coiffeur</div></div>
-          <div class="field"><label>Son du nom</label><div class="chips"><span class="chip ok">▶ perruquier.mp3</span><span class="chip">🎙 réenregistrer</span><span class="chip">⬆ fichier</span></div></div>
-          <div class="field"><label>Pictogramme (toujours visible sur la carte)</label><div class="picker">${emos.map(e => `<span class="${e === "✂️" ? "on" : ""}">${e}</span>`).join("")}</div><div class="mini" style="margin-top:4px">ou ⬆ une image (dessin des enfants)</div></div>
-          <div class="field"><label>Message s'il y en a plusieurs</label><div class="in">I a 2 perruquièrs a Cintagabèla : totes dos son bons !</div></div>
+          <div class="field"><label>Nom en occitan (écrit et dit quand on trouve)</label><div class="in">La bolangeriá</div></div>
+          <div class="field"><label>Nom en français (en petit)</label><div class="in">la boulangerie</div></div>
+          <div class="field"><label>Son du nom</label><div class="chips"><span class="chip ok">▶ bolangieria.mp3</span><span class="chip">🎙 réenregistrer</span><span class="chip">⬆ fichier</span></div></div>
+          <div class="field"><label>Pictogramme (toujours visible sur la carte)</label><div class="picker">${emos.map(e => `<span class="${e === "🥖" ? "on" : ""}">${e}</span>`).join("")}</div><div class="mini" style="margin-top:4px">ou ⬆ une image (dessin des enfants)</div></div>
+          <div class="field"><label>Message s'il y en a plusieurs</label><div class="in">I a 2 bolangeriás a Cintagabèla : totas doas son bonas !</div></div>
         </div>
         <div class="apanel">
           <h3>Phrases (une tirée au hasard)</h3>
-          <div class="phr"><div><b>Aquí me fan copar los pials.</b><small>C'est là qu'on me coupe les cheveux.</small></div><span class="chip ok">▶ son</span></div>
-          <div class="phr"><div><b>Aquí me pientan.</b><small>C'est là qu'on me coiffe.</small></div><span class="chip miss">🎙 son</span></div>
-          <div class="phr"><div><b>Aquí sortissi mai polit.</b><small>J'en ressors plus beau.</small></div><span class="chip ok">▶ son</span></div>
+          <div class="phr"><div><b>Aquí crompi lo pan.</b><small>C'est là que j'achète le pain.</small></div><span class="chip ok">▶ son</span></div>
+          <div class="phr"><div><b>Aquí crompam los crolhants.</b><small>C'est là qu'on achète les croissants.</small></div><span class="chip miss">🎙 son</span></div>
+          <div class="phr"><div><b>Lo fornièr i còi lo pan cada matin.</b><small>Le boulanger y cuit le pain chaque matin.</small></div><span class="chip ok">▶ son</span></div>
           <div style="margin:8px 0 12px"><span class="btn">+ une phrase</span></div>
           <h3>Points sur la carte</h3>
-          <div class="phr"><div><b>Coiffure Exemple A</b><small>Rua de la Republica · ★ partenaire</small></div><span class="btn" style="padding:3px 8px">📍 voir</span></div>
-          <div class="phr"><div><b>Coiffure Exemple B</b><small>Camin de l'Autan</small></div><span class="btn" style="padding:3px 8px">📍 voir</span></div>
+          <div class="phr"><div><b>La Boulangerie</b><small>Rue de la République · ★ partenaire (exemple) · OSM</small></div><span class="btn" style="padding:3px 8px">📍 voir</span></div>
+          <div class="phr"><div><b>Boulangerie du bas</b><small>Rue de la République · nom à compléter · OSM</small></div><span class="btn" style="padding:3px 8px">📍 voir</span></div>
           <div style="margin-top:8px"><span class="btn">+ un point</span></div>
           <div style="display:flex;gap:6px;margin-top:14px"><span class="btn y">Enregistrer</span><span class="btn">Dupliquer le type</span><span class="btn red">Supprimer</span></div>
         </div>

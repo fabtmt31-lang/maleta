@@ -2,10 +2,10 @@
 
 Proposition avant développement. **« Ont es ? »** reste le nom de code. Les maquettes sont dans `docs/maquettes/carta/`, et leur source (HTML + carte SVG) dans `docs/maquettes/carta/src/`.
 
-- La carte est **retracée à la main d'après OpenStreetMap** (capture osmap.fr), aux couleurs de la Maleta (`0-carta-cintagabela.png`) : fond crème, rues blanches cernées d'encre, la D35 en jaune, l'Arièja en bleu, parcs et stades en vert, noms en Unbounded/Manrope.
-- Mention obligatoire, affichée en bas de la carte : « © les contributeurs d'OpenStreetMap ».
-- Les **positions des lieux et les noms des boutiques sont des exemples** : on les placera sur les vrais commerces dans l'admin.
-- Les phrases et les noms de rues en occitan sont **à faire relire** par l'équipe de la Calandreta.
+- La carte est **générée à partir des vraies données OpenStreetMap** (701 bâtiments, les rues avec leurs noms, l'Ariège, les parcs, le cimetière, les stades), aux couleurs de la Maleta (`0-carta-cintagabela.png`) : fond crème, rues blanches cernées d'encre, la D35 et la D25 en jaune, l'Arièja en bleu, verts pour les parcs et les stades, textes en Unbounded/Manrope.
+- Le script `src/render.py` refait la carte à partir d'un export `.osm` : on peut la régénérer quand OSM est mis à jour, ou faire un autre village.
+- Mention obligatoire, affichée en bas de la carte : « © les contributeurs d'OpenStreetMap » (licence ODbL).
+- Les rues gardent leur **nom officiel** (celui des plaques). Les phrases en occitan sont **à faire relire** par l'équipe de la Calandreta.
 - Les lieux à trouver (écoles, collège, mairie…) ne sont **pas écrits** sur la carte, sinon il suffirait de lire. Seuls les repères (Arièja, parc Rivals, estadi, glèisa, pont, cementèri…) sont nommés.
 
 ## Le principe
@@ -17,10 +17,34 @@ Proposition avant développement. **« Ont es ? »** reste le nom de code. Les m
 5. **Raté** ou temps écoulé : la borne allume le bon lieu, dit son nom et rappelle ce qu'on avait choisi (`5-error.png`).
 6. 8 lieux par partie, tirés au hasard. Écran de fin, recòrds et événements : comme les autres jeux.
 
+## Les lieux trouvés dans OpenStreetMap
+
+Dix lieux du jeu sont déjà dans OSM, à leur vraie adresse. Sur la carte, un **point rouge** marque la vraie porte.
+
+| Lieu du jeu | Dans OpenStreetMap |
+|---|---|
+| Mairie | Mairie de Cintegabelle |
+| Boulangerie (×2) | « La Boulangerie », rue de la République ; une 2ᵉ boulangerie, sans nom, plus bas |
+| Boucherie | Boucherie Alex, rue de la République |
+| Coiffeur | L'atelier de coiffure |
+| Banque | Crédit Agricole |
+| École maternelle | École maternelle Marie-Louise Ycart |
+| École primaire | École élémentaire Roger Ycart |
+| Collège | Collège Lionel Jospin |
+| Calandreta | Calandreta del país sud Tolosan, impasse de l'Autan |
+
+**Absents d'OSM** : bar, pizzeria, restaurant, fleuriste, marchand de journaux, salon de beauté. Ils sont en **pointillés** sur `0-carta-cintagabela.png`, à des positions provisoires : on les placera dans l'admin.
+
+OSM connaît aussi la pharmacie, la poste, l'épicerie « Utile », le cinéma, la salle des fêtes, la gendarmerie et les pompiers : ce sont autant de lieux possibles en plus.
+
+**Le centre est très dense** : la boulangerie, la boucherie, la pharmacie et la mairie sont presque porte à porte. Les pictos sont donc **écartés en éventail** autour du centre, reliés par un trait à la vraie porte. Je propose que l'admin le fasse toute seule, avec la possibilité de déplacer un picto à la main.
+
+**Les noms de boutiques** dans les maquettes viennent d'OSM. Ils ne sont là que pour l'exemple : **aucun commerçant n'est partenaire à ce jour**, il faudra leur demander leur accord avant d'afficher leur nom et leur logo.
+
 ## Les commerçants partenaires (sponsoring)
 
 Quand on trouve un commerce, la bulle affiche, sous le nom du lieu, un bandeau **« Comerçant partenari »** (`3-trobat.png`) :
-- le **nom de la boutique** (« Boulangerie Exemple »), son **logo** et une **adresse courte** ;
+- le **nom de la boutique** (« Boucherie Alex »), son **logo** et une **adresse courte** ;
 - en option, un **son** avec le nom de la boutique, dit après le nom du lieu ;
 - en option, la **photo de la devanture**.
 
@@ -30,11 +54,11 @@ Idées à valider :
 - un écran « Mercé a nòstres partenaris » dans la veille (diaporama), avec les logos ;
 - une période de partenariat (du… au…) pour les commerces qui participent pendant une fête ou un événement.
 
-## Plusieurs coiffeurs (ou deux bars…)
+## Plusieurs boulangeries (ou deux coiffeurs…)
 
-Un **type de lieu** (« lo perruquièr ») peut avoir **plusieurs points**, et **chacun est une bonne réponse** (`4-dos-perruquiers.png`).
+Un **type de lieu** (« la bolangeriá ») peut avoir **plusieurs points**, et **chacun est une bonne réponse** (`4-doas-bolangerias.png`). C'est le cas réel : OSM connaît deux boulangeries.
 - Une fois trouvé, tous les points du type s'allument. Chacun montre le nom de sa boutique.
-- La borne dit « I a 2 perruquièrs a Cintagabèla : totes dos son bons ! ». Ce message se règle dans le type de lieu.
+- La borne dit « I a 2 bolangeriás a Cintagabèla : totas doas son bonas ! ». Ce message se règle dans le type de lieu.
 - Le bandeau partenaire s'affiche pour le point visé ; les autres ont une simple étiquette avec leur nom.
 
 ## Difficulté (réglages du jeu)
@@ -79,6 +103,7 @@ Une vraie rubrique **« Ont es ? »** dans l'admin, avec cinq pages. **Tout se c
    - on clique pour poser un point, on le glisse pour le déplacer ;
    - à droite, la fiche du point : nom de la boutique, adresse, logo, photo, son du nom, « comerçant partenari », « point actif » ;
    - on peut changer le fond de carte (une nouvelle image) et recadrer.
+   - un bouton **« Importer depuis OpenStreetMap »** pose d'un coup les commerces et écoles connus d'OSM ; on n'a plus qu'à compléter.
 3. **Tipes de lòcs** — les catégories (`8-admin-tipe.png`) :
    - nom en occitan et en français, son du nom ;
    - **pictogramme** à choisir dans une grille, ou une image (dessin des enfants) ;
@@ -92,10 +117,8 @@ Tout part dans l'**export du contenu** (Transfert), comme les objets et les év�
 
 ## Ce dont j'ai besoin
 
-1. **Valider le style de la carte** (`0-carta-cintagabela.png`). Pour une carte exacte, je n'ai pas pu télécharger les données OpenStreetMap depuis mon environnement (accès refusé). Deux solutions :
-   - tu m'envoies un **export** du centre de Cintegabelle : sur openstreetmap.org, bouton « Exporter » (fichier `.osm`), ou un SVG/PDF depuis umap ou osmap ;
-   - ou tu autorises l'accès à un serveur OpenStreetMap dans les réglages de l'environnement.
-2. **La liste des lieux réels** avec leur adresse, et pour chaque commerce : le **nom de la boutique**, s'il est **partenaire**, son **logo**.
+1. **Valider la carte** (`0-carta-cintagabela.png`) : le cadrage (du collège à la Calandreta, jusqu'au pont), les couleurs, les repères nommés.
+2. **Compléter les lieux** : où sont le bar, la pizzeria, le restaurant, le fleuriste, le marchand de journaux et le salon de beauté ; le nom de la 2ᵉ boulangerie ; et pour chaque commerce, s'il veut être **partenaire**, avec son **logo**. On peut aussi ajouter ces commerces dans OpenStreetMap : tout le monde en profite.
 3. **Les phrases** relues en occitan, et les **enregistrements** : la phrase, le nom du lieu, et en option le nom de la boutique. Les enfants peuvent les faire, comme pour les objets.
 4. En option : une **photo de chaque devanture**.
 5. Le **nom définitif** du jeu (« Ont es ? » en attendant).
