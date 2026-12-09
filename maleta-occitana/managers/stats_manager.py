@@ -57,6 +57,7 @@ ACTIVITIES = {
     "escota_occitan": {"label": "Escota occitan", "group": "escota_occitan", "scored": False},
     "calandreta_golut": {"label": "Calandreta golut", "group": "calandreta_golut", "scored": True},
     "que_ausisses": {"label": "Qué ausisses ?", "group": "que_ausisses", "scored": True},
+    "carta": {"label": "Ont es ?", "group": "carta", "scored": True},
 }
 GROUPS = [
     ("descoberta", "Descoberta (objèctes)", "#2a78d6"),
@@ -70,12 +71,13 @@ GROUPS = [
     ("escota_occitan", "Escota occitan", "#4a7f9e"),
     ("calandreta_golut", "Calandreta golut", "#9c6b30"),
     ("que_ausisses", "Qué ausisses ?", "#c2467a"),
+    ("carta", "Ont es ?", "#3c8a8f"),
 ]
 GROUP_COLOR = {key: color for key, _, color in GROUPS}
 # Parties « jouees » (les consultations d'objets ne sont pas des parties).
 GAMES = [key for key in ACTIVITIES if key != "descoberta"]
 WITH_END = ("troba_objecte", "vertadier", "duel_occitan", "memoria", "memoria_vilatge", "quiz_calandreta",
-            "calandreta_golut", "que_ausisses")
+            "calandreta_golut", "que_ausisses", "carta")
 
 _STATE_ACTIVITY = {
     "troba": "troba_objecte", "troba_fin": "troba_objecte",
@@ -86,6 +88,7 @@ _STATE_ACTIVITY = {
     "memoria_vilatge": "memoria", "memoria_vilatge_fin": "memoria",
     "golut": "calandreta_golut", "golut_fin": "calandreta_golut",
     "que_ausisses": "que_ausisses", "que_ausisses_fin": "que_ausisses",
+    "carta": "carta", "carta_fin": "carta",
 }
 # Ou trouver les questions de chaque jeu dans l'instantane du GameController.
 _ITEMS = {
@@ -94,6 +97,7 @@ _ITEMS = {
     "quiz_calandreta": ("quiz", "questions", "question_fr"),
     "duel_occitan": ("duel", "questions", "question_fr"),
     "que_ausisses": ("qa", "words", "name_oc"),
+    "carta": ("carta", "words", "name_oc"),
 }
 
 
@@ -314,7 +318,7 @@ def _score(snap, activity):
     total = len(game.get(list_key) or [])
     if activity == "duel_occitan":
         return (game.get("score_p1") or 0) + (game.get("score_p2") or 0), 2 * total
-    if activity == "que_ausisses" and game.get("max_score"):
+    if activity in ("que_ausisses", "carta") and game.get("max_score"):
         return game.get("score"), game["max_score"]
     return game.get("score"), total
 

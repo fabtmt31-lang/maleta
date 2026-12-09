@@ -21,7 +21,7 @@ import os
 # navigateur en cache, mauvais dossier déployé...). A METTRE A JOUR à chaque
 # nouvelle archive livrée, en même temps que le numéro de version en tête du
 # README.md -- les deux doivent toujours rester synchronisés.
-APP_VERSION = "1.93"
+APP_VERSION = "1.94"
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -65,6 +65,16 @@ ESCOTA_DIR = os.path.join(MEDIA_ROOT, "escota")
 ESCOTA_THUMBS_DIR = os.path.join(ESCOTA_DIR, "vignetas")
 ALLOWED_ESCOTA_AUDIO_EXTENSIONS = {"mp3", "ogg", "wav", "m4a"}
 ALLOWED_ESCOTA_VIDEO_EXTENSIONS = {"mp4", "webm"}
+# v1.94 : « Ont es ? » (jeu de la carte) -- sons des phrases et des lieux,
+# logos et photos des commerces, fond de carte envoye depuis l'admin.
+CARTA_DIR = os.path.join(MEDIA_ROOT, "carta")
+CARTA_AUDIO_DIR = os.path.join(CARTA_DIR, "sons")
+CARTA_IMAGES_DIR = os.path.join(CARTA_DIR, "imatges")
+CARTA_MAP_DIR = os.path.join(CARTA_DIR, "mapa")
+ALLOWED_CARTA_MAP_EXTENSIONS = {"svg", "png", "jpg", "jpeg", "webp"}
+# Carte livree avec la borne (generee depuis OpenStreetMap, voir managers/carta_osm.py)
+CARTA_DEFAULT_MAP = os.path.join(BASE_DIR, "static", "carta", "senta-gabela.svg")
+CARTA_DEFAULT_DATA = os.path.join(BASE_DIR, "static", "carta", "senta-gabela.json")
 
 # v0.2 : logo d'ecole / croix occitane personnalises (menu Configuration de
 # l'admin), pour remplacer le SVG generique de l'ecran titre. Dossier a part

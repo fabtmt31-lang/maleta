@@ -1,0 +1,34 @@
+{% extends "admin/base.html" %}
+{% block title %}Ont es ? — Partenaris{% endblock %}
+{% block content %}
+{% include 'admin/_carta_tabs.html' %}
+<div class="carta-form-grid">
+  <form method="post" class="carta-panel">
+    <h2>Affichage</h2>
+    <div class="opt-row"><label class="switch"><input type="checkbox" name="partners" value="1" {{ 'checked' if settings.partners }}><span></span></label>
+      <div class="opt-text"><strong>Bandeau du partenaire dans le jeu</strong><small>logo, nom et adresse quand on trouve son commerce</small></div></div>
+    <div class="opt-row"><label class="switch"><input type="checkbox" name="partners_diapo" value="1" {{ 'checked' if settings.partners_diapo }}><span></span></label>
+      <div class="opt-text"><strong>« Mercé a nòstres partenaris » dans la veille</strong><small>une diapositive avec leurs logos, à chaque tour du diaporama</small></div></div>
+    <div class="form-actions"><button type="submit" class="button">Enregistrer</button></div>
+    <p class="muted">⚠️ Un commerce n'est partenaire qu'avec son accord. Les noms viennent d'OpenStreetMap : aucun n'est partenaire au départ.</p>
+  </form>
+  <div class="carta-panel">
+    <h2>Commerces ({{ shops | length }})</h2>
+    <table class="admin-table">
+      <thead><tr><th></th><th>Commerce</th><th>Logo</th><th>Période</th><th>Partenaire</th><th></th></tr></thead>
+      <tbody>
+      {%- for p in shops %}
+        <tr><td class="carta-emoji">{{ p.picto }}</td>
+          <td><strong>{{ p.label }}</strong><br><small class="muted">{{ p.address or '' }}</small></td>
+          <td>{% if p.logo_filename %}<img class="carta-pic" src="/media/carta/imatges/{{ p.logo_filename }}" alt="">{% else %}—{% endif %}</td>
+          <td>{% if p.partner_from or p.partner_to %}{{ p.partner_from or '…' }} → {{ p.partner_to or '…' }}{% else %}—{% endif %}</td>
+          <td><form method="post" action="{{ url_for('admin.carta_point_action', point_id=p.id, action='partner') }}">
+            <input type="hidden" name="next" value="{{ url_for('admin.carta_partners') }}">
+            <button type="submit" class="toggle {{ 'on' if partner_now(p, today) else 'off' }}">{{ 'partenaire' if partner_now(p, today) else ('hors période' if p.partner else 'non') }}</button></form></td>
+          <td class="row-actions"><a href="{{ url_for('admin.carta_point_edit', point_id=p.id) }}">Logo, dates…</a></td></tr>
+      {%- else %}<tr><td colspan="6" class="muted">Aucun commerce avec un nom.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

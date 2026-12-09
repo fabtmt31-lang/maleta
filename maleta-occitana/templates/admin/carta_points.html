@@ -1,0 +1,40 @@
+{% extends "admin/base.html" %}
+{% block title %}Ont es ? — Lòcs{% endblock %}
+{% import 'admin/_list_tools.html' as lt %}
+{% block content %}
+{% include 'admin/_carta_tabs.html' %}
+<div class="carta-toolbar">
+  <p class="muted">Chaque lieu est un picto sur la carte. Plusieurs lieux du même type (deux coiffeurs) sont tous de bonnes réponses. Le <strong>nom du commerce</strong> s'affiche quand on le trouve ; un partenaire a aussi son logo et son adresse.</p>
+  <a class="button" href="{{ url_for('admin.carta_point_new') }}">+ Ajouter un lieu</a>
+</div>
+{{ lt.bar('carta', 'Rechercher un lieu, une rue, un type…', [[('', 'Tous'), ('active', 'Actifs'), ('inactive', 'Inactifs')], [('toplace', 'À placer')], [('partner', 'Partenaires')], [('osm', 'Depuis OSM')]], None, 'lieu(x)') }}
+<table class="admin-table carta-table" data-lf-table="carta">
+  <thead><tr><th></th><th>Actif</th><th>Type</th><th>Nom du commerce / lieu</th><th>Adresse</th><th>Carte</th><th>Partenaire</th><th></th></tr></thead>
+  <tbody>
+  {%- for p in points %}
+    {%- set tags = ['active' if p.active else 'inactive', 'toplace' if not p.placed else 'placed', 'partner' if p.partner else '', 'osm' if p.osm_ref else ''] | join(' ') %}
+    <tr class="{{ 'inactive' if not p.active or not p.type_active }}" {{ lt.row(p.id, [p.type_name_oc, p.label or '', p.address or ''] | join(' '), tags, p.label or p.type_name_oc) }}>
+      <td class="carta-emoji">{{ p.picto }}</td>
+      <td><form method="post" action="{{ url_for('admin.carta_point_action', point_id=p.id, action='toggle') }}">
+        <button type="submit" class="toggle {{ 'on' if p.active else 'off' }}">{{ 'actif' if p.active else 'inactif' }}</button></form></td>
+      <td data-hl>{{ p.type_name_oc }}{% if not p.type_active %} <span class="pill-mini pill-neutral">type inactif</span>{% endif %}</td>
+      <td data-hl>{{ p.label or '—' }}</td>
+      <td data-hl>{{ p.address or '—' }}</td>
+      <td>{% if p.placed %}<span class="pill-mini pill-ok">placé</span>{% else %}<a class="pill-mini pill-warn" href="{{ url_for('admin.carta_map', point=p.id) }}">à placer</a>{% endif %}
+        {%- if p.osm_ref %} <span class="pill-mini pill-neutral" title="{{ p.osm_ref }}">OSM</span>{% endif %}</td>
+      <td>{% if partner_now(p, today) %}<span class="pill-mini pill-ok">partenaire</span>{% elif p.partner %}<span class="pill-mini pill-warn">hors période</span>{% else %}—{% endif %}</td>
+      <td class="row-actions">
+        <a href="{{ url_for('admin.carta_point_edit', point_id=p.id) }}">Modifier</a>
+        <a href="{{ url_for('admin.carta_map', point=p.id) }}">Sur la carte</a>
+        <form method="post" action="{{ url_for('admin.carta_point_action', point_id=p.id, action='duplicate') }}"><button type="submit" class="link-button">Dupliquer</button></form>
+        <form method="post" action="{{ url_for('admin.carta_point_action', point_id=p.id, action='delete') }}" onsubmit="return confirm('Supprimer ce lieu ?');">
+          <button type="submit" class="link-danger">Supprimer</button></form>
+      </td>
+    </tr>
+  {%- else %}
+    <tr><td colspan="8" class="muted">Aucun lieu : ajoute-en un, ou importe-les depuis OpenStreetMap (onglet Carta).</td></tr>
+  {%- endfor %}
+  </tbody>
+</table>
+<script src="{{ url_for('static', filename='js/list-tools.js') }}"></script>
+{% endblock %}

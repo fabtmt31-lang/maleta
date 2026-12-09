@@ -1,0 +1,69 @@
+{% extends "admin/base.html" %}
+{% import 'admin/_carta_rec.html' as rec %}
+{% block title %}Ont es ? — {{ t.name_oc if t else 'Nouveau type' }}{% endblock %}
+{% block content %}
+{% include 'admin/_carta_tabs.html' %}
+<div class="carta-form-grid">
+  <form method="post" enctype="multipart/form-data" class="carta-panel">
+    <h2>{{ 'Type « ' ~ t.name_oc ~ ' »' if t else 'Nouveau type de lieu' }}</h2>
+    <label class="carta-field">Nom occitan (dit et écrit quand on trouve)
+      <input type="text" name="name_oc" value="{{ t.name_oc if t else '' }}" required placeholder="ex. « La bolangeriá »"></label>
+    <label class="carta-field">Nom français
+      <input type="text" name="name_fr" value="{{ t.name_fr or '' if t else '' }}" placeholder="ex. « la boulangerie »"></label>
+    <span class="field-label">Picto</span>
+    <div class="carta-picker">{% for e in picto_choices %}<button type="button" data-picto-pick class="{{ 'on' if t and t.picto == e }}">{{ e }}</button>{% endfor %}</div>
+    <label class="carta-field">… ou un autre emoji <input type="text" name="picto" value="{{ t.picto if t else '📍' }}" maxlength="8" class="carta-picto-input"></label>
+    <div><span class="field-label">… ou une image (remplace l'emoji)</span>
+      {%- if t and t.picto_filename %}<img class="carta-thumb" src="/media/carta/imatges/{{ t.picto_filename }}" alt="">
+      <label class="checkbox-label"><input type="checkbox" name="clear_picto_image"> retirer l'image</label>{% endif %}
+      <input type="file" name="picto_image" accept="image/*"></div>
+    {{ rec.sound('audio', t.audio_filename if t else None, 'Nom occitan dit (joué quand on trouve)') }}
+    <label class="carta-field">Message s'il y a plusieurs lieux de ce type
+      <input type="text" name="multi_text" value="{{ t.multi_text or '' if t else '' }}" placeholder="ex. « I a {n} perruquièrs : totes son bons ! »">
+      <small class="muted">{n} = nombre de lieux. Vide : message général.</small></label>
+    <label class="checkbox-label"><input type="checkbox" name="active" {{ 'checked' if not t or t.active }}> Actif (proposé dans le jeu)</label>
+    {%- if not t %}
+    <label class="carta-field">Première phrase (occitan) <input type="text" name="first_phrase" placeholder="ex. « Aquí crompi lo pan. »"></label>
+    <label class="carta-field">Traduction <input type="text" name="first_phrase_fr" placeholder="ex. « Ici j'achète le pain. »"></label>
+    {%- endif %}
+    <div class="form-actions"><button type="submit" class="button">Enregistrer</button>
+      <a href="{{ url_for('admin.carta_types') }}">Retour</a></div>
+  </form>
+
+  {%- if t %}
+  <div>
+    <div class="carta-panel" id="frasas">
+      <h2>Phrases ({{ phrases | length }})</h2>
+      <p class="muted">Une phrase est tirée au hasard à chaque partie. Le son se joue au début ; la phrase s'écrit à la moitié du temps.</p>
+      {%- for ph in phrases %}
+      <details class="carta-phrase-row">
+        <summary><strong>« {{ ph.text_oc }} »</strong> <small class="muted">{{ ph.text_fr or '' }}</small> {{ '🔊' if ph.audio_filename else '🔇' }}</summary>
+        <form method="post" enctype="multipart/form-data" action="{{ url_for('admin.carta_type_action', type_id=t.id, action='phrase') }}">
+          <input type="hidden" name="phrase_id" value="{{ ph.id }}">
+          <label class="carta-field">Occitan <input type="text" name="text_oc" value="{{ ph.text_oc }}" required></label>
+          <label class="carta-field">Français <input type="text" name="text_fr" value="{{ ph.text_fr or '' }}"></label>
+          {{ rec.sound('audio', ph.audio_filename, 'Son de la phrase') }}
+          <div class="form-actions"><button type="submit" class="button">Enregistrer</button></div>
+        </form>
+        <form method="post" action="{{ url_for('admin.carta_type_action', type_id=t.id, action='phrase_delete') }}" onsubmit="return confirm('Supprimer cette phrase ?');">
+          <input type="hidden" name="phrase_id" value="{{ ph.id }}"><button type="submit" class="link-danger">Supprimer la phrase</button></form>
+      </details>
+      {%- endfor %}
+      <form method="post" enctype="multipart/form-data" action="{{ url_for('admin.carta_type_action', type_id=t.id, action='phrase') }}" class="carta-new-phrase">
+        <h3>+ Nouvelle phrase</h3>
+        <label class="carta-field">Occitan <input type="text" name="text_oc" required placeholder="ex. « Aquí crompi lo pan. »"></label>
+        <label class="carta-field">Français <input type="text" name="text_fr"></label>
+        {{ rec.sound('audio', None, 'Son de la phrase') }}
+        <div class="form-actions"><button type="submit" class="button">Ajouter</button></div>
+      </form>
+    </div>
+    <div class="carta-panel">
+      <h2>Lieux de ce type ({{ points | length }})</h2>
+      <ul class="carta-todo">{% for p in points %}<li><a href="{{ url_for('admin.carta_point_edit', point_id=p.id) }}">{{ p.label or t.name_oc }}</a>{% if not p.placed %} <span class="pill-mini pill-warn">à placer</span>{% endif %}{% if not p.active %} <span class="pill-mini pill-neutral">inactif</span>{% endif %}</li>{% else %}<li class="muted">Aucun lieu.</li>{% endfor %}</ul>
+      <p><a class="button btn-secondary" href="{{ url_for('admin.carta_point_new', type_id=t.id) }}">+ Ajouter un lieu de ce type</a></p>
+    </div>
+  </div>
+  {%- endif %}
+</div>
+<script src="{{ url_for('static', filename='js/admin-carta.js') }}"></script>
+{% endblock %}

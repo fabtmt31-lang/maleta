@@ -72,6 +72,13 @@ MEDIA_KINDS = {
                {"mp3", "ogg", "wav", "m4a", "mp4", "webm"}),
     "escota_thumb": ("media/escota/vignetas", lambda: getattr(config, "ESCOTA_THUMBS_DIR", config.MEDIA_LIBRARY_DIR),
                      config.ALLOWED_IMAGE_EXTENSIONS),
+    # v1.94 : Ont es ? (sons, images, fond de carte)
+    "carta_audio": ("media/carta/sons", lambda: getattr(config, "CARTA_AUDIO_DIR", config.MEDIA_LIBRARY_DIR),
+                    set(config.ALLOWED_AUDIO_EXTENSIONS) | {"webm"}),
+    "carta_image": ("media/carta/imatges", lambda: getattr(config, "CARTA_IMAGES_DIR", config.MEDIA_LIBRARY_DIR),
+                    set(config.ALLOWED_IMAGE_EXTENSIONS) | {"svg"}),
+    "carta_map": ("media/carta/mapa", lambda: getattr(config, "CARTA_MAP_DIR", config.MEDIA_LIBRARY_DIR),
+                  {"svg", "png", "jpg", "jpeg", "webp"}),
 }
 
 # Une section par table de contenu. `fields` : colonnes exportees (hors id,
@@ -301,6 +308,13 @@ def build_export(include_media=True, include_settings=True):
         if event.get("logo_filename"):
             files.add(("branding", event["logo_filename"]))
 
+    # v1.94 : Ont es ? (types, phrases, lieux, fond de carte)
+    from managers import carta_manager
+    carta_manager.ensure_seeded()
+    data["carta"] = carta_manager.export_rows()
+    for kind, filename in carta_manager.export_file_kinds():
+        files.add((kind, filename))
+
     if include_settings:
         settings = {}
         for key in SETTINGS_KEYS:
@@ -406,6 +420,7 @@ def _csv_readme():
 def _readme(data):
     counts = "\n".join(f"  - {s['label']} : {len(data[s['name']])}" for s in SECTIONS)
     counts += f"\n  - Eveniments : {len(data.get('events') or [])} (sans leurs scores)"
+    counts += f"\n  - Ont es ? : {len((data.get('carta') or {}).get('points') or [])} lieu(x)"
     return (
         "La Maleta Occitana - export du contenu\n"
         f"Version de l'appli : {data['app_version']} ({data['source']})\n"
@@ -767,6 +782,14 @@ def _import_one(data, archive, sections, import_settings, import_tags):
         from managers import event_manager
         added, skipped = event_manager.import_rows_nocommit(db, data["events"], lambda f: import_file("branding", f))
         report["sections"]["events"] = {"label": "Eveniments", "added": added, "skipped": skipped}
+
+    carta = data.get("carta")
+    if "carta" in sections and isinstance(carta, dict) and carta.get("types"):
+        # v1.94 : Ont es ? -- un ensemble coherent (types, phrases, lieux,
+        # carte) : il remplace celui de la borne.
+        from managers import carta_manager
+        n = carta_manager.import_rows_nocommit(carta, import_file=import_file)
+        report["sections"]["carta"] = {"label": "Ont es ?", "added": n, "skipped": 0}
 
     if import_settings:
         settings = data.get("settings") or {}

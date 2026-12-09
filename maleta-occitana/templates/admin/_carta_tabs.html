@@ -1,0 +1,19 @@
+{# v1.94 : en-tete commun des pages « Ont es ? » #}
+<div class="page-header">
+  <div>
+    <div class="carta-eyebrow">Jeu de la carte · {{ map_info.title }}</div>
+    <h1>Ont es ?</h1>
+  </div>
+  <div class="page-header-actions">
+    <a class="button btn-secondary" href="{{ url_for('admin.config_joc', game_id='carta') }}">Réglages du jeu →</a>
+  </div>
+</div>
+<nav class="carta-tabs">
+  <a class="{{ 'on' if tab == 'locs' }}" href="{{ url_for('admin.carta_points') }}">Lòcs <span>{{ summary.points }}</span></a>
+  <a class="{{ 'on' if tab == 'carta' }}" href="{{ url_for('admin.carta_map') }}">Carta{% if summary.to_place %} <span class="warn">{{ summary.to_place }} à placer</span>{% endif %}</a>
+  <a class="{{ 'on' if tab == 'tipes' }}" href="{{ url_for('admin.carta_types') }}">Tipes de lòcs <span>{{ summary.types_active }}</span></a>
+  <a class="{{ 'on' if tab == 'partenaris' }}" href="{{ url_for('admin.carta_partners') }}">Partenaris <span>{{ summary.partners }}</span></a>
+</nav>
+{%- if summary.playable < 3 %}
+<p class="carta-alert">Il faut au moins <strong>3 types de lieux jouables</strong> (actifs, avec une phrase et un lieu placé) pour lancer le jeu : {{ summary.playable }} pour l'instant.</p>
+{%- endif %}

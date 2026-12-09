@@ -50,6 +50,9 @@
         <a class="sidebar-link {{ 'active' if request.endpoint in ('admin.quiz_list', 'admin.quiz_new', 'admin.quiz_edit') }}" href="{{ url_for('admin.quiz_list') }}">
           {{ m.icon('question', sw=2) }}<span>Quiz &amp; Duèl</span> <span class="sidebar-badge {{ 'sidebar-badge-accent-2' if sidebar_counts.quiz == 0 }}">{{ sidebar_counts.quiz }}</span>
         </a>
+        <a class="sidebar-link {{ 'active' if (request.endpoint or '').startswith('admin.carta_') }}" href="{{ url_for('admin.carta_points') }}">
+          {{ m.icon('carta', sw=2) }}<span>Ont es ? (carta)</span>
+        </a>
       </div>
 
       <div class="sidebar-group">

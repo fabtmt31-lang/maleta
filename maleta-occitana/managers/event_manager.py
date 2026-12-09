@@ -25,14 +25,17 @@ PHOTO_MODES = [("all", "toutes"), ("posters", "affiches seules"), ("logo", "l'af
 # Jeux que l'on peut proposer (ids de settings_manager.GAME_IDS) + arcade epinglee
 EVENT_GAMES = [("troba_objecte", "Tròba l'objècte"), ("vertadier", "Ven de l'occitan ?"),
                ("memoria", "Memòria"), ("quiz_calandreta", "Quiz"), ("calandreta_golut", "Calandreta golut"),
-               ("que_ausisses", "Qué ausisses ?"), ("escota_occitan", "Escota occitan"),
+               ("que_ausisses", "Qué ausisses ?"), ("carta", "Ont es ?"), ("escota_occitan", "Escota occitan"),
                ("arcade", "Arcade épinglée")]
-RECORD_FEATURED = ("troba_objecte", "vertadier", "memoria", "quiz_calandreta", "calandreta_golut", "que_ausisses")
+RECORD_FEATURED = ("troba_objecte", "vertadier", "memoria", "quiz_calandreta", "calandreta_golut", "que_ausisses",
+                   "carta")
 # Reglages de jeux modifiables pour un evenement : (jeu, cle, libelle, choix)
 OVERRIDE_FIELDS = [
     ("calandreta_golut", "duration", "Calandreta golut · durée", "golut_durations"),
     ("que_ausisses", "count", "Qué ausisses ? · nombre de mots", "qa_counts"),
     ("que_ausisses", "word_seconds", "Qué ausisses ? · temps par mot", "qa_seconds"),
+    ("carta", "count", "Ont es ? · nombre de lieux", "carta_counts"),
+    ("carta", "round_seconds", "Ont es ? · temps par lieu", "carta_seconds"),
     ("troba_objecte", "count", "Tròba l'objècte · nombre d'objets", "troba_counts"),
     ("troba_objecte", "seconds", "Tròba l'objècte · temps par objet", "troba_seconds"),
     ("vertadier", "count", "Ven de l'occitan ? · nombre de mots", "question_counts"),
@@ -238,7 +241,8 @@ def override_choices():
     from managers import settings_manager as sm
     return {"golut_durations": sm.GOLUT_DURATION_CHOICES, "qa_counts": sm.QA_COUNT_CHOICES,
             "qa_seconds": sm.QA_SECONDS_CHOICES, "troba_counts": sm.TROBA_COUNT_CHOICES,
-            "troba_seconds": sm.TROBA_SECONDS_CHOICES, "question_counts": sm.QUESTION_COUNT_CHOICES}
+            "troba_seconds": sm.TROBA_SECONDS_CHOICES, "question_counts": sm.QUESTION_COUNT_CHOICES,
+            "carta_counts": sm.CARTA_COUNT_CHOICES, "carta_seconds": sm.CARTA_SECONDS_CHOICES}
 
 
 def start(event_id, now=None):

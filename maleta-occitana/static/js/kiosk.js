@@ -38,6 +38,8 @@ const screens = {
   golutFin: document.getElementById("screen-golut-fin"),
   qa: document.getElementById("screen-qa"),
   qaFin: document.getElementById("screen-qa-fin"),
+  carta: document.getElementById("screen-carta"),
+  cartaFin: document.getElementById("screen-carta-fin"),
 };
 
 function showOnly(name) {
@@ -244,10 +246,12 @@ function renderState(payload) {
   if (payload.state !== "escota_play") stopEscota();
   if (payload.state !== "golut") stopGolut();
   if (payload.state !== "que_ausisses") stopQa();
+  if (payload.state !== "carta") stopCarta();
   if (payload.state === "descoberta" && payload.object) {
     showDescoberta(payload.object);
   } else if (payload.state === "veille") {
-    showVeille(payload.media || [], Object.assign({}, payload.diaporama || {}, { records: payload.records || [] }));
+    showVeille(payload.media || [], Object.assign({}, payload.diaporama || {}, { records: payload.records || [],
+                                                                         partners: payload.partners || [] }));
   } else if (payload.state === "menu") {
     showMenu(payload);
   } else if (payload.state === "troba") {
@@ -292,6 +296,10 @@ function renderState(payload) {
     showQa(payload);
   } else if (payload.state === "que_ausisses_fin") {
     showQaFin(payload);
+  } else if (payload.state === "carta") {
+    showCarta(payload);
+  } else if (payload.state === "carta_fin") {
+    showCartaFin(payload);
   } else if (payload.state === "externe") {
     showExterne(payload);
   } else {
@@ -388,6 +396,11 @@ function takeDiaporamaItem() {
       const pos = Math.min(diaporamaQueue.length, 4 + i * 5);
       diaporamaQueue.splice(pos, 0, { media_type: "records", board: board });
     });
+    // v1.94 : merci aux commercants partenaires (Ont es ?), une fois par tour
+    const partners = diaporamaSettings.partners || [];
+    if (partners.length) {
+      diaporamaQueue.splice(Math.min(diaporamaQueue.length, 2), 0, { media_type: "partners", partners: partners });
+    }
   }
   return diaporamaQueue.shift();
 }
@@ -445,6 +458,34 @@ function nextDiaporamaSlide() {
       ol.appendChild(li);
     });
     box.appendChild(ol);
+    slide.appendChild(box);
+  } else if (item.media_type === "partners") {
+    slide.classList.add("dslide-single", "dslide-records", "dslide-partners", "fx-fade");
+    const box = document.createElement("div");
+    box.className = "dslide-partners-box";
+    const h = document.createElement("h2");
+    h.textContent = "Mercé a nòstres partenaris !";
+    box.appendChild(h);
+    const grid = document.createElement("div");
+    grid.className = "dslide-partners-grid";
+    item.partners.forEach((p) => {
+      const card = document.createElement("div");
+      card.className = "dslide-partner";
+      const logo = document.createElement("div");
+      logo.className = "dslide-partner-logo";
+      if (p.logo) { const im = document.createElement("img"); im.src = p.logo; im.alt = ""; logo.appendChild(im); }
+      else logo.textContent = p.picto;
+      const name = document.createElement("strong");
+      name.textContent = p.label;
+      const addr = document.createElement("small");
+      addr.textContent = p.address || "";
+      card.append(logo, name, addr);
+      grid.appendChild(card);
+    });
+    box.appendChild(grid);
+    const sub = document.createElement("p");
+    sub.textContent = "Los trobaràs sus la carta d'« Ont es ? »";
+    box.appendChild(sub);
     slide.appendChild(box);
   } else if (item.media_type === "video") {
     slide.classList.add("dslide-single", "fx-fade");

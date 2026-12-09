@@ -1,0 +1,52 @@
+{% extends "admin/base.html" %}
+{% block title %}Ont es ? — Carta{% endblock %}
+{% block content %}
+{% include 'admin/_carta_tabs.html' %}
+<div class="carta-map-grid">
+  <div>
+    <div class="carta-editor carta-editor-big" id="ce-map"><img src="{{ map_info.url }}" alt=""></div>
+    <p class="carta-credit-line muted">{{ map_info.credit or '' }}{% if not map_info.custom %} · fond d'origine (Senta Gabèla){% endif %}</p>
+  </div>
+  <aside class="carta-side">
+    <div class="carta-panel">
+      <h3>Lieu choisi</h3>
+      <p id="ce-info" class="muted">Glisse un picto pour le déplacer, ou son point rouge pour la vraie porte.</p>
+      <p><a class="button btn-secondary hidden" id="ce-edit" data-base="{{ url_for('admin.carta_point_edit', point_id=0) }}" href="#">Modifier ce lieu →</a></p>
+      <p class="carta-status" id="ce-status"></p>
+    </div>
+    {%- set todo = points | rejectattr('placed') | list %}
+    <div class="carta-panel">
+      <h3>À placer ({{ todo | length }})</h3>
+      {%- if todo %}
+      <ul class="carta-todo">{% for p in todo %}<li><button type="button" class="chip-btn" data-place="{{ p.id }}">{{ p.picto }} {{ p.label or p.type_name_oc }}</button></li>{% endfor %}</ul>
+      <small class="muted">Clique un lieu, puis sur la carte.</small>
+      {%- else %}<p class="muted">Tous les lieux sont placés.</p>{% endif %}
+      <p><a class="button" href="{{ url_for('admin.carta_point_new') }}">+ Ajouter un lieu</a></p>
+    </div>
+    <div class="carta-panel">
+      <h3>Pictos</h3>
+      <form method="post" action="{{ url_for('admin.carta_map_action', action='spread') }}">
+        <button type="submit" class="button btn-secondary">Écarter les pictos trop proches</button></form>
+      <small class="muted">En éventail : chaque picto garde un trait vers la vraie porte.</small>
+    </div>
+    <div class="carta-panel">
+      <h3>Fond de carte</h3>
+      <form method="post" action="{{ url_for('admin.carta_map_action', action='title') }}" class="carta-inline">
+        <input type="text" name="title" value="{{ map_info.title }}" aria-label="Titre de la carte">
+        <button type="submit" class="button btn-secondary">OK</button></form>
+      <p><a class="button btn-secondary" href="{{ url_for('admin.carta_osm_import') }}">OpenStreetMap : importer des lieux ou redessiner →</a></p>
+      <form method="post" enctype="multipart/form-data" action="{{ url_for('admin.carta_map_action', action='upload') }}">
+        <label class="field-label">Mon image (SVG, PNG, JPG, WEBP)</label>
+        <input type="file" name="map" accept=".svg,.png,.jpg,.jpeg,.webp" required>
+        <button type="submit" class="button btn-secondary">Remplacer le fond</button></form>
+      {%- if map_info.custom %}
+      <form method="post" action="{{ url_for('admin.carta_map_action', action='reset') }}" onsubmit="return confirm('Remettre la carte d\'origine ?');">
+        <button type="submit" class="link-danger">Remettre la carte d'origine</button></form>
+      {%- endif %}
+      <small class="muted">Les positions sont relatives (0 à 1) : une nouvelle carte du même cadre garde les pictos à leur place.</small>
+    </div>
+  </aside>
+</div>
+<script src="{{ url_for('static', filename='js/admin-carta.js') }}"></script>
+<script>cartaMapPage(document.getElementById("ce-map"), {{ points_json | safe }}, "{{ url_for('admin.carta_map_move') }}", {{ selected or 'null' }});</script>
+{% endblock %}

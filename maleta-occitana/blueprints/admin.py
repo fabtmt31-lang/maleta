@@ -1183,6 +1183,7 @@ GAME_PAGES = {
     "escota_occitan": {"content": ("admin.escota_list", "Sons et vidéos"), "buttons": None},
     "calandreta_golut": {"content": ("admin.objects_list", "Objets avec un dessin pour les jeux"), "buttons": None},
     "que_ausisses": {"content": ("admin.objects_list", "Objets avec un son"), "buttons": None},
+    "carta": {"content": ("admin.carta_points", "Lieux de la carte"), "buttons": None},
 }
 
 
@@ -1194,7 +1195,12 @@ def _game_summaries():
     words = len(vertadier_manager.list_words(only_active=True))
     questions = len(quiz_manager.list_questions(only_active=True))
     villages = len(village_manager.list_villages(only_active=True))
+    from managers import carta_manager
+    carta_manager.ensure_seeded()
+    carta = carta_manager.summary()
     return {
+        "carta": "{} lieu(x) sur la carte · {} type(s) jouable(s){}".format(
+            carta["placed"], carta["playable"], f" · {carta['to_place']} à placer" if carta["to_place"] else ""),
         "troba_objecte": f"{tagged} objet(s) avec tag",
         "vertadier": f"{words} mot(s)",
         "quiz_calandreta": f"{questions} question(s)",
@@ -1256,13 +1262,17 @@ def config_joc(game_id):
                       "labels": _form_label_ids() if request.form.get("objects_mode") == "labels" else [],
                       "word_seconds": request.form.get("word_seconds"), "hint": bool(request.form.get("hint")),
                       "double": bool(request.form.get("double")), "blanks": bool(request.form.get("blanks"))}
+        if game_id == "carta":
+            values = {"count": request.form.get("count"), "round_seconds": request.form.get("round_seconds")}
+            for key in ("hint", "double", "petits", "partners", "partners_diapo"):
+                values[key] = bool(request.form.get(key))
         if game_id == "troba_objecte":
             values["skip"] = bool(request.form.get("skip"))
             values["hint"] = bool(request.form.get("hint"))
             values["labels"] = (_form_label_ids() if request.form.get("objects_mode") == "labels" else [])
         cleaned = {}
         for key, value in values.items():
-            if key in ("seconds", "count", "duration", "word_seconds"):
+            if key in ("seconds", "count", "duration", "word_seconds", "round_seconds"):
                 try:
                     cleaned[key] = int(value)
                 except (TypeError, ValueError):
@@ -1288,6 +1298,7 @@ def config_joc(game_id):
         drawing_report=object_manager.drawing_report() if game_id == "calandreta_golut" else [],
         golut_durations=settings_manager.GOLUT_DURATION_CHOICES, qa_counts=settings_manager.QA_COUNT_CHOICES,
         qa_seconds=settings_manager.QA_SECONDS_CHOICES,
+        carta_counts=settings_manager.CARTA_COUNT_CHOICES, carta_seconds=settings_manager.CARTA_SECONDS_CHOICES,
         duel=all_settings["duel_occitan"] if game_id == "quiz_calandreta" else None,
         themes=_memoria_themes() if game_id == "memoria" else [],
         memoria_min=6,
@@ -1941,6 +1952,8 @@ def transfer_import():
     sections = [s["name"] for s in content_transfer.SECTIONS if request.form.get(f"section_{s['name']}")]
     if request.form.get("section_events"):
         sections.append("events")  # v1.92
+    if request.form.get("section_carta"):
+        sections.append("carta")  # v1.94
     if not sections and not request.form.get("settings"):
         flash("Coche au moins une section à importer.")
         return redirect(url_for("admin.transfer"))

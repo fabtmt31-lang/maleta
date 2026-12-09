@@ -124,6 +124,14 @@ def qa_select():
     return jsonify({"ok": True})
 
 
+@kiosk_bp.route("/carta/select", methods=["POST"])
+def carta_select():
+    """v1.94 : Ont es ? -- toucher / clic sur un picto de la carte."""
+    data = request.get_json(silent=True) or {}
+    ok = current_app.extensions["game_controller"].select_carta(_int(data.get("point_id"), -1))
+    return jsonify({"ok": bool(ok)})
+
+
 @kiosk_bp.route("/escota/<what>", methods=["POST"])
 def escota_event(what):
     """v1.8 : Escota occitan -- clic sur une carte (select) ou un filtre

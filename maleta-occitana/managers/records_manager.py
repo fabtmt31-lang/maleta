@@ -28,6 +28,7 @@ BOARDS = [
     ("memoria_12", "Memòria · 12 parelhs", "memoria"),
     ("calandreta_golut", "Calandreta golut", "calandreta_golut"),
     ("que_ausisses", "Qué ausisses ?", "que_ausisses"),
+    ("carta", "Ont es ?", "carta"),
 ]
 BOARD_LABELS = {key: label for key, label, _ in BOARDS}
 BOARD_SETTING = {key: game for key, _, game in BOARDS}

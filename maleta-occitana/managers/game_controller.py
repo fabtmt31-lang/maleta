@@ -215,6 +215,14 @@ QA_IDLE_SECONDS = 90
 QA_FIN_DISPLAY_SECONDS = 9
 QA_ANSWER_ACTIONS = ("select", "quiz_a", "vertadier_yes")
 QA_REPLAY_ACTIONS = ("quiz_b", "vertadier_no", "duel_p1_b")
+# v1.94 : Ont es ? (jeu de la carte du village)
+STATE_CARTA = "carta"
+STATE_CARTA_FIN = "carta_fin"
+CARTA_MIN_TYPES = 3
+CARTA_FEEDBACK_SECONDS = 3.2
+CARTA_PARTNER_EXTRA_SECONDS = 2.5
+CARTA_IDLE_SECONDS = 90
+CARTA_FIN_DISPLAY_SECONDS = 9
 # v1.8 : arcade epinglee -- avertissement une minute avant la fin du temps
 ARCADE_WARNING_SECONDS = 60
 INITIALS_SKIP_ACTIONS = ("vertadier_no", "quiz_b", "duel_p1_b", "back")  # « 2 : passar »
@@ -239,6 +247,7 @@ GAME_IN_PROGRESS_STATES = (
     STATE_ESCOTA_PLAY,
     STATE_GOLUT,
     STATE_QA,
+    STATE_CARTA,
 )
 
 # Activites du menu "Tria un jòc" -- UNIQUEMENT des jeux (v0.8 : "Cadre fotó"
@@ -282,6 +291,7 @@ MENU_ACTIVITIES = [
     {"id": "quiz_calandreta", "label_oc": "Quiz", "label_fr": "1 ou 2 joueurs"},
     {"id": "calandreta_golut", "label_oc": "Calandreta golut", "label_fr": "Attrape les objets"},
     {"id": "que_ausisses", "label_oc": "Qué ausisses ?", "label_fr": "Écoute et choisis"},
+    {"id": "carta", "label_oc": "Ont es ?", "label_fr": "Trouve le lieu"},
     {"id": "escota_occitan", "label_oc": "Escota occitan", "label_fr": "Sons et vidéos"},
 ]
 
@@ -382,6 +392,35 @@ def _arm_deadline_locked(game, seconds):
     game["q_started"] = time.monotonic()  # v1.8 : temps de reponse (recòrds)
 
 
+# v1.94 : Ont es ? -- direction -> (dx, dy) ; le viseur va au picto le plus
+# proche dans un cone de 60 degres autour de la direction (distances corrigees
+# du rapport largeur / hauteur de la carte), sinon au plus proche du demi-plan.
+CARTA_DIRECTIONS = {"left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)}
+
+
+def carta_next_point(points, current_id, direction, ratio=2.0):
+    vec = CARTA_DIRECTIONS.get(direction)
+    cur = next((p for p in points if p["id"] == current_id), None)
+    if vec is None or cur is None:
+        return points[0]["id"] if points else None
+    best = None
+    for p in points:
+        if p["id"] == cur["id"]:
+            continue
+        dx = (p["x"] - cur["x"]) * ratio
+        dy = p["y"] - cur["y"]
+        along = dx * vec[0] + dy * vec[1]
+        if along <= 1e-6:
+            continue
+        across = abs(dx * vec[1] - dy * vec[0])
+        dist = (dx * dx + dy * dy) ** 0.5
+        in_cone = across <= along * 1.733   # tan(60 deg)
+        key = (0 if in_cone else 1, dist + across * 0.6)
+        if best is None or key < best[0]:
+            best = (key, p["id"])
+    return best[1] if best else cur["id"]
+
+
 def _clock_stop_locked(game, key="total_ms"):
     """v1.8 : ajoute au temps total le temps passe sur la question en cours
     (bonne ou mauvaise reponse, temps ecoule, objet passe)."""
@@ -450,6 +489,7 @@ class GameController:
         self.initials = None
         self.records_view = None
         self.golut = None  # v1.9 : {id, rounds, items, duration, jump}
+        self.carta = None  # v1.94 : Ont es ?
         self.qa = None     # v1.9 : {mode, words, index, choices, cursor, score, feedback, show_word}
         self.escota = None  # v1.8 : {items, rubrics, rubric_index, selected_index, playing, paused}
         self.quiz = None  # dict {questions, index, score, feedback} pendant une manche -- v0.8
@@ -484,6 +524,10 @@ class GameController:
         self._qa_timeout_timer = None
         self._qa_feedback_timer = None
         self._qa_fin_timer = None
+        self._carta_hint_timer = None
+        self._carta_timeout_timer = None
+        self._carta_feedback_timer = None
+        self._carta_fin_timer = None
         self._lock = threading.Lock()
         # v1.03 (revue de code) : verrou de SERIALISATION des evenements
         # entrants (actions manette/clavier, tags NFC, callbacks de
@@ -821,7 +865,17 @@ class GameController:
             elif action in QA_ANSWER_ACTIONS:
                 self._handle_qa_answer()
 
-        elif state in (STATE_GOLUT_FIN, STATE_QA_FIN):
+        elif state == STATE_CARTA:
+            if action == "back":
+                self.go_to_menu()
+            elif action in QA_REPLAY_ACTIONS:
+                self._carta_replay()
+            elif action in CARTA_DIRECTIONS:
+                self._move_carta_cursor(action)
+            elif action in QA_ANSWER_ACTIONS:
+                self._handle_carta_answer()
+
+        elif state in (STATE_GOLUT_FIN, STATE_QA_FIN, STATE_CARTA_FIN):
             if action in ("select", "back", "quiz_a", "vertadier_yes"):
                 self._after_fin()
 
@@ -1105,6 +1159,186 @@ class GameController:
             payload["name_fr"] = target["name_fr"]
             payload["points"] = qa.get("points", 0)
             payload["image"] = "/media/objects/images/" + target["image_filename"] if target.get("image_filename") else None
+        return payload
+
+    # --- v1.94 : Ont es ? (jeu de la carte) ------------------------------------------------
+    # La borne dit une phrase (« Aquí crompi lo pan. ») ; le viseur saute de
+    # picto en picto (fleches), on valide le bon lieu. Plusieurs points d'un
+    # meme type (deux coiffeurs) : chacun est une bonne reponse. La phrase
+    # s'ecrit a la moitie du temps (indice) ; points doubles avant l'indice.
+
+    def _carta_rules(self):
+        get = lambda key, default: self._game_setting("carta", key, default)  # noqa: E731
+        hint = bool(get("hint", True))
+        start_text = bool(get("petits", False))
+        return {"seconds": int(get("round_seconds", 20)), "hint": hint and not start_text, "start_text": start_text,
+                "double": bool(get("double", True)) and hint and not start_text, "petits": start_text,
+                "partners": bool(get("partners", True))}
+
+    def start_carta(self):
+        from managers import carta_manager
+        with self.app.app_context():
+            carta_manager.ensure_seeded()
+            data = carta_manager.kiosk_data()
+        types = data["types"]
+        if len(types) < CARTA_MIN_TYPES:
+            self.go_to_menu(notice=f"Ont es ? : cal almens {CARTA_MIN_TYPES} lòcs plaçats amb una frasa "
+                                   f"(ara : {len(types)}). Admin : Ont es ? › Lòcs.")
+            return
+        count = int(self._game_setting("carta", "count", 8) or 0)
+        chosen = random.sample(types, len(types) if count <= 0 else min(count, len(types)))
+        rounds = [dict(t, phrase=random.choice(t["phrases"])) for t in chosen]
+        points = data["points"]
+        start = min(points, key=lambda p: (p["x"] - 0.5) ** 2 + (p["y"] - 0.5) ** 2)
+        self._cancel_all_timers()
+        with self._lock:
+            self._bump_epoch_locked()
+            self.state = STATE_CARTA
+            self.carta = {"id": self._epoch, "map": data["map"], "points": points, "rounds": rounds, "index": -1,
+                          "cursor": start["id"], "score": 0, "total_ms": 0, "rules": self._carta_rules(),
+                          "found": 0}
+        self._next_carta_round()
+
+    def _next_carta_round(self):
+        with self._lock:
+            carta = self.carta
+            if carta is None:
+                return
+            carta["index"] += 1
+            finished = carta["index"] >= len(carta["rounds"])
+            if finished:
+                self.state = STATE_CARTA_FIN
+            else:
+                carta.update(feedback=None, answered=None, show_text=carta["rules"]["start_text"],
+                             q_started=time.monotonic(), replay=0, gain=0)
+            rules = carta["rules"]
+        if finished:
+            self._cancel_all_timers()
+            self._prepare_record("carta", carta["score"], carta["total_ms"], f"{carta['score']} ponches")
+            self._broadcast_state()
+            self._start_epoch_timer("_carta_fin_timer", CARTA_FIN_DISPLAY_SECONDS, self._after_fin)
+            return
+        self._broadcast_state()
+        if rules["hint"]:
+            self._start_epoch_timer("_carta_hint_timer", rules["seconds"] / 2, self._carta_show_text)
+        self._start_epoch_timer("_carta_timeout_timer", rules["seconds"], self._carta_timeout)
+        self._reset_idle_timer(CARTA_IDLE_SECONDS)
+
+    def _carta_show_text(self):
+        with self._lock:
+            if self.state != STATE_CARTA or self.carta is None or self.carta["feedback"] is not None:
+                return
+            self.carta["show_text"] = True
+        self._broadcast_state()
+
+    def _carta_timeout(self):
+        with self._lock:
+            if self.state != STATE_CARTA or self.carta is None or self.carta["feedback"] is not None:
+                return
+        self._handle_carta_answer(timeout=True)
+
+    def _carta_replay(self):
+        with self._lock:
+            if self.state != STATE_CARTA or self.carta is None:
+                return
+            self.carta["replay"] += 1
+        self._broadcast_state()
+        self._reset_idle_timer(CARTA_IDLE_SECONDS)
+
+    def _move_carta_cursor(self, direction):
+        """Le viseur saute vers le picto le plus proche dans la direction."""
+        with self._lock:
+            carta = self.carta
+            if self.state != STATE_CARTA or carta is None or carta["feedback"] is not None:
+                return
+            target = carta_next_point(carta["points"], carta["cursor"], direction, carta["map"]["ratio"])
+            if target is None or target == carta["cursor"]:
+                return
+            carta["cursor"] = target
+        self._broadcast_state()
+        self._reset_idle_timer(CARTA_IDLE_SECONDS)
+
+    def select_carta(self, point_id):
+        """Toucher / clic sur un picto."""
+        with self._dispatch_lock:
+            with self._lock:
+                carta = self.carta
+                if self.state != STATE_CARTA or carta is None or carta["feedback"] is not None:
+                    return False
+                if point_id not in {p["id"] for p in carta["points"]}:
+                    return False
+                carta["cursor"] = point_id
+            self._handle_carta_answer()
+            return True
+
+    def _handle_carta_answer(self, timeout=False):
+        with self._lock:
+            carta = self.carta
+            if self.state != STATE_CARTA or carta is None or carta["feedback"] is not None:
+                return
+            target = carta["rounds"][carta["index"]]
+            chosen = None if timeout else next((p for p in carta["points"] if p["id"] == carta["cursor"]), None)
+            correct = chosen is not None and chosen["type_id"] == target["type_id"]
+            rules = carta["rules"]
+            points = (2 if rules["double"] and not carta["show_text"] else 1) if correct else 0
+            carta["feedback"] = "timeout" if timeout else ("correct" if correct else "wrong")
+            carta["answered"] = chosen["id"] if chosen else None
+            carta["gain"] = points
+            carta["show_text"] = True
+            carta["score"] += points
+            carta["found"] += 1 if correct else 0
+            _clock_stop_locked(carta)
+            partner = correct and rules["partners"] and chosen.get("partner")
+        self._cancel_idle_timer()
+        for name in ("_carta_hint_timer", "_carta_timeout_timer"):
+            timer = getattr(self, name, None)
+            if timer:
+                timer.cancel()
+        self._broadcast_state()
+        delay = CARTA_FEEDBACK_SECONDS + (CARTA_PARTNER_EXTRA_SECONDS if partner else 0)
+        self._start_epoch_timer("_carta_feedback_timer", delay, self._next_carta_round)
+
+    def _carta_payload(self, state):
+        with self._lock:
+            carta = dict(self.carta or {})
+        if not carta:
+            return {"state": STATE_MENU, "activities": MENU_ACTIVITIES, "selected_index": 0, "notice": None}
+        total = len(carta["rounds"])
+        rules = carta["rules"]
+        max_score = total * (2 if rules["double"] else 1)
+        if state == STATE_CARTA_FIN:
+            return {"state": state, "score": carta["score"], "total": total, "max_score": max_score,
+                    "found": carta["found"]}
+        target = carta["rounds"][carta["index"]]
+        running = carta["feedback"] is None and carta.get("q_started") is not None
+        spent = int((time.monotonic() - carta["q_started"]) * 1000) if running else 0
+        phrase = target["phrase"]
+        payload = {
+            "state": state, "id": carta["id"], "map": carta["map"], "points": carta["points"],
+            "index": carta["index"], "total": total, "score": carta["score"], "max_score": max_score,
+            "cursor": carta["cursor"], "feedback": carta["feedback"], "round_key": f"{carta['id']}-{carta['index']}",
+            "audio": phrase["audio"], "replay": carta["replay"], "petits": rules["petits"],
+            "elapsed_ms": carta.get("total_ms", 0) + spent, "round_ms": rules["seconds"] * 1000, "spent_ms": spent,
+            "hint": rules["hint"], "points_now": 2 if rules["double"] and not carta["show_text"] else 1,
+        }
+        if carta["show_text"]:
+            payload["text_oc"] = phrase["text_oc"]
+            payload["text_fr"] = phrase["text_fr"]
+        if carta["feedback"] is not None:
+            good = [p for p in carta["points"] if p["type_id"] == target["type_id"]]
+            answered = next((p for p in carta["points"] if p["id"] == carta["answered"]), None)
+            shown = answered if carta["feedback"] == "correct" else good[0]
+            n = len(good)
+            payload.update(
+                correct_ids=[p["id"] for p in good], answered_id=carta["answered"], gain=carta.get("gain", 0),
+                shown_id=shown["id"], name_oc=target["name_oc"], name_fr=target["name_fr"],
+                name_audio=target["audio"], label=shown["label"], address=shown["address"],
+                shop_audio=shown["name_audio"], photo=shown["photo"],
+                partner=bool(rules["partners"] and shown["partner"] and carta["feedback"] == "correct"),
+                logo=shown["logo"] if rules["partners"] else None,
+                multi=(target["multi_text"] or "I a {n} lòcs : totes son bons !").replace("{n}", str(n)) if n > 1 else "",
+                answered_name=answered["name_oc"] if answered and carta["feedback"] == "wrong" else None,
+            )
         return payload
 
     # --- v1.8 : Escota occitan ------------------------------------------------------
@@ -1395,6 +1629,18 @@ class GameController:
                                "rows": [{k: r[k] for k in ("rank", "initials", "score_text")} for r in rows]})
         return slides
 
+    def _diaporama_partners(self):
+        """v1.94 : diapositive « Mercé a nòstres partenaris » (Ont es ?)."""
+        if not self._game_setting("carta", "partners_diapo", False):
+            return []
+        from managers import carta_manager
+        try:
+            with self.app.app_context():
+                return carta_manager.partners()
+        except Exception:  # noqa: BLE001 -- la veille ne doit jamais tomber
+            logger.exception("Partenaires Ont es ? illisibles")
+            return []
+
     def _records_payload(self):
         with self._lock:
             view = dict(self.records_view or {})
@@ -1469,6 +1715,7 @@ class GameController:
             self.escota = None
             self.golut = None
             self.qa = None
+            self.carta = None
         self._broadcast_state()
         # Pas de minuteur d'inactivite ici : le menu EST l'ecran d'accueil,
         # rien ne doit en faire sortir tout seul (voir docstring).
@@ -1731,6 +1978,8 @@ class GameController:
             self.start_golut()
         elif activity_id == "que_ausisses":
             self.start_qa()
+        elif activity_id == "carta":
+            self.start_carta()
 
     def _open_quiz_players(self):
         """v1.8 : tuile Quiz -- 1 jogador (Quiz) ou 2 jogadors (Duèl)."""
@@ -2778,7 +3027,8 @@ class GameController:
         self._cancel_quiz_feedback_timer()
         self._cancel_quiz_fin_timer()
         for name in ("_arcade_warn_timer", "_arcade_stop_timer", "_golut_end_timer", "_golut_fin_timer",
-                     "_qa_word_timer", "_qa_timeout_timer", "_qa_feedback_timer", "_qa_fin_timer"):
+                     "_qa_word_timer", "_qa_timeout_timer", "_qa_feedback_timer", "_qa_fin_timer",
+                     "_carta_hint_timer", "_carta_timeout_timer", "_carta_feedback_timer", "_carta_fin_timer"):
             timer = getattr(self, name, None)
             if timer is not None:
                 timer.cancel()
@@ -2856,6 +3106,10 @@ class GameController:
                 "qa": {k: self.qa.get(k) for k in ("index", "score", "feedback")}
                 | {"words": [{"id": w["id"], "name_oc": w["name_oc"]} for w in self.qa["words"]],
                    "max_score": len(self.qa["words"]) * (2 if self.qa["rules"]["double"] else 1)} if self.qa else None,
+                "carta": {k: self.carta.get(k) for k in ("index", "score", "feedback")}
+                | {"words": [{"id": r["type_id"], "name_oc": r["name_oc"]} for r in self.carta["rounds"]],
+                   "max_score": len(self.carta["rounds"]) * (2 if self.carta["rules"]["double"] else 1)}
+                if self.carta else None,
                 "escota": {"id": self.escota["playing"]["id"], "title": self.escota["playing"]["title"]}
                 if self.escota and self.escota.get("playing") else None,
             }
@@ -2871,7 +3125,7 @@ class GameController:
                                  if pending else None)
             # temps total passe a repondre (departage les recòrds)
             game = {"troba_fin": self.troba, "vertadier_fin": self.vertadier, "quiz_fin": self.quiz,
-                    "que_ausisses_fin": self.qa}.get(payload["state"])
+                    "que_ausisses_fin": self.qa, "carta_fin": self.carta}.get(payload["state"])
             if game is not None:
                 payload["time_text"] = "Temps total : " + records_manager.format_ms(game.get("total_ms", 0))
             elif payload["state"] == "duel_fin" and self.duel is not None:
@@ -2925,7 +3179,7 @@ class GameController:
             settings = self.diaporama_settings or {}
             return {"state": state, "media": media, "diaporama": {key: settings.get(key) for key in (
                 "banner", "banner_oc", "banner_fr", "banner_position", "transitions", "order", "seconds")},
-                "records": self._diaporama_records()}
+                "records": self._diaporama_records(), "partners": self._diaporama_partners()}
 
         if state == STATE_DESCOBERTA:
             return {"state": state, "object": current_object}
@@ -2967,6 +3221,9 @@ class GameController:
 
         if state in (STATE_QA, STATE_QA_FIN):
             return self._qa_payload(state)
+
+        if state in (STATE_CARTA, STATE_CARTA_FIN):
+            return self._carta_payload(state)
 
         if state == STATE_QUIZ_PLAYERS:
             with self._lock:

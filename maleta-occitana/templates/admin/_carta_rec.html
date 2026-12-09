@@ -1,0 +1,11 @@
+{#- v1.94 : champ son (fichier ou enregistrement au micro) -#}
+{% macro sound(name, current=None, label='Son') -%}
+<div class="carta-sound">
+  <span class="field-label">{{ label }}</span>
+  {%- if current %}<audio controls preload="none" src="/media/carta/sons/{{ current }}"></audio>
+  <label class="checkbox-label"><input type="checkbox" name="clear_{{ name }}"> retirer ce son</label>{% endif %}
+  <input type="file" name="{{ name }}" accept="audio/*">
+  <div class="carta-rec" data-rec><button type="button" class="button btn-secondary">🎙️ Enregistrer au micro</button>
+    <input type="file" name="{{ name }}_rec" class="hidden"><audio controls class="hidden"></audio></div>
+</div>
+{%- endmacro %}

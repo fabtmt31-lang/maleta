@@ -258,7 +258,7 @@
 
   <!-- Icones des tuiles (clonees par kiosk.js, une par MENU_ACTIVITIES[].id). -->
   <template id="tile-icons">
-    {%- for activity_id in ['troba_objecte', 'vertadier', 'duel_occitan', 'memoria', 'memoria_vilatge', 'quiz_calandreta', 'calandreta_golut', 'que_ausisses', 'escota_occitan', 'arcade'] %}
+    {%- for activity_id in ['troba_objecte', 'vertadier', 'duel_occitan', 'memoria', 'memoria_vilatge', 'quiz_calandreta', 'calandreta_golut', 'que_ausisses', 'carta', 'escota_occitan', 'arcade'] %}
     <span data-icon="{{ activity_id }}">{{ m.icon(activity_id, sw=(1.8 if template == 'nuech' else 2.4)) }}</span>
     {%- endfor %}
     <span data-icon="_fallback">{{ m.icon('_fallback') }}</span>
@@ -678,6 +678,50 @@
     {{ fin_screen('qa', texts.fin_title, 'Qué ausisses ?') }}
   </section>
 
+  <!-- ============ v1.94 : Ont es ? (carte du village) ============ -->
+  <section id="screen-carta" class="screen hidden">
+    <div class="stage carta-stage">
+      <header class="carta-hud">
+        <div class="carta-card carta-question" id="carta-question">
+          <div class="carta-ring">
+            <svg viewBox="0 0 62 62" aria-hidden="true"><circle class="carta-ring-bg" cx="31" cy="31" r="25"/>
+              <circle class="carta-ring-arc" id="carta-ring-arc" cx="31" cy="31" r="25" transform="rotate(-90 31 31)"/></svg>
+            <button type="button" class="carta-speaker" id="carta-speaker" aria-label="Tornar escotar">{{ m.icon('speaker', sw=2) }}</button>
+          </div>
+          <div class="carta-qtext">
+            <div class="carta-small" id="carta-small">Escota e tròba lo lòc !</div>
+            <div class="carta-phrase" id="carta-phrase"></div>
+            <div class="carta-sub" id="carta-sub"></div>
+          </div>
+        </div>
+        <div class="carta-card carta-box"><small>Lòc</small><b id="carta-progress">1/8</b></div>
+        <div class="carta-card carta-box"><small>Temps</small><b id="carta-time">0:00</b></div>
+        <div class="carta-card carta-box carta-pts"><small>Ponches</small><b id="carta-score">0</b></div>
+      </header>
+      <div class="carta-map" id="carta-map">
+        <img class="carta-map-img" id="carta-map-img" alt="">
+        <svg class="carta-stalks" id="carta-stalks" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="carta-pins" id="carta-pins"></div>
+        <div class="carta-cursor hidden" id="carta-cursor"><span class="carta-bird">{{ m.icon('calandreta_golut', sw=2.2) }}</span></div>
+        <div class="carta-hover hidden" id="carta-hover"></div>
+        <div class="carta-bubble hidden" id="carta-bubble"></div>
+        <div class="carta-wrong hidden" id="carta-wrong"></div>
+        <div class="carta-credit" id="carta-credit"></div>
+      </div>
+      <audio id="carta-audio" preload="auto"></audio>
+      <footer class="carta-foot hints">
+        <span class="hint">{{ m.key(m.icon('dpad', sw=0), cls='key-dpad') }}<span>se desplaçar</span></span>
+        <span class="hint">{{ m.key(action_labels.select, cls='key-accent') }}<span>aquí !</span></span>
+        <span class="hint">{{ m.key(action_labels.quiz_b) }}<span>tornar escotar</span></span>
+        <span class="hint">{{ m.key(action_labels.back) }}<span>quitar</span></span>
+      </footer>
+    </div>
+  </section>
+
+  <section id="screen-carta-fin" class="screen hidden">
+    {% call fin_screen('carta', texts.fin_title, 'Ont es ?', detail_id=True) %}<span id="carta-fin-detail"></span>{% endcall %}
+  </section>
+
   <!-- ============ v1.3 : jeu cache en cours (aprene) ============
        Verifications puis connexion, avant que le navigateur de la borne
        parte sur aprene (voir managers/hidden_games.py). Le centre de jòcs a
@@ -713,6 +757,7 @@
   </script>
   <div class="sound-toast hidden" id="sound-toast" role="status" aria-live="polite"></div>
   <script src="{{ url_for('static', filename='js/kiosk-jocs-v19.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/kiosk-carta.js') }}"></script>
   <script src="{{ url_for('static', filename='js/kiosk.js') }}"></script>
   <!-- v1.3 : reglage de la manette du centre de jòcs depuis l'admin -->
   <script src="{{ url_for('static', filename='js/pad-capture.js') }}"></script>

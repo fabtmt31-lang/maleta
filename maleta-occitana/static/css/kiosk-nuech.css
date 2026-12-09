@@ -423,3 +423,16 @@ body {
 .qa-card.selected { border-color: var(--gold); outline-color: var(--gold); }
 .qa-letter { background: var(--gold); color: var(--navy); }
 .qa-card.selected .qa-letter { background: var(--coral); color: var(--cream); }
+
+/* v1.94 : Ont es ? */
+.carta-stage { background: var(--navy); }
+.carta-card { background: var(--navy-2); border-color: var(--gold-line); box-shadow: none; color: var(--cream); }
+.carta-pts { background: var(--gold); color: var(--navy); }
+.carta-question.is-correct { background: #1d3b2c; }
+.carta-question.is-wrong { background: #46222a; }
+.carta-ring-bg { stroke: rgba(244, 237, 224, .15); }
+.carta-ring-arc { stroke: var(--gold); }
+.carta-ring-arc.is-late { stroke: var(--coral); }
+.carta-speaker { background: var(--coral); border-color: var(--gold); }
+.carta-map { border-color: var(--gold); box-shadow: none; }
+.carta-foot .hint { background: var(--navy-2); border-color: var(--gold-line); color: var(--cream); }

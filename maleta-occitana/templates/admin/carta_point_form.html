@@ -1,0 +1,65 @@
+{% extends "admin/base.html" %}
+{% import 'admin/_carta_rec.html' as rec %}
+{% block title %}Ont es ? — {{ 'Modifier' if point else 'Ajouter' }} un lieu{% endblock %}
+{% block content %}
+{% include 'admin/_carta_tabs.html' %}
+<form method="post" enctype="multipart/form-data" class="carta-form">
+  <div class="carta-form-grid">
+    <div class="carta-panel">
+      <h2>{{ 'Modifier le lieu' if point else 'Nouveau lieu' }}</h2>
+      <label class="carta-field">Type de lieu
+        <select name="type_id" required>
+          {%- for t in types %}
+          <option value="{{ t.id }}" data-picto="{{ t.picto }}" {{ 'selected' if (point and point.type_id == t.id) or (not point and preset_type == t.id) }}>{{ t.picto }} {{ t.name_oc }}{{ ' (inactif)' if not t.active }}</option>
+          {%- endfor %}
+        </select>
+        <small class="muted">Le type donne le picto, le nom dit en occitan et les phrases. <a href="{{ url_for('admin.carta_type_new') }}">Nouveau type →</a></small>
+      </label>
+      <label class="carta-field">Nom du commerce ou du lieu
+        <input type="text" name="label" value="{{ point.label or '' if point else '' }}" placeholder="ex. « Boucherie Alex »">
+        <small class="muted">Affiché quand on trouve le lieu.</small></label>
+      <label class="carta-field">Adresse
+        <input type="text" name="address" value="{{ point.address or '' if point else '' }}" placeholder="ex. « Rue de la République »"></label>
+      <label class="checkbox-label"><input type="checkbox" name="active" {{ 'checked' if not point or point.active }}> Actif (sur la carte de la borne)</label>
+      {{ rec.sound('name_audio', point.name_audio_filename if point else None, 'Nom du commerce dit (facultatif)') }}
+
+      <h3>Partenaire</h3>
+      <label class="checkbox-label"><input type="checkbox" name="partner" {{ 'checked' if point and point.partner }}> Commerçant partenaire (logo et adresse affichés quand on le trouve)</label>
+      <div class="carta-dates">
+        <label class="carta-field">Du <input type="date" name="partner_from" value="{{ point.partner_from or '' if point else '' }}"></label>
+        <label class="carta-field">au <input type="date" name="partner_to" value="{{ point.partner_to or '' if point else '' }}"></label>
+      </div>
+      <small class="muted">Dates facultatives. ⚠️ Seulement avec l'accord du commerçant.</small>
+      <div class="carta-files">
+        <div><span class="field-label">Logo</span>
+          {%- if point and point.logo_filename %}<img class="carta-thumb" src="/media/carta/imatges/{{ point.logo_filename }}" alt="">
+          <label class="checkbox-label"><input type="checkbox" name="clear_logo"> retirer</label>{% endif %}
+          <input type="file" name="logo" accept="image/*"></div>
+        <div><span class="field-label">Photo de la devanture</span>
+          {%- if point and point.photo_filename %}<img class="carta-thumb" src="/media/carta/imatges/{{ point.photo_filename }}" alt="">
+          <label class="checkbox-label"><input type="checkbox" name="clear_photo"> retirer</label>{% endif %}
+          <input type="file" name="photo" accept="image/*"></div>
+      </div>
+    </div>
+    <div class="carta-panel">
+      <h2>Sur la carte</h2>
+      <p class="muted" id="cf-hint">{{ 'Glisse le picto, et le point rouge pour la vraie porte.' if point and point.placed else 'Clique sur la carte à l\'endroit du lieu.' }}</p>
+      <div class="carta-editor" id="cf-map"><img src="{{ map_info.url }}" alt=""></div>
+      <p><button type="button" class="button btn-secondary" id="cf-place">Reposer d'un clic</button></p>
+      <input type="hidden" name="x" value="{{ point.x if point and point.x is not none else '' }}">
+      <input type="hidden" name="y" value="{{ point.y if point and point.y is not none else '' }}">
+      <input type="hidden" name="door_x" value="{{ point.door_x if point and point.door_x is not none else '' }}">
+      <input type="hidden" name="door_y" value="{{ point.door_y if point and point.door_y is not none else '' }}">
+      <input type="hidden" name="placed" value="{{ point.placed if point else 0 }}">
+    </div>
+  </div>
+  <div class="form-actions">
+    <button type="submit" class="button">Enregistrer</button>
+    <a href="{{ url_for('admin.carta_points') }}">Annuler</a>
+  </div>
+</form>
+<script src="{{ url_for('static', filename='js/admin-carta.js') }}"></script>
+<script>
+  cartaFormMap(document.getElementById("cf-map"), {{ points_json | safe }}, {{ point.id if point else -1 }});
+</script>
+{% endblock %}

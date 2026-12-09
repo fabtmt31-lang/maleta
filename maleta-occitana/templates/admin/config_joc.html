@@ -17,13 +17,42 @@
 
 <div class="card elev">
   <div class="joc-tabs" role="tablist">
-    {%- if settings and (settings.seconds is defined or game_id in ('calandreta_golut', 'que_ausisses')) %}<button type="button" class="joc-tab" data-tab="reglages">Réglages</button>{% endif %}
+    {%- if settings and (settings.seconds is defined or game_id in ('calandreta_golut', 'que_ausisses', 'carta')) %}<button type="button" class="joc-tab" data-tab="reglages">Réglages</button>{% endif %}
     <button type="button" class="joc-tab" data-tab="contenu">Contenu</button>
     <button type="button" class="joc-tab" data-tab="boutons">Boutons</button>
     {%- if settings and settings.records is defined %}<button type="button" class="joc-tab" data-tab="records">Recòrds</button>{% endif %}
   </div>
 
-  {%- if game_id in ('calandreta_golut', 'que_ausisses') %}
+  {%- if game_id == 'carta' %}
+  <!-- v1.94 : reglages d'Ont es ? -->
+  <form method="post" class="joc-panel" data-panel="reglages">
+    <div class="joc-cols">
+      <div>
+        <div class="field-block"><span class="field-label">Lieux par partie</span>
+          <div class="chips">{% for n in carta_counts %}<label class="chip-radio"><input type="radio" name="count" value="{{ n }}" {{ 'checked' if settings.count == n }}><span>{{ n or 'tous' }}</span></label>{% endfor %}</div>
+          <small class="muted">Un type de lieu par question (« la boulangerie »), jamais deux fois. S'il y a moins de types jouables, la partie les prend tous.</small>
+        </div>
+        <div class="field-block"><span class="field-label">Temps par lieu</span>
+          <div class="chips">{% for sec in carta_seconds %}<label class="chip-radio"><input type="radio" name="round_seconds" value="{{ sec }}" {{ 'checked' if settings.round_seconds == sec }}><span>{{ seconds_label(sec) }}</span></label>{% endfor %}</div>
+          <small class="muted">Temps écoulé : la réponse compte comme fausse et le bon lieu est montré.</small>
+        </div>
+      </div>
+      <div>
+        <div class="opt-row"><label class="switch"><input type="checkbox" name="hint" value="1" {{ 'checked' if settings.hint }}><span></span></label>
+          <div class="opt-text"><strong>Phrase écrite à la moitié du temps</strong><small>avant, on l'entend seulement (bouton 2 : réécouter)</small></div></div>
+        <div class="opt-row"><label class="switch"><input type="checkbox" name="double" value="1" {{ 'checked' if settings.double }}><span></span></label>
+          <div class="opt-text"><strong>Points doublés avant l'indice</strong><small>+2 avant la phrase écrite, +1 après</small></div></div>
+        <div class="opt-row"><label class="switch"><input type="checkbox" name="petits" value="1" {{ 'checked' if settings.petits }}><span></span></label>
+          <div class="opt-text"><strong>Mode petits</strong><small>phrase écrite dès le début et nom du lieu sous le viseur (pas d'indice, +1 par lieu)</small></div></div>
+        <div class="opt-row"><label class="switch"><input type="checkbox" name="partners" value="1" {{ 'checked' if settings.partners }}><span></span></label>
+          <div class="opt-text"><strong>Bandeau des partenaires</strong><small>quand on trouve un commerce partenaire : son logo, son nom et son adresse</small></div></div>
+        <div class="opt-row"><label class="switch"><input type="checkbox" name="partners_diapo" value="1" {{ 'checked' if settings.partners_diapo }}><span></span></label>
+          <div class="opt-text"><strong>« Mercé a nòstres partenaris » dans la veille</strong><small>une diapositive avec les logos des partenaires du moment</small></div></div>
+      </div>
+    </div>
+    <div class="form-actions"><button type="submit" class="button">Enregistrer</button></div>
+  </form>
+  {%- elif game_id in ('calandreta_golut', 'que_ausisses') %}
   <!-- v1.9 : reglages de Calandreta golut / Qué ausisses ? -->
   <form method="post" class="joc-panel" data-panel="reglages">
     <div class="joc-cols">
@@ -159,6 +188,9 @@
     <form method="post" style="margin-top:14px"><input type="hidden" name="action" value="tick_drawings">
       <button type="submit" class="button">Utiliser tous les dessins transparents non cochés</button></form>
     {%- endif %}
+    {%- elif game_id == 'carta' %}
+    <p>Carte, lieux, types de lieux et partenaires : <strong>{{ summary }}</strong>.</p>
+    <p><a class="button btn-secondary" href="{{ url_for('admin.carta_points') }}">Ouvrir Ont es ? →</a></p>
     {%- elif game_id == 'escota_occitan' %}
     <p>Sons et vidéos en occitan, rangés par rubrique : <strong>{{ summary }}</strong>. Paroles ou résumé affichés pendant l'écoute s'ils sont saisis.</p>
     <p><a class="button btn-secondary" href="{{ url_for('admin.escota_list') }}">Ouvrir Escota occitan →</a></p>
@@ -170,6 +202,8 @@
   <div class="joc-panel" data-panel="boutons">
     {%- if game_id == 'calandreta_golut' %}
     <p>◀ ▶ : déplacer l'alouette (bouton maintenu). <strong>Valider</strong> (ou ▲) : sauter. <strong>Retour</strong> : abandonner. Ces boutons se règlent dans <a href="{{ url_for('admin.config_maneta') }}">Manèta & clavièr</a> (navigation).</p>
+    {%- elif game_id == 'carta' %}
+    <p>◀ ▶ ▲ ▼ : le viseur saute au lieu le plus proche dans cette direction. <strong>Valider</strong> (ou le bouton 1 des jeux) : « aquí ! ». Bouton <strong>2</strong> : réécouter la phrase. <strong>Retour</strong> : abandonner. On peut aussi toucher un picto sur l'écran.</p>
     {%- elif game_id == 'que_ausisses' %}
     <p>◀ ▶ : choisir l'image. <strong>Valider</strong> (ou le bouton 1 des jeux) : répondre. Bouton <strong>2</strong> : réécouter. <strong>Retour</strong> : abandonner. En variante NFC, on répond en posant l'objet.</p>
     {%- elif not buttons_section %}

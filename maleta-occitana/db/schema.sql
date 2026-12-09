@@ -275,3 +275,54 @@ CREATE TABLE IF NOT EXISTS events (
     options TEXT NOT NULL DEFAULT '{}',
     created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
+
+-- v1.94 : « Ont es ? » -- jeu de la carte (Senta Gabèla). Un type de lieu
+-- (la bolangeriá) a des phrases et un ou plusieurs points sur la carte.
+-- x, y : position du picto ; door_x, door_y : vraie porte (trait), de 0 a 1
+-- dans l'image de la carte.
+CREATE TABLE IF NOT EXISTS carta_types (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    key             TEXT,
+    name_oc         TEXT NOT NULL,
+    name_fr         TEXT,
+    picto           TEXT,
+    picto_filename  TEXT,
+    audio_filename  TEXT,
+    multi_text      TEXT,
+    active          INTEGER NOT NULL DEFAULT 1,
+    sort_order      INTEGER NOT NULL DEFAULT 0,
+    created_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS carta_phrases (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    type_id         INTEGER NOT NULL,
+    text_oc         TEXT NOT NULL,
+    text_fr         TEXT,
+    audio_filename  TEXT,
+    sort_order      INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (type_id) REFERENCES carta_types(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS carta_points (
+    id                   INTEGER PRIMARY KEY AUTOINCREMENT,
+    type_id              INTEGER NOT NULL,
+    label                TEXT,
+    address              TEXT,
+    x                    REAL NOT NULL DEFAULT 0.5,
+    y                    REAL NOT NULL DEFAULT 0.5,
+    door_x               REAL,
+    door_y               REAL,
+    placed               INTEGER NOT NULL DEFAULT 1,
+    logo_filename        TEXT,
+    photo_filename       TEXT,
+    name_audio_filename  TEXT,
+    partner              INTEGER NOT NULL DEFAULT 0,
+    partner_from         TEXT,
+    partner_to           TEXT,
+    osm_ref              TEXT,
+    active               INTEGER NOT NULL DEFAULT 1,
+    sort_order           INTEGER NOT NULL DEFAULT 0,
+    created_at           TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (type_id) REFERENCES carta_types(id) ON DELETE CASCADE
+);

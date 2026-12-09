@@ -86,14 +86,14 @@ def test_games_order_hidden_and_vertical_navigation(tmp_path):
 def test_menu_columns_reported_by_kiosk(tmp_path):
     app, client = make_client(tmp_path / "pc", demo=False)
     controller = _controller(app)
-    controller.set_menu_columns(8)                     # une seule rangee (7 tuiles + cadre)
+    controller.set_menu_columns(9)                     # une seule rangee (8 tuiles + cadre)
     controller.go_to_menu()
     controller.on_action("down")
     assert controller.menu_index == 0                  # rien en dessous
     controller.on_action("up")
-    assert controller.menu_index == 7                  # icone « Cadre fotó » (v1.9 : 7 tuiles)
+    assert controller.menu_index == 8                  # icone « Cadre fotó » (v1.94 : 8 tuiles)
     controller.set_menu_columns("x")                   # valeur invalide ignoree
-    assert controller.menu_columns == 8
+    assert controller.menu_columns == 9
 
 
 def test_auto_veille_and_hours(tmp_path):

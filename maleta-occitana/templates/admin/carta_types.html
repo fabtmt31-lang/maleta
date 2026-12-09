@@ -1,0 +1,34 @@
+{% extends "admin/base.html" %}
+{% block title %}Ont es ? — Tipes de lòcs{% endblock %}
+{% block content %}
+{% include 'admin/_carta_tabs.html' %}
+<div class="carta-toolbar">
+  <p class="muted">Un type = une question du jeu (« la boulangerie ») : son picto, son nom dit en occitan et une ou plusieurs phrases (« Aquí crompi lo pan. »), tirées au hasard. Jouable : actif, avec au moins une phrase et un lieu placé.</p>
+  <a class="button" href="{{ url_for('admin.carta_type_new') }}">+ Nouveau type</a>
+</div>
+<table class="admin-table">
+  <thead><tr><th></th><th>Actif</th><th>Nom occitan</th><th>Français</th><th>Phrases</th><th>Lieux</th><th>Son</th><th>Jeu</th><th></th></tr></thead>
+  <tbody>
+  {%- for t in types %}
+    <tr class="{{ 'inactive' if not t.active }}">
+      <td class="carta-emoji">{% if t.picto_filename %}<img class="carta-pic" src="/media/carta/imatges/{{ t.picto_filename }}" alt="">{% else %}{{ t.picto }}{% endif %}</td>
+      <td><form method="post" action="{{ url_for('admin.carta_type_action', type_id=t.id, action='toggle') }}">
+        <button type="submit" class="toggle {{ 'on' if t.active else 'off' }}">{{ 'actif' if t.active else 'inactif' }}</button></form></td>
+      <td><strong>{{ t.name_oc }}</strong></td>
+      <td>{{ t.name_fr or '—' }}</td>
+      <td>{{ t.n_phrases }}{% if t.n_phrases %} <small class="muted">({{ t.n_phrase_audio }} avec son)</small>{% endif %}</td>
+      <td>{{ t.n_live }}{% if t.n_points != t.n_live %} <small class="muted">/ {{ t.n_points }}</small>{% endif %}</td>
+      <td>{{ '🔊' if t.audio_filename else '—' }}</td>
+      <td>{% if t.id in playable %}<span class="pill-mini pill-ok">jouable</span>{% elif not t.active %}<span class="pill-mini pill-neutral">inactif</span>{% elif not t.n_phrases %}<span class="pill-mini pill-warn">sans phrase</span>{% else %}<span class="pill-mini pill-warn">aucun lieu placé</span>{% endif %}</td>
+      <td class="row-actions">
+        <a href="{{ url_for('admin.carta_type_edit', type_id=t.id) }}">Modifier</a>
+        <a href="{{ url_for('admin.carta_point_new', type_id=t.id) }}">+ lieu</a>
+        <form method="post" action="{{ url_for('admin.carta_type_action', type_id=t.id, action='duplicate') }}"><button type="submit" class="link-button">Dupliquer</button></form>
+        <form method="post" action="{{ url_for('admin.carta_type_action', type_id=t.id, action='delete') }}" onsubmit="return confirm('Supprimer ce type, ses phrases et ses {{ t.n_points }} lieu(x) ?');">
+          <button type="submit" class="link-danger">Supprimer</button></form>
+      </td>
+    </tr>
+  {%- else %}<tr><td colspan="9" class="muted">Aucun type de lieu.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

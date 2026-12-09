@@ -502,3 +502,12 @@ body {
 .qa-hint.is-on { background: var(--card); border: 0; box-shadow: var(--shadow); }
 .qa-card.selected { outline-color: var(--rust); }
 .qa-card.selected .qa-letter { background: var(--rust); }
+
+/* v1.94 : Ont es ? */
+.carta-stage { background: var(--bg); }
+.carta-card { background: var(--card); border: 0; box-shadow: var(--shadow); }
+.carta-speaker { background: var(--rust); border: 0; }
+.carta-ring-arc { stroke: var(--olive); }
+.carta-ring-arc.is-late { stroke: var(--rust); }
+.carta-map { border: 0; box-shadow: var(--shadow); }
+.carta-foot .hint { border: 0; box-shadow: var(--shadow); }

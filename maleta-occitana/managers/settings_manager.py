@@ -380,6 +380,15 @@ ACTIVITY_CONTROL_SECTIONS = [
                  ("quiz_b", "réécouter le mot"), ("back", "abandonner")],
     },
     {
+        "id": "carta", "icon": "carta",
+        "title": "Ont es ?",
+        "note": "Utilise les boutons généraux et le bouton B du Quiz.",
+        "actions": [],
+        "uses": [("left", "lieu à gauche"), ("right", "lieu à droite"), ("up", "lieu au-dessus"),
+                 ("down", "lieu en dessous"), ("select", "répondre"), ("quiz_b", "réécouter la phrase"),
+                 ("back", "abandonner")],
+    },
+    {
         "id": "escota_occitan", "icon": "escota_occitan",
         "title": "Escota occitan",
         "note": "Pas de bouton à part : contrôles généraux.",
@@ -981,7 +990,7 @@ KEY_UI = "ui_settings"
 # v1.8 : Memòria vilatge et Duèl ne sont plus des tuiles (themes de la Memòria,
 # « 2 jogadors » du Quiz) -- voir game_controller.MENU_ACTIVITIES.
 GAME_IDS = ["troba_objecte", "vertadier", "memoria", "quiz_calandreta", "calandreta_golut", "que_ausisses",
-            "escota_occitan"]
+            "carta", "escota_occitan"]
 UI_COLUMNS = ("auto", "2", "3", "4")
 UI_RETURN_SECONDS = (20, 40, 60, 120)
 UI_DEFAULTS = {
@@ -1127,6 +1136,9 @@ def _game_defaults():
         "calandreta_golut": {"duration": 60, "labels": [], "jump": True},
         "que_ausisses": {"count": 10, "mode": "images", "labels": [], "word_seconds": 20, "hint": True,
                          "double": True, "blanks": False},
+        # v1.94 : Ont es ?
+        "carta": {"count": 8, "round_seconds": 20, "hint": True, "double": True, "petits": False,
+                  "partners": True, "partners_diapo": False},
     }
 
 
@@ -1165,10 +1177,13 @@ def set_arcade_settings(**values):
 
 # v1.8 : recòrds actives (et visibles dans le diaporama) jeu par jeu
 RECORD_DEFAULTS = {"records": False, "records_diapo": False}  # a activer jeu par jeu
-RECORD_GAMES = ("troba_objecte", "vertadier", "quiz_calandreta", "memoria", "calandreta_golut", "que_ausisses")
+RECORD_GAMES = ("troba_objecte", "vertadier", "quiz_calandreta", "memoria", "calandreta_golut", "que_ausisses",
+                "carta")
 GOLUT_DURATION_CHOICES = (30, 60, 90, 120)
 QA_COUNT_CHOICES = (5, 10, 15, 20)
 QA_SECONDS_CHOICES = (10, 15, 20, 30)
+CARTA_COUNT_CHOICES = (5, 8, 10, 0)      # 0 = tous les lieux jouables
+CARTA_SECONDS_CHOICES = (15, 20, 30, 45)
 
 
 def _clean_int(value, default, minimum, maximum, allow_zero=False):
@@ -1207,6 +1222,13 @@ def get_game_settings(game_id=None):
             game["mode"] = "nfc" if saved.get("mode") == "nfc" else "images"
             game["word_seconds"] = saved.get("word_seconds") if saved.get("word_seconds") in QA_SECONDS_CHOICES else 20
             for key in ("hint", "double", "blanks"):
+                if key in saved:
+                    game[key] = bool(saved[key])
+        if gid == "carta":
+            game["count"] = saved.get("count") if saved.get("count") in CARTA_COUNT_CHOICES else 8
+            game["round_seconds"] = (saved.get("round_seconds") if saved.get("round_seconds") in CARTA_SECONDS_CHOICES
+                                     else 20)
+            for key in ("hint", "double", "petits", "partners", "partners_diapo"):
                 if key in saved:
                     game[key] = bool(saved[key])
         if gid == "troba_objecte":

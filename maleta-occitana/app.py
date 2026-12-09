@@ -177,6 +177,7 @@ def create_app():
 
     from blueprints.kiosk import kiosk_bp
     from blueprints.admin import admin_bp
+    import blueprints.admin_carta  # noqa: F401 -- v1.94 : routes Ont es ? de l'admin
 
     app.register_blueprint(kiosk_bp)
     app.register_blueprint(admin_bp, url_prefix="/admin")
@@ -206,6 +207,10 @@ def create_app():
     def media_escota(filename):
         """v1.8 : sons et videos d'Escota occitan."""
         return send_from_directory(config.ESCOTA_DIR, filename)
+
+    @app.route("/media/carta/<path:filename>")
+    def media_carta(filename):
+        return send_from_directory(config.CARTA_DIR, filename)
 
     @app.route("/media/library/<path:filename>")
     def media_library_file(filename):

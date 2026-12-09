@@ -49,6 +49,53 @@ une des deux mauvaises, tirée au hasard. Les questions propres au Duèl des
 anciens exports sont ignorées à l'import, sans erreur. Les boutons de la
 manette restent propres à chaque jeu.
 
+## Ont es ? : le jeu de la carte du village (v1.94)
+
+Nouvelle tuile **Ont es ?** : la carte de Senta Gabèla (tirée d'OpenStreetMap)
+avec un picto par lieu. La borne dit une phrase (« Aquí crompi lo pan. ») ;
+avec les flèches, le viseur saute de picto en picto, et **Valider** répond.
+On peut aussi toucher un picto sur l'écran. Bouton 2 : réécouter.
+
+- La phrase s'écrit à la moitié du temps (indice). Avant l'indice, une bonne
+  réponse vaut 2 points, après elle vaut 1.
+- S'il y a plusieurs lieux du même type (deux coiffeurs), tous sont bons :
+  ils s'allument tous et un message le dit.
+- Si c'est trouvé, la borne écrit et dit le nom du lieu, puis le nom du
+  commerce. Pour un **partenaire**, elle montre aussi son logo et son adresse.
+  Si c'est faux, elle montre le bon lieu et ce qui a été choisi.
+- Il faut au moins 3 types de lieux jouables : actifs, avec une phrase et un
+  lieu placé sur la carte.
+
+**Admin > Ont es ? (carta)** :
+
+- **Lòcs** : la liste des lieux, avec recherche et filtres (à placer,
+  partenaires, OSM). Pour chaque lieu : son type, le nom du commerce,
+  l'adresse, le nom dit (fichier ou micro), le logo, la photo et la période de
+  partenariat.
+- **Carta** : on glisse les pictos, et leur point rouge pour la vraie porte.
+  Un lieu « à placer » se pose d'un clic. On peut aussi écarter les pictos
+  trop proches, changer le fond de carte (SVG, PNG, JPG ou WEBP) ou remettre
+  celui d'origine.
+- **OpenStreetMap** : on importe les commerces et écoles d'un cadre (lat, lon,
+  largeur), par internet ou depuis un fichier `.osm` exporté du site. Le même
+  écran peut redessiner le fond de carte. La mention « © les contributeurs
+  d'OpenStreetMap » (licence ODbL) reste sur la carte.
+- **Tipes de lòcs** : le picto (emoji ou image), le nom occitan et français,
+  le son du nom, le message quand il y a plusieurs lieux (`{n}`) et les
+  phrases. Chaque phrase peut avoir un son, enregistré au micro si besoin.
+- **Partenaris** : qui est partenaire, et la diapositive « Mercé a nòstres
+  partenaris » dans la veille. Au départ, aucun commerce n'est partenaire :
+  il faut d'abord l'accord de chacun.
+- Les réglages sont dans *Configuracion > Jòcs > Ont es ?* : nombre de lieux,
+  temps, indice, points doublés, mode petits (phrase écrite et nom sous le
+  viseur), bandeau des partenaires et recòrds.
+- *Exportar / Importar* emporte toute la carte avec ses sons et images. À
+  l'import, elle remplace celle de la borne.
+
+Au départ, 11 lieux viennent d'OpenStreetMap. 6 restent à placer (journaux,
+fleuriste, bar, salon de beauté, pizzeria, restaurant), et leur nom de
+commerce est à saisir.
+
 ## Éteindre la maleta, Memòria des événements (v1.93)
 
 - **Éteindre la maleta** (en bas de la barre de l'admin) : éteint ou

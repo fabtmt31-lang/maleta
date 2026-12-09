@@ -1,0 +1,43 @@
+{% extends "admin/base.html" %}
+{% block title %}Ont es ? — OpenStreetMap{% endblock %}
+{% block content %}
+{% include 'admin/_carta_tabs.html' %}
+{%- if candidates is none %}
+<div class="carta-panel">
+  <h2>Importer depuis OpenStreetMap</h2>
+  <p class="muted">La borne lit les données d'OpenStreetMap (internet nécessaire), ou un fichier <code>.osm</code> exporté depuis openstreetmap.org (« Exporter »). Données © les contributeurs d'OpenStreetMap, licence ODbL : la mention reste sur la carte.</p>
+  <form method="post" enctype="multipart/form-data" class="carta-osm-form">
+    <div class="carta-dates">
+      <label class="carta-field">Latitude du centre <input type="text" name="lat" value="{{ frame.lat }}"></label>
+      <label class="carta-field">Longitude du centre <input type="text" name="lon" value="{{ frame.lon }}"></label>
+      <label class="carta-field">Largeur (m) <input type="text" name="width_m" value="{{ frame.width_m }}"></label>
+      <label class="carta-field">Titre <input type="text" name="title" value="{{ frame.title or map_info.title }}"></label>
+    </div>
+    <label class="carta-field">Fichier .osm (facultatif, sinon téléchargement) <input type="file" name="osm_file" accept=".osm,.xml"></label>
+    <div class="form-actions">
+      <button type="submit" name="what" value="points" class="button">Chercher les lieux</button>
+      <button type="submit" name="what" value="map" class="button btn-secondary" onclick="return confirm('Redessiner le fond de carte ? Les pictos restent à leur place (positions relatives).');">Redessiner le fond de carte</button>
+    </div>
+  </form>
+</div>
+{%- else %}
+<form method="post" action="{{ url_for('admin.carta_osm_add') }}" class="carta-panel">
+  <h2>{{ candidates | length }} lieu(x) trouvé(s) dans OpenStreetMap</h2>
+  <p class="muted">Seuls les lieux qui ne sont pas déjà dans le jeu sont listés. Coche ceux à ajouter ; tu pourras ensuite les déplacer sur la carte.</p>
+  <input type="hidden" name="candidates" value="{{ candidates_json }}">
+  <table class="admin-table">
+    <thead><tr><th></th><th>Nom dans OSM</th><th>Rue</th><th>Type dans le jeu</th></tr></thead>
+    <tbody>
+    {%- for c in candidates %}
+      <tr><td><input type="checkbox" name="pick" value="{{ c.osm_ref }}" {{ 'checked' if c.type_id }}></td>
+        <td>{{ c.picto }} {{ c.name or '(sans nom)' }} <small class="muted">{{ c.osm_ref }}</small></td>
+        <td>{{ c.street or '—' }}</td>
+        <td><select name="type_{{ c.osm_ref }}">{% for t in types %}<option value="{{ t.id }}" {{ 'selected' if t.id == c.type_id }}>{{ t.picto }} {{ t.name_oc }}</option>{% endfor %}</select></td></tr>
+    {%- else %}<tr><td colspan="4" class="muted">Rien de nouveau : tous les lieux reconnus sont déjà dans le jeu.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <div class="form-actions">{% if candidates %}<button type="submit" class="button">Ajouter les lieux cochés</button>{% endif %}
+    <a href="{{ url_for('admin.carta_osm_import') }}">Retour</a></div>
+</form>
+{%- endif %}
+{% endblock %}
