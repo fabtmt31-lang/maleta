@@ -312,7 +312,7 @@ const CINTA_BODY = {json.dumps(svg_body, ensure_ascii=False)};
 const OSM_POI = {json.dumps(poi, ensure_ascii=False)};
 function cintaSvg(opts = {{}}) {{
   const credit = opts.noCredit ? "" : `<text x="{W - 14}" y="{H - 12}" text-anchor="end" font-family="Manrope" font-weight="700" font-size="15" fill="#1C1210" opacity=".75" stroke="#F3EAD2" stroke-width="4" paint-order="stroke">© les contributeurs d'OpenStreetMap</text>`;
-  const title = opts.noTitle ? "" : `<text x="{W - 30}" y="64" text-anchor="end" font-family="Unbounded" font-weight="800" font-size="40" fill="#1C1210" stroke="#FFF8E8" stroke-width="9" stroke-linejoin="round" paint-order="stroke">Cintagabèla</text>`;
+  const title = opts.noTitle ? "" : `<text x="{W - 30}" y="64" text-anchor="end" font-family="Unbounded" font-weight="800" font-size="40" fill="#1C1210" stroke="#FFF8E8" stroke-width="9" stroke-linejoin="round" paint-order="stroke">Senta Gabèla</text>`;
   return `<svg viewBox="0 0 {W} {H}" preserveAspectRatio="${{opts.par || "xMidYMid slice"}}" xmlns="http://www.w3.org/2000/svg">${{CINTA_BODY}}${{title}}${{credit}}</svg>`;
 }}
 function mapPos(x, y, Wd, Hd) {{

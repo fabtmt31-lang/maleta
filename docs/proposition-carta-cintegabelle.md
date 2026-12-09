@@ -1,8 +1,8 @@
-# Proposition : « Ont es ? » — jeu de la carte de Cintegabelle
+# Proposition : « Ont es ? » — jeu de la carte de Cintegabelle (Senta Gabèla)
 
 Proposition avant développement. **« Ont es ? »** reste le nom de code. Les maquettes sont dans `docs/maquettes/carta/`, et leur source (HTML + carte SVG) dans `docs/maquettes/carta/src/`.
 
-- La carte est **générée à partir des vraies données OpenStreetMap** (701 bâtiments, les rues avec leurs noms, l'Ariège, les parcs, le cimetière, les stades), aux couleurs de la Maleta (`0-carta-cintagabela.png`) : fond crème, rues blanches cernées d'encre, la D35 et la D25 en jaune, l'Arièja en bleu, verts pour les parcs et les stades, textes en Unbounded/Manrope.
+- La carte est **générée à partir des vraies données OpenStreetMap** (701 bâtiments, les rues avec leurs noms, l'Ariège, les parcs, le cimetière, les stades), aux couleurs de la Maleta (`0-carta-senta-gabela.png`) : fond crème, rues blanches cernées d'encre, la D35 et la D25 en jaune, l'Arièja en bleu, verts pour les parcs et les stades, textes en Unbounded/Manrope.
 - Le script `src/render.py` refait la carte à partir d'un export `.osm` : on peut la régénérer quand OSM est mis à jour, ou faire un autre village.
 - Mention obligatoire, affichée en bas de la carte : « © les contributeurs d'OpenStreetMap » (licence ODbL).
 - Les rues gardent leur **nom officiel** (celui des plaques). Les phrases en occitan sont **à faire relire** par l'équipe de la Calandreta.
@@ -19,12 +19,12 @@ Proposition avant développement. **« Ont es ? »** reste le nom de code. Les m
 
 ## Les lieux trouvés dans OpenStreetMap
 
-Dix lieux du jeu sont déjà dans OSM, à leur vraie adresse. Sur la carte, un **point rouge** marque la vraie porte.
+Neuf lieux du jeu sont déjà dans OSM, à leur vraie adresse. Sur la carte, un **point rouge** marque la vraie porte.
 
 | Lieu du jeu | Dans OpenStreetMap |
 |---|---|
 | Mairie | Mairie de Cintegabelle |
-| Boulangerie (×2) | « La Boulangerie », rue de la République ; une 2ᵉ boulangerie, sans nom, plus bas |
+| Boulangerie | « La Boulangerie », rue de la République, près de la mairie (la seule de la commune) |
 | Boucherie | Boucherie Alex, rue de la République |
 | Coiffeur | L'atelier de coiffure |
 | Banque | Crédit Agricole |
@@ -33,7 +33,9 @@ Dix lieux du jeu sont déjà dans OSM, à leur vraie adresse. Sur la carte, un *
 | Collège | Collège Lionel Jospin |
 | Calandreta | Calandreta del país sud Tolosan, impasse de l'Autan |
 
-**Absents d'OSM** : bar, pizzeria, restaurant, fleuriste, marchand de journaux, salon de beauté. Ils sont en **pointillés** sur `0-carta-cintagabela.png`, à des positions provisoires : on les placera dans l'admin.
+**Absents d'OSM** : bar, pizzeria, restaurant, fleuriste, marchand de journaux, salon de beauté. Ils sont en **pointillés** sur `0-carta-senta-gabela.png`, à des positions provisoires : ils seront ajoutés avec leur nom dans l'admin.
+
+OSM indique aussi une 2ᵉ boulangerie, sans nom, plus bas dans la rue de la République : elle n'existe pas (ou plus). Je l'ai retirée du jeu ; on pourra la corriger dans OpenStreetMap.
 
 OSM connaît aussi la pharmacie, la poste, l'épicerie « Utile », le cinéma, la salle des fêtes, la gendarmerie et les pompiers : ce sont autant de lieux possibles en plus.
 
@@ -54,11 +56,11 @@ Idées à valider :
 - un écran « Mercé a nòstres partenaris » dans la veille (diaporama), avec les logos ;
 - une période de partenariat (du… au…) pour les commerces qui participent pendant une fête ou un événement.
 
-## Plusieurs boulangeries (ou deux coiffeurs…)
+## Plusieurs lieux du même type (deux coiffeurs, deux bars…)
 
-Un **type de lieu** (« la bolangeriá ») peut avoir **plusieurs points**, et **chacun est une bonne réponse** (`4-doas-bolangerias.png`). C'est le cas réel : OSM connaît deux boulangeries.
+Un **type de lieu** (« lo bar ») peut avoir **plusieurs points**, et **chacun est une bonne réponse**. Cela servira quand on ajoutera les lieux manquants.
 - Une fois trouvé, tous les points du type s'allument. Chacun montre le nom de sa boutique.
-- La borne dit « I a 2 bolangeriás a Cintagabèla : totas doas son bonas ! ». Ce message se règle dans le type de lieu.
+- La borne dit « I a 2 bars a Senta Gabèla : totes dos son bons ! ». Ce message se règle dans le type de lieu.
 - Le bandeau partenaire s'affiche pour le point visé ; les autres ont une simple étiquette avec leur nom.
 
 ## Difficulté (réglages du jeu)
@@ -117,8 +119,8 @@ Tout part dans l'**export du contenu** (Transfert), comme les objets et les év�
 
 ## Ce dont j'ai besoin
 
-1. **Valider la carte** (`0-carta-cintagabela.png`) : le cadrage (du collège à la Calandreta, jusqu'au pont), les couleurs, les repères nommés.
-2. **Compléter les lieux** : où sont le bar, la pizzeria, le restaurant, le fleuriste, le marchand de journaux et le salon de beauté ; le nom de la 2ᵉ boulangerie ; et pour chaque commerce, s'il veut être **partenaire**, avec son **logo**. On peut aussi ajouter ces commerces dans OpenStreetMap : tout le monde en profite.
+1. **Valider la carte** (`0-carta-senta-gabela.png`) : le cadrage (du collège à la Calandreta, jusqu'au pont), les couleurs, les repères nommés.
+2. **Les lieux manquants** (bar, pizzeria, restaurant, fleuriste, marchand de journaux, salon de beauté) et les noms des boutiques : **tu les ajouteras toi-même** dans l'admin. Pour chaque commerce : s'il veut être **partenaire**, avec son **logo**. On peut aussi les ajouter dans OpenStreetMap : tout le monde en profite.
 3. **Les phrases** relues en occitan, et les **enregistrements** : la phrase, le nom du lieu, et en option le nom de la boutique. Les enfants peuvent les faire, comme pour les objets.
 4. En option : une **photo de chaque devanture**.
 5. Le **nom définitif** du jeu (« Ont es ? » en attendant).
