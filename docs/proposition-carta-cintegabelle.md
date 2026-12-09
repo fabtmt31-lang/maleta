@@ -1,32 +1,49 @@
 # Proposition : « Ont es ? » — jeu de la carte de Cintegabelle
 
-Proposition avant développement. Les maquettes sont dans `docs/maquettes/carta/`. La carte qu'elles montrent est un **plan provisoire dessiné à la main** : ce n'est pas la vraie carte. Les phrases en occitan sont **à faire relire** par l'équipe de la Calandreta.
+Proposition avant développement. **« Ont es ? »** reste le nom de code. Les maquettes sont dans `docs/maquettes/carta/`, et leur source (HTML + carte SVG) dans `docs/maquettes/carta/src/`.
+
+- La carte est **retracée à la main d'après OpenStreetMap** (capture osmap.fr), aux couleurs de la Maleta (`0-carta-cintagabela.png`) : fond crème, rues blanches cernées d'encre, la D35 en jaune, l'Arièja en bleu, parcs et stades en vert, noms en Unbounded/Manrope.
+- Mention obligatoire, affichée en bas de la carte : « © les contributeurs d'OpenStreetMap ».
+- Les **positions des lieux et les noms des boutiques sont des exemples** : on les placera sur les vrais commerces dans l'admin.
+- Les phrases et les noms de rues en occitan sont **à faire relire** par l'équipe de la Calandreta.
+- Les lieux à trouver (écoles, collège, mairie…) ne sont **pas écrits** sur la carte, sinon il suffirait de lire. Seuls les repères (Arièja, parc Rivals, estadi, glèisa, pont, cementèri…) sont nommés.
 
 ## Le principe
 
 1. La borne **dit** une phrase en occitan : « Aquí crompi lo pan. ». Au début, on l'entend sans la voir (`1-debut-ecoute.png`).
-2. Le joueur déplace un viseur sur la carte (manette ou flèches), puis valide avec **1 « aquí ! »**.
-3. À la **moitié du temps**, la phrase s'écrit, comme l'indice de Qué ausisses ? : occitan en grand, français en petit (`2-indici-moitie.png`).
+2. **Les pictogrammes de tous les lieux sont toujours affichés** (🥖 ✂️ 🏛️…). Sans eux, c'est impossible si l'on n'est pas de la commune. Le joueur déplace le viseur ; le picto survolé grossit (`2-indici-moitie.png`). Il valide avec **1 « aquí ! »**.
+3. À la **moitié du temps**, la phrase s'écrit : occitan en grand, français en petit.
 4. **Trouvé** : le lieu s'allume, son nom est **écrit et dit** (« La bolangeriá » / la boulangerie). On gagne +2 avant l'indice, +1 après (`3-trobat.png`).
-5. **Raté** ou temps écoulé : la borne montre le bon lieu avec une flèche, dit son nom et rappelle ce qu'on avait choisi (`5-error.png`).
+5. **Raté** ou temps écoulé : la borne allume le bon lieu, dit son nom et rappelle ce qu'on avait choisi (`5-error.png`).
 6. 8 lieux par partie, tirés au hasard. Écran de fin, recòrds et événements : comme les autres jeux.
 
-Nom proposé : **« Ont es ? »** (« Où est-ce ? »). Autre idée : « Passejada a Cintagabèla ».
+## Les commerçants partenaires (sponsoring)
+
+Quand on trouve un commerce, la bulle affiche, sous le nom du lieu, un bandeau **« Comerçant partenari »** (`3-trobat.png`) :
+- le **nom de la boutique** (« Boulangerie Exemple »), son **logo** et une **adresse courte** ;
+- en option, un **son** avec le nom de la boutique, dit après le nom du lieu ;
+- en option, la **photo de la devanture**.
+
+Le bandeau se règle point par point : un commerce non partenaire affiche seulement son nom, sans logo. Un lieu public (mairie, école, Calandreta) n'a pas de bandeau.
+
+Idées à valider :
+- un écran « Mercé a nòstres partenaris » dans la veille (diaporama), avec les logos ;
+- une période de partenariat (du… au…) pour les commerces qui participent pendant une fête ou un événement.
 
 ## Plusieurs coiffeurs (ou deux bars…)
 
-Proposition : un **type de lieu** (« lo perruquièr ») peut avoir **plusieurs points** sur la carte, et **chacun est une bonne réponse**. Une fois trouvé, tous les points du type s'allument. La borne dit « I a 2 perruquièrs a Cintagabèla : totes dos son bons ! » (`4-dos-perruquiers.png`).
+Un **type de lieu** (« lo perruquièr ») peut avoir **plusieurs points**, et **chacun est une bonne réponse** (`4-dos-perruquiers.png`).
+- Une fois trouvé, tous les points du type s'allument. Chacun montre le nom de sa boutique.
+- La borne dit « I a 2 perruquièrs a Cintagabèla : totes dos son bons ! ». Ce message se règle dans le type de lieu.
+- Le bandeau partenaire s'affiche pour le point visé ; les autres ont une simple étiquette avec leur nom.
 
-- Chaque point peut avoir son nom affiché (« Cò de Marta ») et une photo de la devanture, en option.
-- Autre solution, plus difficile : une phrase propre à chaque commerce (« lo perruquièr de la plaça »). Je la déconseille pour les petits.
+## Difficulté (réglages du jeu)
 
-## Niveaux de difficulté (réglage du jeu)
-
-- **Facile** : les lieux sont des pictogrammes visibles (🥖 ✂️ 🏛️…). Il suffit de reconnaître le bon.
-- **Normal** (maquettes) : tous les lieux sont des **points blancs identiques**. Il faut savoir où se trouve la boulangerie.
-- **Difícil** : aucun point. Il faut viser le bon endroit sur la carte (zone de tolérance réglable).
-
-Autres réglages : temps par lieu (15 / 20 / 30 s), nombre de lieux par partie (5, 8, 10, tous), indice à la moitié (oui / non).
+Les pictogrammes étant toujours visibles, les anciens niveaux « points cachés » disparaissent. La difficulté se règle avec :
+- le **temps par lieu** (15 / 20 / 30 s) ;
+- l'**indice écrit** à la moitié du temps (oui / non), ou dès le début pour les petits ;
+- le **nombre de lieux** par partie (5, 8, 10, tous) ;
+- le mode **« Petits »** : le nom du lieu s'écrit sous le picto quand le viseur passe dessus.
 
 ## Phrases proposées (à relire)
 
@@ -50,24 +67,38 @@ Autres réglages : temps par lieu (15 / 20 / 30 s), nombre de lieux par partie (
 
 Plusieurs phrases par lieu sont possibles : une est tirée au hasard. Le jeu reste ainsi varié d'une partie à l'autre.
 
+## L'administration du jeu
+
+Une vraie rubrique **« Ont es ? »** dans l'admin, avec cinq pages. **Tout se crée, se modifie et se supprime soi-même**, sans moi.
+
+1. **Lòcs** — la liste de tous les points (`7-admin-locs.png`) :
+   - recherche par lieu ou boutique, filtres (partenaires, sons manquants, inactifs) ;
+   - par ligne : picto, type, boutique affichée, nombre de phrases, sons enregistrés, partenaire, actif ;
+   - actions : modifier, voir sur la carte, supprimer, **+ Ajouter un lieu**.
+2. **Carta** — la carte (`6-admin-carta.png`) :
+   - on clique pour poser un point, on le glisse pour le déplacer ;
+   - à droite, la fiche du point : nom de la boutique, adresse, logo, photo, son du nom, « comerçant partenari », « point actif » ;
+   - on peut changer le fond de carte (une nouvelle image) et recadrer.
+3. **Tipes de lòcs** — les catégories (`8-admin-tipe.png`) :
+   - nom en occitan et en français, son du nom ;
+   - **pictogramme** à choisir dans une grille, ou une image (dessin des enfants) ;
+   - phrases (autant qu'on veut), chacune avec son texte français et son son, enregistré à la borne ou envoyé en fichier ;
+   - message quand il y a plusieurs points, et la liste des points de ce type.
+   - On peut créer de nouveaux types (pharmacie, poste, médiathèque…).
+4. **Partenaris** — les commerçants partenaires : logos, période, et l'écran de remerciement de la veille.
+5. **Reglatges** — temps, indice, nombre de lieux, mode « Petits », recòrds.
+
+Tout part dans l'**export du contenu** (Transfert), comme les objets et les événements : on peut préparer la carte sur une maleta et la copier sur une autre.
+
 ## Ce dont j'ai besoin
 
-1. **La carte**, au choix :
-   - un export d'**OpenStreetMap** du centre de Cintegabelle : libre, avec la mention « © les contributeurs d'OpenStreetMap » ;
-   - un **plan dessiné par les enfants**, scanné : plus joli et plus « à nous ». Il faut alors qu'il soit assez juste.
-   - Format idéal : une image d'environ 2400 × 1200 pixels, cadrée sur le centre-bourg.
-2. **La liste des lieux réels**, avec leur position (je les placerai sur la carte, ou on les place ensemble dans l'admin), et les **noms des commerces** à afficher, s'il faut les afficher.
-3. **Les phrases** relues en occitan, et les **enregistrements** : la phrase, et le nom du lieu. Ils peuvent être faits par les enfants, comme pour les objets.
-4. En option : une **photo de chaque devanture**, montrée quand on trouve le lieu.
-5. Le choix du **nom du jeu** et du **niveau** par défaut.
-
-## Côté admin (`6-admin-carta.png`)
-
-Une page **« Carta de Cintagabèla »** :
-- on change l'image de la carte ;
-- on clique sur la carte pour poser un lieu, et on le glisse pour le déplacer ;
-- pour chaque type de lieu : phrase(s) en occitan et en français, nom, les deux sons, et un ou plusieurs points (nom et photo par point) ;
-- les lieux partent dans l'export du contenu, comme le reste.
+1. **Valider le style de la carte** (`0-carta-cintagabela.png`). Pour une carte exacte, je n'ai pas pu télécharger les données OpenStreetMap depuis mon environnement (accès refusé). Deux solutions :
+   - tu m'envoies un **export** du centre de Cintegabelle : sur openstreetmap.org, bouton « Exporter » (fichier `.osm`), ou un SVG/PDF depuis umap ou osmap ;
+   - ou tu autorises l'accès à un serveur OpenStreetMap dans les réglages de l'environnement.
+2. **La liste des lieux réels** avec leur adresse, et pour chaque commerce : le **nom de la boutique**, s'il est **partenaire**, son **logo**.
+3. **Les phrases** relues en occitan, et les **enregistrements** : la phrase, le nom du lieu, et en option le nom de la boutique. Les enfants peuvent les faire, comme pour les objets.
+4. En option : une **photo de chaque devanture**.
+5. Le **nom définitif** du jeu (« Ont es ? » en attendant).
 
 ## Pistes pour plus tard
 

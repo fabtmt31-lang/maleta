@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="oc"><head><meta charset="utf-8">
+<style>
+@font-face { font-family: Unbounded; src: url(../../../../maleta-occitana/static/fonts/Unbounded-latin.woff2); font-weight: 200 900; }
+@font-face { font-family: Unbounded; src: url(../../../../maleta-occitana/static/fonts/Unbounded-latinext.woff2); font-weight: 200 900; unicode-range: U+0100-024F; }
+@font-face { font-family: Manrope; src: url(../../../../maleta-occitana/static/fonts/Manrope-latin.woff2); font-weight: 200 800; }
+@font-face { font-family: Manrope; src: url(../../../../maleta-occitana/static/fonts/Manrope-latinext.woff2); font-weight: 200 800; unicode-range: U+0100-024F; }
+:root { --ink:#1C1210; --cream:#FFF8E8; --yellow:#F5C518; --red:#B3141C; --green:#3FA34D; }
+* { box-sizing: border-box; }
+body { margin:0; width:1280px; height:800px; overflow:hidden; font-family: Manrope, sans-serif; color: var(--ink); background: var(--yellow); }
+.stage { position:relative; width:1280px; height:800px; }
+.map { position:absolute; left:24px; top:118px; width:1232px; height:600px; border:4px solid var(--ink); border-radius:22px; overflow:hidden; box-shadow: 6px 7px 0 var(--ink); background:#F3EAD2; }
+.map svg, .amap svg { width:100%; height:100%; display:block; }
+.layer { position:absolute; left:0; top:0; width:100%; height:100%; }
+.hud { position:absolute; left:24px; right:24px; top:18px; height:84px; display:flex; gap:14px; align-items:stretch; }
+.card { background:var(--cream); border:4px solid var(--ink); border-radius:18px; box-shadow:5px 6px 0 var(--ink); }
+.question { flex:1; display:flex; align-items:center; gap:16px; padding:0 18px; }
+.ring { width:62px; height:62px; position:relative; flex:none; }
+.ring svg { width:62px; height:62px; transform: rotate(-90deg); }
+.ring .spk { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:24px; }
+.qtext { font-family: Unbounded; font-weight:800; font-size:28px; line-height:1.05; }
+.qsmall { font-size:14px; font-weight:700; opacity:.65; text-transform: uppercase; letter-spacing:.08em; }
+.qhint { font-size:16px; opacity:.75; margin-top:3px; }
+.box { width:112px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.box b { font-family:Unbounded; font-size:28px; line-height:1; }
+.box span { font-size:12px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; opacity:.65; }
+.box.pts { background: var(--yellow); }
+.foot { position:absolute; left:0; right:0; bottom:18px; display:flex; justify-content:center; gap:12px; }
+.key { background:var(--cream); border:3px solid var(--ink); border-radius:999px; padding:6px 16px 6px 6px; display:flex; align-items:center; gap:10px; font-weight:800; font-size:16px; }
+.key i { font-style:normal; width:30px; height:30px; border-radius:50%; background:var(--ink); color:var(--yellow); display:flex; align-items:center; justify-content:center; font-size:14px; }
+.pin { position:absolute; transform: translate(-50%,-50%); width:40px; height:40px; border-radius:50%; background:var(--cream); border:3px solid var(--ink); display:flex; align-items:center; justify-content:center; font-size:20px; box-shadow:2px 3px 0 var(--ink); }
+.pin.dim { opacity:.45; filter: grayscale(.6); }
+.pin.good { background:var(--green); width:54px; height:54px; font-size:27px; box-shadow:0 0 0 10px rgba(63,163,77,.35), 3px 4px 0 var(--ink); z-index:2; }
+.pin.bad { background:var(--red); z-index:2; }
+.pin.near { width:50px; height:50px; font-size:25px; background:var(--yellow); z-index:2; }
+.cursor { position:absolute; transform: translate(-50%,-50%); width:86px; height:86px; border-radius:50%; border:5px solid var(--red); box-shadow: 0 0 0 4px var(--cream), 0 0 0 7px var(--ink); z-index:3; }
+.cursor::after { content:""; position:absolute; left:50%; top:50%; width:10px; height:10px; margin:-5px; border-radius:50%; background:var(--red); }
+.cursor .bird { position:absolute; right:-36px; top:-38px; font-size:34px; }
+.bubble { position:absolute; transform: translate(-50%, -100%); background:var(--cream); border:4px solid var(--ink); border-radius:18px; padding:12px 18px; box-shadow:5px 6px 0 var(--ink); text-align:center; white-space:nowrap; z-index:4; }
+.bubble::after { content:""; position:absolute; left:50%; bottom:-14px; margin-left:-12px; border:12px solid transparent; border-top-color:var(--ink); border-bottom:0; }
+.bubble .oc { font-family:Unbounded; font-weight:800; font-size:28px; color:var(--red); }
+.bubble .fr { font-size:16px; opacity:.75; }
+.bubble .plus { position:absolute; right:-22px; top:-22px; background:var(--yellow); border:3px solid var(--ink); border-radius:999px; padding:4px 12px; font-family:Unbounded; font-weight:800; font-size:20px; transform: rotate(8deg); }
+.sponsor { display:flex; align-items:center; gap:12px; margin-top:10px; padding-top:10px; border-top:3px dashed rgba(28,18,16,.25); text-align:left; }
+.logo { width:52px; height:52px; border-radius:12px; border:3px solid var(--ink); background:#fff; display:flex; align-items:center; justify-content:center; font-family:Unbounded; font-weight:800; font-size:15px; flex:none; }
+.sponsor .sn { font-family:Unbounded; font-weight:800; font-size:18px; }
+.sponsor .sk { font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; opacity:.6; }
+.sponsor .sa { font-size:13px; opacity:.7; }
+.lbl { position:absolute; transform:translate(-50%, 0); font-size:13px; font-weight:800; background:rgba(255,248,232,.95); border:2px solid var(--ink); padding:2px 8px; border-radius:8px; white-space:nowrap; z-index:3; }
+.tag { position:absolute; left:40px; top:132px; background:var(--ink); color:var(--cream); padding:6px 12px; border-radius:10px; font-size:13px; font-weight:700; opacity:.9; z-index:5; }
+.legend { position:absolute; left:40px; bottom:96px; background:var(--cream); border:3px solid var(--ink); border-radius:14px; padding:8px 12px; display:grid; grid-template-columns: repeat(3, auto); gap:3px 14px; font-size:13px; font-weight:700; z-index:5; }
+/* admin */
+.admin { background:#FBF3DE; width:1280px; height:800px; display:flex; }
+.side { width:200px; background:var(--ink); color:var(--cream); padding:22px 18px; font-size:14px; flex:none; }
+.side b { font-family:Unbounded; font-size:15px; display:block; margin-bottom:26px; }
+.side div { padding:8px 10px; border-radius:10px; margin:2px 0; opacity:.85; }
+.side .on { background:var(--yellow); color:var(--ink); opacity:1; font-weight:800; }
+.side .sub { padding-left:24px; font-size:13px; }
+.amain { flex:1; padding:20px 24px; min-width:0; }
+.eyebrow { color:var(--red); font-size:11px; font-weight:800; letter-spacing:.12em; }
+h1 { font-family:Unbounded; font-size:30px; margin:4px 0 6px; }
+.tabs { display:flex; gap:6px; margin:8px 0 10px; }
+.tabs span { border:3px solid var(--ink); border-radius:12px; padding:6px 12px; font-weight:800; font-size:13px; background:#fff; }
+.tabs span.on { background:var(--ink); color:var(--cream); }
+.agrid { display:grid; grid-template-columns: 1fr 318px; gap:14px; }
+.amap { position:relative; height:560px; border:3px solid var(--ink); border-radius:16px; overflow:hidden; background:#F3EAD2; }
+.apanel { background:var(--cream); border:3px solid var(--ink); border-radius:16px; box-shadow:4px 5px 0 var(--ink); padding:12px 14px; font-size:13px; }
+.apanel h3 { font-family:Unbounded; font-size:15px; margin:0 0 6px; }
+.field { margin:7px 0; } .field label { display:block; font-weight:800; font-size:11.5px; margin-bottom:3px; }
+.in { border:2px solid var(--ink); border-radius:10px; padding:5px 9px; background:#fff; min-height:29px; }
+.in.ph { color:rgba(0,0,0,.45); }
+.chips { display:flex; flex-wrap:wrap; gap:5px; }
+.chip { border:2px solid var(--ink); border-radius:10px; padding:3px 9px; font-weight:700; font-size:12.5px; background:#fff; }
+.chip.on { background:var(--ink); color:var(--cream); }
+.chip.ok { background:#DDF0D6; }
+.chip.miss { background:#FBE1DF; border-style:dashed; }
+.btn { display:inline-block; border:3px solid var(--ink); border-radius:12px; padding:6px 12px; font-weight:800; background:#fff; box-shadow:2px 3px 0 var(--ink); font-size:13px; white-space:nowrap; }
+.btn.y { background:var(--yellow); } .btn.red { background:var(--red); color:#fff; } .btn.dark { background:var(--ink); color:var(--cream); }
+.sw { display:inline-block; width:34px; height:20px; border-radius:999px; background:#ccc; border:2px solid var(--ink); position:relative; vertical-align:middle; }
+.sw::after { content:""; position:absolute; top:1px; left:1px; width:14px; height:14px; border-radius:50%; background:#fff; border:2px solid var(--ink); }
+.sw.on { background:var(--green); } .sw.on::after { left:15px; }
+table { width:100%; border-collapse:separate; border-spacing:0; background:#fff; border:3px solid var(--ink); border-radius:14px; overflow:hidden; font-size:13px; }
+th { text-align:left; background:var(--ink); color:var(--cream); padding:8px 9px; font-size:11.5px; letter-spacing:.05em; text-transform:uppercase; }
+td { padding:7px 9px; border-top:1px solid rgba(0,0,0,.1); vertical-align:middle; }
+td .e { font-size:20px; }
+tr.off td { opacity:.5; }
+.pill { display:inline-block; border-radius:999px; padding:2px 9px; font-weight:800; font-size:11.5px; border:2px solid var(--ink); }
+.pill.y { background:var(--yellow); } .pill.g { background:#DDF0D6; } .pill.r { background:#FBE1DF; } .pill.n { background:#eee; }
+.toolbar { display:flex; gap:8px; align-items:center; margin:8px 0 12px; }
+.search { flex:1; border:3px solid var(--ink); border-radius:12px; padding:6px 12px; background:#fff; color:rgba(0,0,0,.45); font-weight:600; }
+.cols { display:grid; grid-template-columns: 1fr 1fr; gap:14px; }
+.picker { display:grid; grid-template-columns: repeat(8, 1fr); gap:5px; }
+.picker span { border:2px solid var(--ink); border-radius:10px; background:#fff; text-align:center; font-size:18px; padding:3px 0; }
+.picker span.on { background:var(--yellow); box-shadow:0 0 0 3px var(--red); }
+.phr { display:grid; grid-template-columns: 1fr auto; gap:6px; align-items:center; padding:6px 0; border-bottom:1px solid rgba(0,0,0,.1); }
+.phr b { font-family:Unbounded; font-size:13px; } .phr small { display:block; opacity:.65; }
+.mini { font-size:12px; opacity:.7; }
+</style></head>
+<body>
+<div class="stage" id="stage"></div>
+<script src="map.js"></script>
+<script>
+const v = new URLSearchParams(location.search).get("v") || "1";
+// [cle, picto, x, y (coordonnees de la capture osmap), nom oc, nom fr, boutique (exemple), partenaire]
+// POSITIONS PROVISOIRES : a placer sur les vrais commerces dans l'admin.
+const PLACES = [
+  ["bar", "☕", 890, 600, "Lo bar", "le bar", "Bar Exemple", true],
+  ["comuna", "🏛️", 1077, 585, "L'ostal de comuna", "la mairie", "", false],
+  ["jornal", "📰", 985, 632, "Lo marchand de jornals", "le marchand de journaux", "Tabac-presse Exemple", true],
+  ["bela", "💅", 925, 705, "Lo salon de bèutat", "le salon de beauté", "Institut Exemple", false],
+  ["maselier", "🥩", 1035, 790, "La maselariá", "la boucherie-charcuterie", "Boucherie Exemple", true],
+  ["bolangier", "🥖", 975, 800, "La bolangeriá", "la boulangerie", "Boulangerie Exemple", true],
+  ["perruquier", "✂️", 1050, 900, "Lo perruquièr", "le coiffeur", "Coiffure Exemple A", true],
+  ["banca", "🏦", 1195, 590, "La banca", "la banque", "", false],
+  ["flors", "💐", 1012, 470, "La floristariá", "le fleuriste", "Fleurs Exemple", true],
+  ["perruquier", "✂️", 1265, 415, "Lo perruquièr", "le coiffeur", "Coiffure Exemple B", false],
+  ["calandreta", "🐦", 1420, 480, "La Calandreta", "la Calandreta", "", false],
+  ["pizza", "🍕", 1390, 640, "La pizzariá", "la pizzeria", "Pizzeria Exemple", true],
+  ["restaurant", "🍽️", 1720, 520, "Lo restaurant", "le restaurant", "Restaurant Exemple", false],
+  ["primaria", "✏️", 570, 625, "L'escòla primària", "l'école primaire", "", false],
+  ["mairala", "🧸", 490, 380, "L'escòla mairala", "l'école maternelle", "", false],
+  ["collegi", "🎒", 205, 735, "Lo collègi", "le collège", "", false],
+];
+// Le bolangier et le maselier sont trop proches : decaler.
+PLACES[4][2] = 1150; PLACES[4][3] = 690;
+
+const W = 1232, H = 600, OX = 24, OY = 118;
+const P = (x, y) => { const [a, b] = mapPos(x, y, W, H); return [OX + a, OY + b]; };
+function pins(opts = {}) {
+  return PLACES.map((p, i) => {
+    const [key, emo, x, y] = p; const [l, t] = P(x, y);
+    let cls = "pin";
+    if (opts.good && opts.good.includes(key)) cls = "pin good";
+    else if (opts.bad === i) cls = "pin bad";
+    else if (opts.near === i) cls = "pin near";
+    else if (opts.good || opts.bad !== undefined) cls = "pin dim";
+    return `<div class="${cls}" style="left:${l}px;top:${t}px">${emo}</div>`;
+  }).join("");
+}
+function hud(q, opts) {
+  const frac = opts.frac || 0.1, C = 2 * Math.PI * 25;
+  return `<div class="hud">
+    <div class="card question">
+      <div class="ring"><svg viewBox="0 0 62 62"><circle cx="31" cy="31" r="25" stroke="#E3D9C2" stroke-width="7" fill="none"/>
+        <circle cx="31" cy="31" r="25" stroke="${frac > .5 ? '#B3141C' : '#1C1210'}" stroke-width="7" fill="none" stroke-dasharray="${C}" stroke-dashoffset="${C * frac}" stroke-linecap="round"/></svg>
+        <div class="spk">🔊</div></div>
+      <div>${q}</div>
+    </div>
+    <div class="card box"><span>Lòc</span><b>${opts.round || "3/8"}</b></div>
+    <div class="card box"><span>Temps</span><b>${opts.secs || "0:17"}</b></div>
+    <div class="card box pts"><span>Ponches</span><b>${opts.pts || 4}</b></div>
+  </div>`;
+}
+const foot = `<div class="foot"><div class="key"><i>✥</i>se desplaçar</div><div class="key"><i>1</i>aquí !</div><div class="key"><i>🔊</i>tornar escotar</div><div class="key"><i>0</i>quitar</div></div>`;
+const S = document.getElementById("stage");
+const mapBox = `<div class="map">${cintaSvg()}</div>`;
+const cursorAt = (x, y) => { const [l, t] = P(x, y); return `<div class="cursor" style="left:${l}px;top:${t}px"><span class="bird">🐦</span></div>`; };
+const bubbleAt = (x, y, html) => { const [l, t] = P(x, y); return `<div class="bubble" style="left:${l}px;top:${t - 40}px">${html}</div>`; };
+const sponsorHtml = (logo, name, addr) => `<div class="sponsor"><div class="logo">${logo}</div><div><div class="sk">Comerçant partenari</div><div class="sn">${name}</div><div class="sa">${addr}</div></div></div>`;
+
+if (v === "1") {          // debut : on n'entend que la phrase ; pictos toujours visibles
+  S.innerHTML = hud(`<div class="qsmall">Escota e tròba lo lòc !</div><div class="qtext" style="opacity:.25">· · · · · · · · · ·</div><div class="qhint">💡 La frasa escrita dins 8 s</div>`, { frac: .2, secs: "0:16" })
+    + mapBox + pins() + cursorAt(760, 720) + foot;
+}
+if (v === "2") {          // moitie du temps : la phrase est ecrite ; le picto sous le viseur grossit
+  S.innerHTML = hud(`<div class="qsmall">💡 Indici</div><div class="qtext">« Aquí crompi lo pan. »</div><div class="qhint">C'est là que j'achète le pain. · <b>+1</b> ara</div>`, { frac: .62, secs: "0:07" })
+    + mapBox + pins({ near: 3 }) + cursorAt(925, 705) + foot;
+}
+if (v === "3") {          // trouve : nom ecrit et dit + boutique partenaire
+  const b = PLACES[5];
+  S.innerHTML = hud(`<div class="qsmall">Plan polit !</div><div class="qtext">« Aquí crompi lo pan. »</div><div class="qhint">🔊 « La bolangeriá »</div>`, { frac: 1, secs: "0:14", pts: 6 })
+    + mapBox + pins({ good: ["bolangier"] })
+    + bubbleAt(b[2], b[3], `<div class="oc">La bolangeriá</div><div class="fr">la boulangerie</div>${sponsorHtml("🥖", "Boulangerie Exemple", "Rua de la Republica")}<div class="plus">+2</div>`) + foot;
+}
+if (v === "4") {          // plusieurs coiffeurs : tous valent, chacun son nom
+  const a = PLACES[6], c = PLACES[9]; const [lc, tc] = P(c[2], c[3]);
+  S.innerHTML = hud(`<div class="qsmall">Plan polit !</div><div class="qtext">« Aquí me fan copar los pials. »</div><div class="qhint">I a <b>2 perruquièrs</b> a Cintagabèla : totes dos son bons !</div>`, { frac: 1, secs: "0:11", pts: 8 })
+    + mapBox + pins({ good: ["perruquier"] })
+    + bubbleAt(a[2], a[3], `<div class="oc">Lo perruquièr</div><div class="fr">le coiffeur</div>${sponsorHtml("CA", "Coiffure Exemple A", "Rua de la Republica")}<div class="plus">+2</div>`)
+    + `<div class="lbl" style="left:${lc}px;top:${tc + 34}px">Coiffure Exemple B</div>` + foot;
+}
+if (v === "5") {          // erreur : on montre le bon endroit
+  const g = P(1077, 585), bd = P(1195, 590);
+  S.innerHTML = hud(`<div class="qsmall">Pas aquí…</div><div class="qtext">« I trobam la sala dels maridatges. »</div><div class="qhint">On y trouve la salle des mariages.</div>`, { frac: 1, secs: "0:09", pts: 6 })
+    + mapBox + pins({ good: ["comuna"], bad: 7 })
+        + bubbleAt(1077, 585, `<div class="oc">L'ostal de comuna</div><div class="fr">la mairie</div>`)
+    + `<div class="lbl" style="left:${bd[0] + 30}px;top:${bd[1] + 30}px">✗ tu as causit : la banca</div>` + foot;
+}
+if (v === "9") {          // la carte seule, avec legende
+  const uniq = [...new Map(PLACES.map(p => [p[0], p])).values()];
+  S.innerHTML = `<div class="hud"><div class="card question"><div><div class="qsmall">Nom de còde</div><div class="qtext">Ont es ? — Cintagabèla</div></div></div></div>`
+    + mapBox + pins() + `<div class="tag">Carte retracée d'après OpenStreetMap · positions des lieux provisoires</div>`
+    + `<div class="legend">${uniq.map(p => `<span>${p[1]} ${p[4]}</span>`).join("")}</div>`;
+}
+
+// ----------------------------- ADMIN -----------------------------
+const side = (on) => `<div class="side"><b>La Maleta Occitana</b><div>Tableau de bord</div><div>Objèctes &amp; tags</div><div>Fotos &amp; vidèos</div><div class="on">Ont es ?</div>
+  <div class="sub${on === 1 ? " on" : ""}">Lòcs</div><div class="sub${on === 2 ? " on" : ""}">Carta</div><div class="sub${on === 3 ? " on" : ""}">Tipes de lòcs</div><div class="sub">Partenaris</div><div class="sub">Reglatges</div>
+  <div>Quiz &amp; Duèl</div><div>Configuracion</div><div>Recòrds</div><div>Eveniments</div></div>`;
+
+if (v === "6") {          // admin : la carte, poser / deplacer un point
+  document.body.style.background = "#FBF3DE";
+  const AW = 1280 - 200 - 48 - 14 - 318 - 6, AH = 554;
+  const ap = (x, y) => mapPos(x, y, AW, AH);
+  S.innerHTML = `<div class="admin">${side(2)}
+    <div class="amain">
+      <div class="eyebrow">ONT ES ? · CARTA</div><h1>Placer les lieux sur la carte</h1>
+      <div style="font-size:13.5px;opacity:.75">Cliquer sur la carte pour poser un point, le glisser pour le déplacer. Les pictogrammes sont toujours visibles en jeu.</div>
+      <div class="toolbar"><span class="btn y">+ Poser un point</span><span class="btn">⬆ Changer le fond de carte</span><span class="btn">Recadrer</span><span class="mini" style="margin-left:auto">16 points · 15 types · fond : OpenStreetMap retracé</span></div>
+      <div class="agrid">
+        <div class="amap">${cintaSvg({ noCredit: true })}
+          ${PLACES.map((p, i) => { const [l, t] = ap(p[2], p[3]); return `<div class="pin" style="left:${l}px;top:${t}px;width:30px;height:30px;font-size:15px;${i === 6 ? "width:42px;height:42px;font-size:20px;background:#F5C518;box-shadow:0 0 0 6px rgba(179,20,28,.4),2px 3px 0 #1C1210;z-index:2" : ""}">${p[1]}</div>`; }).join("")}
+          ${(() => { const [l, t] = ap(1050, 900); return `<div class="lbl" style="left:${l}px;top:${t + 26}px">glisser pour déplacer</div>`; })()}
+        </div>
+        <div class="apanel">
+          <h3>✂️ Point : Coiffure Exemple A</h3>
+          <div class="mini">Type : <b>Lo perruquièr</b> · 2 points de ce type</div>
+          <div class="field"><label>Nom de la boutique (affiché quand on trouve)</label><div class="in">Coiffure Exemple A</div></div>
+          <div class="field"><label>Adresse courte (facultatif)</label><div class="in">Rua de la Republica</div></div>
+          <div class="field"><label>Logo · photo de la devanture</label><div class="chips"><span class="chip ok">🖼 logo.png</span><span class="chip miss">+ photo</span></div></div>
+          <div class="field"><label>Son « nom de la boutique » (facultatif)</label><div class="chips"><span class="chip miss">🎙 enregistrer</span><span class="chip">⬆ fichier</span></div></div>
+          <div class="field"><label><span class="sw on"></span>&nbsp; Comerçant partenari (afficher le bandeau)</label></div>
+          <div class="field"><label><span class="sw on"></span>&nbsp; Point actif (sinon ignoré en jeu)</label></div>
+          <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><span class="btn y">Enregistrer</span><span class="btn">Dupliquer</span><span class="btn red">Supprimer</span></div><div class="mini" style="margin-top:12px">Le nom, le logo et l'adresse s'affichent dans la bulle « trouvé ». Un lieu public (mairie, école) n'a pas de bandeau.</div>
+        </div>
+      </div>
+    </div></div>`;
+}
+if (v === "7") {          // admin : liste des lieux
+  document.body.style.background = "#FBF3DE";
+  const rows = PLACES.slice().sort((a, b) => a[4].localeCompare(b[4])).slice(0, 12);
+  S.innerHTML = `<div class="admin">${side(1)}
+    <div class="amain">
+      <div class="eyebrow">ONT ES ? · LÒCS</div><h1>Les lieux du jeu</h1>
+      <div class="toolbar"><div class="search">🔎 Rechercher un lieu, une boutique…</div><span class="chip on">Tous</span><span class="chip">Partenaires</span><span class="chip">Sons manquants</span><span class="chip">Inactifs</span><span class="btn y">+ Ajouter un lieu</span></div>
+      <table>
+        <tr><th></th><th>Type de lieu</th><th>Boutique / nom affiché</th><th>Phrases</th><th>Sons</th><th>Partenaire</th><th>Actif</th><th></th></tr>
+        ${rows.map((p, i) => {
+          const sounds = i % 4 === 3 ? `<span class="pill r">1 / 3</span>` : `<span class="pill g">3 / 3</span>`;
+          const off = p[4] === "Lo restaurant";
+          return `<tr class="${off ? "off" : ""}"><td class="e">${p[1]}</td><td><b>${p[4]}</b><div class="mini">${p[5]}</div></td>
+          <td>${p[6] || `<span class="mini">— (lieu public)</span>`}</td><td>${1 + (i % 3)}</td><td>${sounds}</td>
+          <td>${p[7] ? `<span class="pill y">★ partenaire</span>` : `<span class="pill n">non</span>`}</td>
+          <td><span class="sw ${off ? "" : "on"}"></span></td>
+          <td style="white-space:nowrap"><span class="btn" style="padding:3px 8px">✎</span> <span class="btn" style="padding:3px 8px">📍</span> <span class="btn" style="padding:3px 8px">🗑</span></td></tr>`;
+        }).join("")}
+      </table>
+      <div class="mini" style="margin-top:8px">16 points · 9 partenaires · 2 sons manquants · exportés avec le contenu (Transfert)</div>
+    </div></div>`;
+}
+if (v === "8") {          // admin : editer un type de lieu (picto, phrases, sons)
+  document.body.style.background = "#FBF3DE";
+  const emos = ["🥖","🥩","💅","🏛️","🧸","✏️","🎒","🐦","📰","🏦","🍕","☕","🍽️","✂️","💐","💊","📮","⛪","🏥","🚒","⚽","📚","🛒","🔧"];
+  S.innerHTML = `<div class="admin">${side(3)}
+    <div class="amain">
+      <div class="eyebrow">ONT ES ? · TIPES DE LÒCS</div><h1>✂️ Lo perruquièr</h1>
+      <div class="cols">
+        <div class="apanel">
+          <h3>Le type de lieu</h3>
+          <div class="field"><label>Nom en occitan (écrit et dit quand on trouve)</label><div class="in">Lo perruquièr</div></div>
+          <div class="field"><label>Nom en français (en petit)</label><div class="in">le coiffeur</div></div>
+          <div class="field"><label>Son du nom</label><div class="chips"><span class="chip ok">▶ perruquier.mp3</span><span class="chip">🎙 réenregistrer</span><span class="chip">⬆ fichier</span></div></div>
+          <div class="field"><label>Pictogramme (toujours visible sur la carte)</label><div class="picker">${emos.map(e => `<span class="${e === "✂️" ? "on" : ""}">${e}</span>`).join("")}</div><div class="mini" style="margin-top:4px">ou ⬆ une image (dessin des enfants)</div></div>
+          <div class="field"><label>Message s'il y en a plusieurs</label><div class="in">I a 2 perruquièrs a Cintagabèla : totes dos son bons !</div></div>
+        </div>
+        <div class="apanel">
+          <h3>Phrases (une tirée au hasard)</h3>
+          <div class="phr"><div><b>Aquí me fan copar los pials.</b><small>C'est là qu'on me coupe les cheveux.</small></div><span class="chip ok">▶ son</span></div>
+          <div class="phr"><div><b>Aquí me pientan.</b><small>C'est là qu'on me coiffe.</small></div><span class="chip miss">🎙 son</span></div>
+          <div class="phr"><div><b>Aquí sortissi mai polit.</b><small>J'en ressors plus beau.</small></div><span class="chip ok">▶ son</span></div>
+          <div style="margin:8px 0 12px"><span class="btn">+ une phrase</span></div>
+          <h3>Points sur la carte</h3>
+          <div class="phr"><div><b>Coiffure Exemple A</b><small>Rua de la Republica · ★ partenaire</small></div><span class="btn" style="padding:3px 8px">📍 voir</span></div>
+          <div class="phr"><div><b>Coiffure Exemple B</b><small>Camin de l'Autan</small></div><span class="btn" style="padding:3px 8px">📍 voir</span></div>
+          <div style="margin-top:8px"><span class="btn">+ un point</span></div>
+          <div style="display:flex;gap:6px;margin-top:14px"><span class="btn y">Enregistrer</span><span class="btn">Dupliquer le type</span><span class="btn red">Supprimer</span></div>
+        </div>
+      </div>
+    </div></div>`;
+}
+</script>
+</body></html>
