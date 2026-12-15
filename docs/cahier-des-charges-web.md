@@ -3,6 +3,9 @@
 Remplace la [proposition](proposition-version-en-ligne.md) du 15/12/2026 après
 les décisions de Fabien. Rien n'est encore développé. À valider avant de commencer.
 
+**Maquettes** : `docs/maquettes/web/` (§14). **Vérification complète** de ce
+que contient la borne : §13.
+
 ## 1. Objectif
 
 Un site public, ouvert à **tout le monde**, où l'on joue aux jeux de la Maleta
@@ -24,11 +27,11 @@ et inversement (voir §7).
 | Memòria | tel quel (paires français ↔ occitan, objets de l'admin) |
 | Memòria vilatge | tel quel |
 | Quiz (1 ou 2 joueurs) | 2 joueurs : sur le même clavier |
-| Duèl Occitan | 2 joueurs sur le même clavier (touches fixes, voir §4) |
+| Duèl Occitan (Quiz à 2) | 2 joueurs sur le même clavier, 2 réponses chacun (touches fixes, voir §4) |
 | Calandreta golut | tel quel |
 | Qué ausisses ? | tel quel |
 | Ont es ? (carte) | tel quel, logos des partenaires visibles |
-| Escota occitan | **à confirmer** (question 1, droits d'auteur) |
+| Escota occitan | gardé ; seuls les fichiers cochés **« Publicar en linha »** sont proposés (§6) |
 | Recòrds | **7 jours glissants** (voir §5) |
 
 ### Retiré
@@ -42,8 +45,9 @@ et inversement (voir §7).
 | Icône Admin et raccourci Ctrl+Alt+A sur l'écran de jeu | admin à une adresse séparée (§6) |
 | Centre de jòcs (ROM, émulateur), compétition aprene | rien |
 | Son PipeWire, Wi-Fi, éteindre / redémarrer, mise à jour en un clic | rien (le serveur se met à jour par script, §7) |
-| Événements (thème et recòrds par événement) | **à confirmer** (question 2) |
-| Page de test `/dev/panel`, routes `/dev/…` et `/demo/…` | retirées (pas de porte de test en public) |
+| Événements (thème et recòrds par événement) | **retirés** (décision du 15/12) |
+| Page de test `/dev/panel`, `/dev/simulate_tag`, `/demo/objects`, `/demo/place` | retirées (pas de porte de test en public) |
+| Écran de veille « La maleta escota » | retiré |
 
 Un objet garde ses champs (dont le tag NFC) en base : la version web les ignore.
 Ainsi un export de la borne s'importe tel quel sur le site, et inversement.
@@ -75,19 +79,29 @@ visiteur doit avoir **sa propre partie**.
   côtés si besoin). Fonctionne aussi sur tablette et téléphone **en touchant
   l'écran** comme à la souris, sans boutons tactiles en plus.
 - **Souris** : clic sur une tuile, une carte, une réponse, un picto = la choisir
-  (repris de la démo). Clic sur un écran de fin = continuer.
-- **Clavier, touches fixes** (pas de réglage dans l'admin) :
+  (repris de la démo : `kiosk-demo.js` et la route `/demo/pointer`, **gardée**
+  et renommée `/pointer`, sans le panneau « Pausar un objècte »). Clic sur un
+  écran de fin = continuer. Clic droit = retour au menu.
+- **Clavier, touches fixes** (pas de réglage dans l'admin). Ce sont celles de
+  la démo, déjà testées (`seed_demo_key_map`), plus Espace :
 
 | Action | Touche |
 |---|---|
 | Se déplacer | flèches |
 | Valider | Entrée ou Espace |
 | Retour / menu | Échap |
-| Réécouter (Qué ausisses ?, Ont es ?) | R |
-| Quiz / Duèl, joueur 1 : réponses A, B, C | A, Z, E |
-| Quiz / Duèl, joueur 2 : réponses A, B, C | I, O, P |
+| Ven de l'occitan ? : Vertadièr / Fals | 1 / 2 |
+| Quiz à 1 joueur : réponses A, B, C | 1, 2, 3 |
+| Réécouter (Qué ausisses ?, Ont es ?) | 2 (comme à la démo) |
+| Duèl, joueur 1 : réponse 1 / 2 | S / D |
+| Duèl, joueur 2 : réponse 1 / 2 | K / L |
+| Recòrds : écrire ses initiales | lettres du clavier directement |
 
-  (disposition AZERTY ; les touches sont à valider en essayant.)
+  Les noms de touches affichés à l'écran sont en français (« Entrée », « Échap »),
+  pas « Enter » / « Escape » comme aujourd'hui. Le Duèl n'a que 2 réponses par
+  joueur (le Quiz à 2 garde 1 bonne et 1 mauvaise réponse, voir README v1.41).
+- **Boutons son et plein écran** en haut à droite du menu (à la place des
+  icônes Cadre fotó et Admin), plus l'icône Recòrds quand ils sont actifs.
 - Écran en bas de page : mentions légales, © contributeurs OpenStreetMap,
   licences des polices.
 
@@ -101,9 +115,12 @@ visiteur doit avoir **sa propre partie**.
 - Initiales : 3 lettres, avec la **liste de mots interdits** existante, à
   compléter pour un public large.
 - Limite anti-triche simple : un score n'est accepté que s'il vient d'une partie
-  réellement jouée sur le serveur (c'est déjà le cas : le score est calculé par
-  le serveur, pas par le navigateur), et au plus 1 enregistrement toutes les
-  10 secondes par visiteur.
+  réellement jouée sur le serveur, et au plus 1 enregistrement toutes les
+  10 secondes par visiteur. Le score est calculé par le serveur pour tous les
+  jeux **sauf Calandreta golut** : ce jeu tourne dans la page et envoie son
+  score à la fin (`/golut/end`), donc un petit malin peut l'inventer. En ligne,
+  le serveur vérifie que le score est possible (durée réelle de la partie,
+  nombre d'objets tombés au plus) et refuse sinon.
 - L'admin peut supprimer un score (existant).
 - Recòrds du site et de la borne **séparés** (deux bases différentes).
 
@@ -116,14 +133,27 @@ visiteur doit avoir **sa propre partie**.
   (`maleta-web compte ajouter <nom>`). Mots de passe stockés chiffrés (hachage).
 - **Essais limités** : pause croissante après 5 échecs par adresse IP et par
   identifiant. Déconnexion après 2 h d'inactivité.
-- HTTPS obligatoire, cookies de session sécurisés, protection CSRF sur les formulaires.
+- HTTPS obligatoire, cookies de session sécurisés (`Secure`, `HttpOnly`,
+  `SameSite`), **protection CSRF** sur tous les formulaires (absente
+  aujourd'hui : sans risque sur une borne hors réseau, indispensable en ligne).
+- Sous-domaine admin : nginx n'envoie `/admin` que depuis `gestion.…` ; sur
+  l'adresse publique, `/admin` répond « page introuvable ».
 - Pages gardées : tableau de bord, objets (Memòria, golut, Qué ausisses),
   vilatges, quiz, Ven de l'occitan, Ont es ? (lieux, carte, OSM), Escota (si
   gardé), recòrds, statistiques, apparence (modèle Senhal / Mercat / Nuèch,
   logo), Exportar / Importar.
-- Pages retirées : tags NFC, diaporama, manette / clavier, Wi-Fi, son,
-  alimentation, mise à jour, centre de jòcs, aprene, événements (si retirés).
-- Taille maximale des fichiers envoyés (ex. 20 Mo, à préciser).
+- Pages retirées : tags NFC, Fotos & vidèos (diaporama), manette / clavier,
+  libellés des boutons, Wi-Fi, son, alimentation (« Atudar »), mise à jour,
+  centre de jòcs, aprene, événements.
+- **Escota** : nouvelle case « Publicar en linha », décochée par défaut
+  (maquette 9). Un fichier non coché n'est jamais servi au public, même par son
+  adresse directe.
+- Taille maximale des fichiers envoyés (`MAX_CONTENT_LENGTH`, absente
+  aujourd'hui) : 50 Mo pour les vidéos d'Escota, 10 Mo pour le reste.
+- Fond de carte en **SVG** (Ont es ?) : un SVG peut contenir du script. En
+  ligne, les fichiers envoyés sont servis avec un en-tête qui les empêche de
+  s'exécuter (`Content-Security-Policy: sandbox`), et le site entier avec une
+  politique `script-src 'self'`.
 
 ## 7. Ne pas gêner la borne : branches, versions, mises à jour
 
@@ -216,15 +246,126 @@ médias, installe, redémarre ; revient à l'ancienne version si le démarrage
    systemd, sauvegarde, `maleta-web-maj`), guide d'installation.
 7. Mise en ligne sur le sous-domaine de test, recette, ouverture.
 
-## 12. Questions restantes
+## 12. Décisions et questions
 
-1. **Escota occitan** (chansons, contes, vidéos) : le garder en ligne ? Diffuser
-   publiquement une œuvre protégée demande l'accord des auteurs ou de la SACEM.
-   Proposition : le garder, avec une case « Publicar en linha » par fichier,
-   décochée par défaut.
-2. **Événements** : les retirer de la version web ? (proposition : oui, les
-   recòrds sur 7 jours les remplacent.)
-3. **Adresse** : nom de domaine, et admin en sous-domaine ou en chemin `/gestion` ?
-4. **VPS** : système (Debian / Ubuntu, version), mémoire, et y a-t-il déjà
-   d'autres sites (nginx, Apache, Docker) ?
-5. **Touches** du tableau §4 : conviennent-elles ?
+Décidé le 15/12 : Escota gardé avec la case « Publicar en linha » ; événements
+retirés.
+
+Restent, à fournir à la validation :
+
+1. **Adresse** : nom de domaine ; admin en sous-domaine (`gestion.…`) ou `/gestion`.
+2. **VPS** : système (Debian / Ubuntu, version), mémoire, quota de trafic
+   mensuel, et ce qui tourne déjà dessus (nginx, Apache, Docker, autres sites).
+3. **Mentions légales** : nom de l'association éditrice, responsable de la
+   publication, contact.
+4. **Page « Qu'es aquò ? »** : quelques lignes de présentation (la Maleta, la
+   Calandreta, liens) — qui les écrit ?
+5. **Touches** (§4) : les garder comme à la démo ?
+
+## 13. Vérification : tout ce que contient la borne, et son sort en ligne
+
+Relevé fait dans le code v1.94 (modules, routes, réglages, écrans), pour ne
+rien oublier. **En gras** : points qui n'étaient pas encore dans ce cahier.
+
+### Écrans et jeux (`game_controller.py`, `kiosk.html`)
+
+| Élément | En ligne |
+|---|---|
+| Menu « Tria un jòc », ordre / tuiles cachées / colonnes (Configuracion) | gardé |
+| Retour automatique au menu après inactivité (`return_seconds`) | gardé |
+| Ven de l'occitan, Memòria (+ choix vilatge, nombre de cartes), Quiz (1 ou 2), Golut, Qué ausisses, Ont es ?, Escota | gardés |
+| Tròba l'objècte, Descobèrta, panneau Pausar un objècte | retirés |
+| Cadre fotó, diaporama de veille, affiches et partenaires du diaporama | retirés |
+| **Écran d'attente « La maleta escota » (NFC)** | retiré |
+| Écran de saisie des initiales | gardé, **lettres tapées directement** |
+| Recòrds (écran + icône du menu) | gardés, Uèi + 7 darrièrs jorns |
+| Bandeau d'événement, thème d'événement | retirés |
+| Jeu externe aprene, Centre de jòcs | retirés |
+| **Messages de déconnexion** (websocket coupé, serveur redémarré) | à ajouter : « Connexion perdue… » puis retour au menu |
+
+### Routes du navigateur (`blueprints/kiosk.py`)
+
+Toutes celles qui restent doivent retrouver **la partie du visiteur** :
+`/records/open`, `/records/letters`, `/golut/end`, `/que_ausisses/select`,
+`/carta/select`, `/escota/<what>`, `/demo/pointer` (→ `/pointer`),
+`/dev/action/<action>` (→ `/action/<action>`, utilisée par le clavier).
+Chacune est **limitée en nombre d'appels** par visiteur (anti-abus).
+Retirées : `/dev/panel`, `/dev/simulate_tag`, `/demo/objects`, `/demo/place`,
+`/diaporama`, `/externe/*`.
+
+### Administration (`blueprints/admin*.py`)
+
+| Page | En ligne |
+|---|---|
+| Tableau de bord, Estadísticas (+ export CSV) | gardés ; « sur la borne » → « sur le site » |
+| Objèctes, **Etiquetas** (thèmes de Memòria / golut) | gardés, sans la partie tag NFC |
+| Ven de l'occitan, Vilatges, Quiz & Duèl, Ont es ? (lieux, carte, types, partenaires, OSM) | gardés |
+| Escota (+ rubriques) | gardé + case « Publicar en linha » |
+| Mediatèca | gardée (fichiers orphelins, espace disque du VPS) |
+| Configuracion : modèle d'interface, logo / croix, **textes de l'écran** | gardés, **sans les textes NFC** |
+| Configuracion : **réglages par jeu** (durées, nombre de questions, recòrds actifs) | gardés |
+| Configuracion : manette, clavier, **libellés des boutons**, diaporama, son, Wi-Fi | retirés |
+| Recòrds (recherche, suppression, mots interdits, durée gardée) | gardés, durée fixée à 7 jours |
+| Exportar / Importar, modèles CSV | gardés (voir ci-dessous) |
+| Fotos & vidèos, Eveniments, Mesa a jorn, Jòcs amagats, Atudar | retirés |
+| Connexion par PIN, « Tornar al quiòsc » | remplacés par identifiant + mot de passe |
+
+### Import / export entre la borne et le site
+
+- **Borne → site** : les sections sans objet en ligne (Fotos & vidèos,
+  événements, tags NFC, réglages manette) sont **ignorées** avec un message, pas
+  importées.
+- **Site → borne** : l'export du site porte `"source": "web"`. Importé sur une
+  borne en mode « Ajouter », il ne touche **ni** son diaporama, **ni** ses
+  événements, **ni** ses tags, **ni** sa manette. Le champ « Publicar en linha »
+  est ignoré par la borne ; à vérifier par un test sur une borne en v1.94.
+- Le format reste `maleta-occitana-contenu` version 1 (pas de changement cassant).
+
+### Modules sans objet en ligne (jamais chargés en mode web)
+
+`tag_reader`, `input_bus` (pygame), `sound_manager` (PipeWire), `wifi_manager`,
+`power_manager`, `update_manager`, `browser_driver`, `hidden_games`,
+`rom_manager`, `cover_lookup` ; `static/vendor/emulatorjs` (9,6 Mo) n'est pas
+dans l'archive web.
+
+### Statistiques (`stats_manager.py`)
+
+Aujourd'hui elles observent **l'unique** partie de la borne. En ligne : un seul
+enregistreur pour toutes les parties ; une « visite » = une partie de visiteur.
+Aucune adresse IP enregistrée.
+
+### Navigateurs et appareils
+
+- Chrome, Edge, Firefox, Safari (2 dernières versions), sur ordinateur,
+  tablette et téléphone (paysage conseillé, maquette 5).
+- **Son sur iPhone / iPad** : Safari bloque le son plus durement ; le bouton
+  « Començar » sert aussi à le débloquer. À essayer sur un vrai appareil.
+- Fuseau horaire du serveur : Europe/Paris (pour « Uèi » et les 7 jours).
+
+### Le site lui-même
+
+- Titre, description et image de partage (pour les liens envoyés sur les
+  réseaux sociaux), icône d'onglet.
+- `robots.txt` : jeu indexé, admin jamais.
+- Pages : « Qu'es aquò ? », « Mentions légales », page « introuvable ».
+- Journaux tournants (logrotate), alerte si le disque se remplit, vérification
+  simple que le site répond (une fois par heure).
+
+## 14. Maquettes
+
+Dans `docs/maquettes/web/`. Ce sont les **vraies pages** de la Maleta v1.94
+(mode démo, contenu de test), modifiées à l'écran pour montrer la version
+web ; en pointillés rouges : ce qui est nouveau. Source : `src/` (`web.js`
+contient toutes les modifications ; `shot.js` refait les images).
+
+| Fichier | Ce qu'il montre |
+|---|---|
+| `1-arrivada-comencar.png` | Arrivée sur le site : bouton « Començar » (débloque le son), rappel des touches |
+| `2-menu-fenestra-larga.png` | Menu web dans une fenêtre large : 7 jeux, plus d'icône Admin ni Cadre fotó, boutons son et plein écran, bandeau clavier / souris à la place du bandeau NFC, bandes noires sur les côtés, pied de page |
+| `3-duel-clavier.png` | Duèl à 2 sur le même clavier (S D / K L) |
+| `4-records-7-jorns.png` | Recòrds : Uèi + Los 7 darrièrs jorns |
+| `5-telefon.png` | Téléphone en paysage (jeu plein écran) et en portrait (message « Vira lo telefòn », jeu toujours jouable) |
+| `6-trop-de-monde.png` | Plafond de parties atteint |
+| `7-gestion-connexion.png` | Admin à son adresse séparée : identifiant + mot de passe |
+| `8-gestion-tableau-de-bord.png` | Tableau de bord : menu réduit, badge EN LINHA, plus de Tròba l'objècte ni de Cadre fotó |
+| `9-gestion-escota-publicar.png` | Escota : case « Publicar en linha » |

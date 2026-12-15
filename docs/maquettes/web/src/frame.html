@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="oc"><head><meta charset="utf-8">
+<!-- Cadre des maquettes de la version web : faux navigateur (ou téléphone)
+     autour de la VRAIE page de la Maleta, servie par l'appli en mode démo.
+     Paramètres : src (URL), w/h (fenêtre), url (barre d'adresse),
+     kind = browser | phone-land | phone-port | admin -->
+<style>
+@font-face { font-family: Manrope; src: url(../../../../maleta-occitana/static/fonts/Manrope-latin.woff2); font-weight: 200 800; }
+@font-face { font-family: Manrope; src: url(../../../../maleta-occitana/static/fonts/Manrope-latinext.woff2); font-weight: 200 800; unicode-range: U+0100-024F; }
+@font-face { font-family: Unbounded; src: url(../../../../maleta-occitana/static/fonts/Unbounded-latin.woff2); font-weight: 200 900; }
+@font-face { font-family: Unbounded; src: url(../../../../maleta-occitana/static/fonts/Unbounded-latinext.woff2); font-weight: 200 900; unicode-range: U+0100-024F; }
+* { box-sizing: border-box; }
+html, body { margin: 0; font-family: Manrope, sans-serif; }
+body { background: #E9E4DA; }
+.win { position: absolute; left: 0; top: 0; overflow: hidden; background: #1C1210; }
+.chrome { height: 44px; background: #F1EEE8; border-bottom: 1px solid #D6D0C4; display: flex; align-items: center; gap: 10px; padding: 0 14px; }
+.dots span { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; }
+.dots span:nth-child(1) { background: #EC6A5E; } .dots span:nth-child(2) { background: #F4BF4F; } .dots span:nth-child(3) { background: #61C554; }
+.url { flex: 1; height: 28px; border-radius: 8px; background: #fff; border: 1px solid #DDD6CA; display: flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 13.5px; color: #3A302C; }
+.url svg { width: 13px; height: 13px; }
+.stage { position: relative; background: #1C1210; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.stage.admin { background: #fff; }
+iframe { border: 0; display: block; background: #F5C518; }
+.foot { height: 46px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 26px; color: #D9CDB6; font-size: 13.5px; }
+.foot a { color: #F5E9CF; text-decoration: none; }
+.foot .sep { opacity: .35; }
+.phone { position: absolute; background: #0E0A09; border-radius: 46px; padding: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+.phone .screen { position: relative; width: 100%; height: 100%; border-radius: 34px; overflow: hidden; background: #1C1210; display: flex; align-items: center; justify-content: center; flex-direction: column; }
+.rotate { color: #FFF8E8; text-align: center; padding: 26px 26px 0; }
+.rotate .ic { width: 72px; height: 72px; margin: 0 auto 14px; color: #F5C518; }
+.rotate b { display: block; font-family: Unbounded, sans-serif; font-size: 21px; margin-bottom: 6px; }
+.rotate span { font-size: 14.5px; opacity: .85; }
+.caption { position: absolute; font-size: 15px; color: #3A302C; font-weight: 700; }
+</style></head>
+<body>
+<script>
+const q = new URLSearchParams(location.search);
+const kind = q.get('kind') || 'browser';
+const W = +q.get('w') || 1440, H = +q.get('h') || 900;
+const lock = '<svg viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2.4"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const FOOT = '<div class="foot"><a>Recòrds</a><span class="sep">·</span><a>Qu\'es aquò ?</a><span class="sep">·</span><a>Mentions légales</a><span class="sep">·</span><span>© contributeurs OpenStreetMap</span></div>';
+let html = '';
+if (kind === 'browser' || kind === 'admin') {
+  const chrome = 44, avail = H - chrome;
+  let inner;
+  if (kind === 'admin') {
+    inner = `<div class="stage admin" style="width:${W}px;height:${avail}px"><iframe id="app" style="width:${W}px;height:${avail}px;background:#fff"></iframe></div>`;
+  } else {
+    // 16/9 le plus grand possible, en gardant 46 px pour le pied de page
+    let fw = W, fh = Math.round(W * 9 / 16);
+    if (fh > avail - 46) { fh = avail - 46; fw = Math.round(fh * 16 / 9); }
+    inner = `<div class="stage" style="width:${W}px;height:${avail}px"><iframe id="app" style="width:${fw}px;height:${fh}px"></iframe>${FOOT}</div>`;
+  }
+  html = `<div class="win" style="width:${W}px;height:${H}px"><div class="chrome"><div class="dots"><span></span><span></span><span></span></div>
+    <div class="url">${lock}<span>${q.get('url') || 'maleta.exemple.fr'}</span></div></div>${inner}</div>`;
+} else if (kind === 'phone-land') {
+  // écran 844 x 390 (téléphone courant tenu en paysage)
+  html = `<div class="phone" style="left:40px;top:40px;width:872px;height:418px"><div class="screen">
+    <iframe id="app" style="width:693px;height:390px"></iframe></div></div>
+    <div class="phone" style="left:960px;top:40px;width:418px;height:872px"><div class="screen">
+    <iframe id="app2" style="width:390px;height:219px"></iframe>
+    <div class="rotate"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 15a9 9 0 0 0 6 6M21 9a9 9 0 0 0-6-6"/><path d="M3 15l-.5-3M3 15l3-.5M21 9l.5 3M21 9l-3 .5"/></svg>
+    <b>Vira lo telefòn</b><span>Tourne ton téléphone pour jouer en grand.<br>On peut aussi jouer comme ça, en touchant l'écran.</span></div></div></div>
+    <div class="caption" style="left:40px;top:480px">Paysage : le jeu remplit l'écran, on touche pour choisir.</div>
+    <div class="caption" style="left:960px;top:930px">Portrait : message, le jeu reste jouable.</div>`;
+}
+document.body.innerHTML = html;
+document.getElementById('app').src = q.get('src');
+const a2 = document.getElementById('app2'); if (a2) a2.src = q.get('src');
+</script>
+</body></html>
