@@ -43,6 +43,12 @@
   {%- if item %}
   <label class="checkbox-label"><input type="checkbox" name="active" {{ 'checked' if item.active }}> Actif (visible sur la borne)</label>
   {%- endif %}
+  {%- if web_mode %}
+  <div class="web-publish">
+    <label class="checkbox-label"><input type="checkbox" name="publish_online" {{ 'checked' if (item and item.publish_online) or form.publish_online }}> <b>Publicar en linha</b></label>
+    <p class="hint">À cocher seulement si les droits sont réglés (auteur, interprète ou SACEM). Décoché : le fichier reste ici mais n'est jamais proposé aux joueurs.</p>
+  </div>
+  {%- endif %}
 
   <div class="form-actions">
     <button type="submit" class="button">Enregistrer</button>

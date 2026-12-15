@@ -1,0 +1,23 @@
+{% extends "admin/base.html" %}
+{% block title %}Pages du site{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-kicker">Site en linha</div>
+    <h1>Pages du site</h1>
+  </div>
+</div>
+<p class="muted">Texte simple : une ligne vide sépare les paragraphes ; <code>## Titre</code> pour un titre ;
+  <code>- </code> en début de ligne pour une liste ; <code>**gras**</code> ; les adresses web deviennent des liens.</p>
+<form method="post" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {%- for key, page in pages.items() %}
+  <label>{{ page.title }} <a href="{{ page.path }}" target="_blank" rel="noopener">(voir la page)</a>
+    <textarea name="{{ key }}" rows="16">{{ page.text }}</textarea>
+  </label>
+  {%- endfor %}
+  <div class="form-actions">
+    <button type="submit" class="button">Enregistrer</button>
+  </div>
+</form>
+{% endblock %}

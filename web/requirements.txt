@@ -1,0 +1,9 @@
+# La Maleta en linha (version web) : dependances Python du serveur.
+# Pas de pygame, python-vlc ni pyscard : pas de son local, ni de manette,
+# ni de lecteur NFC sur le serveur.
+Flask==3.0.3
+Flask-SocketIO==5.3.6
+python-socketio==5.11.2
+python-engineio==4.9.1
+simple-websocket==1.1.0
+Pillow>=10.4,<13  # bornes larges : roues precompilees pour le Python du VPS

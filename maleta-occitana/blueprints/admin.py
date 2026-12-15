@@ -74,7 +74,7 @@ def inject_app_version():
     correctif v0.81 sur le partage bouton/touche ne semblait pas s'appliquer
     chez lui, l'hypothese la plus probable etant un service non redemarre ou
     un navigateur qui sert une version en cache)."""
-    return {"app_version": config.APP_VERSION, "demo_mode": config.DEMO_MODE}
+    return {"app_version": config.APP_VERSION, "demo_mode": config.DEMO_MODE, "web_mode": config.WEB_MODE}
 
 
 @admin_bp.context_processor
@@ -901,12 +901,16 @@ def _save_escota_form(item=None):
         if not filename:
             flash("Choisis un fichier son ou vidéo.")
             return False
-        escota_manager.create_item(title, filename, rubric_id, thumb, lyrics, duration)
+        item_id = escota_manager.create_item(title, filename, rubric_id, thumb, lyrics, duration)
+        if config.WEB_MODE:  # version web : case « Publicar en linha »
+            escota_manager.set_publish_online(item_id, request.form.get("publish_online") == "on")
         flash(f"« {title} » ajouté.")
     else:
         escota_manager.update_item(item["id"], title, rubric_id, lyrics, request.form.get("active") == "on",
                                    filename=filename, thumb_filename=thumb,
                                    clear_thumb=bool(request.form.get("clear_thumb")), duration=duration)
+        if config.WEB_MODE:
+            escota_manager.set_publish_online(item["id"], request.form.get("publish_online") == "on")
         flash(f"« {title} » enregistré.")
     return True
 

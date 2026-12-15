@@ -789,6 +789,8 @@ def _short_key_label(key):
     le symbole standard de l'espace, sans mot a traduire."""
     if key == " ":
         return "␣"
+    if config.WEB_MODE:  # version web : noms francais des touches
+        key = {"Enter": "Entrée", "Escape": "Échap"}.get(key, key)
     return key.upper() if len(key) == 1 else key
 
 
@@ -846,7 +848,7 @@ def build_kiosk_action_labels():
         k = key_label.get(action)
         # v1.2 : la version de demo se joue au clavier -- le numero de
         # bouton manette par defaut n'y aurait aucun sens.
-        if config.DEMO_MODE and k:
+        if (config.DEMO_MODE or config.WEB_MODE) and k:
             g = None
         if g and k:
             labels[action] = f"{g} / {k}"

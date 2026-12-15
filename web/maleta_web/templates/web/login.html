@@ -1,0 +1,21 @@
+{% extends "admin/base.html" %}
+{% block title %}Connexion{% endblock %}
+{% block content %}
+{%- import 'kiosk/_macros.html' as m -%}
+<div class="login-box">
+  {{ m.cross() }}
+  <h1>La Maleta Occitana</h1>
+  <p>Administration du site : connexion avec ton identifiant.</p>
+  {%- if not has_accounts %}
+  <p class="demo-hint">Aucun compte : en créer un sur le serveur avec<br><code>sudo maleta-web compte ajouter &lt;identifiant&gt;</code></p>
+  {%- endif %}
+  <form method="post" autocomplete="on">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="text" name="username" autocomplete="username" autocapitalize="none" autofocus placeholder="Identifiant" required>
+    <input type="password" name="password" autocomplete="current-password" placeholder="Mot de passe" required>
+    <button type="submit">Entrar</button>
+  </form>
+  <p class="login-version">Après 5 essais ratés, la connexion est bloquée quelques minutes.</p>
+  <p class="login-version">v{{ app_version }} · web {{ web_version }}</p>
+</div>
+{% endblock %}

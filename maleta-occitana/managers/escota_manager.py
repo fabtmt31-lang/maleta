@@ -159,6 +159,13 @@ def set_duration(item_id, seconds):
         db.commit()
 
 
+def set_publish_online(item_id, publish):
+    """Version web uniquement (colonne publish_online)."""
+    db = get_db()
+    db.execute("UPDATE escota_items SET publish_online = ? WHERE id = ?", (1 if publish else 0, item_id))
+    db.commit()
+
+
 def set_active(item_id, active):
     db = get_db()
     db.execute("UPDATE escota_items SET active = ? WHERE id = ?", (1 if active else 0, item_id))
@@ -236,6 +243,10 @@ def kiosk_items():
     """Elements actifs, prets pour l'ecran de la borne."""
     items = []
     for row in list_items(only_active=True):
+        # Version web : seuls les fichiers dont les droits sont regles (case
+        # « Publicar en linha », colonne ajoutee par maleta_web.setup).
+        if config.WEB_MODE and not row["publish_online"]:
+            continue
         color, emoji = rubric_style(row["rubric_name"], row["rubric_id"])
         items.append({
             "id": row["id"], "title": row["title"], "rubric_id": row["rubric_id"],

@@ -1,0 +1,51 @@
+# Construit La Maleta en linha (version web, VPS) : maleta-web-v<version>.tar.gz
+#
+# Publie UNIQUEMENT dans la pre-release « web-latest », lue par
+# « sudo maleta-web maj » sur le VPS. Ne touche jamais a demo-latest ni aux
+# releases v* : les bornes ne voient rien de la version web.
+name: Build web
+
+on:
+  push:
+    branches: ["claude/adoring-einstein-e4tool", "web/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: web-latest
+  cancel-in-progress: false
+
+jobs:
+  web:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Tests (borne et web)
+        run: |
+          pip install -r desktop/requirements.txt -r web/requirements.txt pytest
+          python -m pytest -q tests
+      - name: Archive
+        run: bash packaging/build_web_archive.sh
+      - name: Publication web-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          archive=$(ls dist/maleta-web-v*.tar.gz)
+          version=$(basename "$archive" .tar.gz | sed 's/^maleta-web-v//')
+          # Ne jamais remplacer par une version plus ANCIENNE.
+          old=$(gh release view web-latest --json assets --jq '.assets[].name' 2>/dev/null \
+                | sed -n 's/^maleta-web-v\(.*\)\.tar\.gz$/\1/p' | head -1 || true)
+          if [[ -n "$old" ]] && [[ "$(printf '%s\n%s\n' "$old" "$version" | sort -V | tail -1)" != "$version" ]]; then
+            echo "::warning::web-latest a deja la version $old (> $version) : rien de publie."
+            exit 0
+          fi
+          gh release delete web-latest --yes --cleanup-tag || true
+          gh release create web-latest dist/maleta-web-v*.tar.gz dist/maleta-web-v*.tar.gz.sha256 \
+            --prerelease --target "$GITHUB_SHA" --title "La Maleta en linha v${version} (version web)" \
+            --notes "Version web pour le VPS. Installation : tar xzf maleta-web-v${version}.tar.gz && cd maleta-web-v${version} && sudo bash install.sh — mise a jour : sudo maleta-web maj. (Ne concerne pas les bornes.)"

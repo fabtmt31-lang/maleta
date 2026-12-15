@@ -97,7 +97,7 @@
   </div>
 </form>
 
-{% if obj %}
+{% if obj and not web_mode %}
 <section class="tag-section">
   <h2>Tags NFC associés</h2>
   <ul class="tag-list" id="tag-list">

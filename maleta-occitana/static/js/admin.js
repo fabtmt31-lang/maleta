@@ -88,7 +88,7 @@
     activeTarget = target;
     modal.classList.remove("hidden");
     body.innerHTML = '<p class="muted">Chargement…</p>';
-    fetch("/admin/mediatheque/browse?key=" + encodeURIComponent(category))
+    fetch("/" + window.location.pathname.split("/")[1] + "/mediatheque/browse?key=" + encodeURIComponent(category))
       .then((r) => r.json())
       .then((data) => renderItems(data.items || []))
       .catch(() => {

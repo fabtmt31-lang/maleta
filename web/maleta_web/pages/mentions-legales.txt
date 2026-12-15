@@ -1,0 +1,26 @@
+## Éditeur du site
+
+[À compléter : nom de l'association, adresse du siège]
+
+Responsable de la publication : [À compléter]
+
+Contact : [À compléter : adresse e-mail]
+
+## Hébergement
+
+[À compléter : nom de l'hébergeur, adresse, téléphone]
+
+## Données personnelles
+
+Le site ne demande aucun compte et ne collecte aucune adresse e-mail. Il n'utilise aucun outil de mesure d'audience extérieur.
+
+- Un seul cookie technique, nécessaire au jeu : il relie le navigateur à sa partie en cours. Il disparaît quand le navigateur est fermé.
+- Les Recòrds gardent trois initiales et un score pendant 7 jours, puis sont effacés.
+- Les statistiques de fréquentation sont anonymes (nombre de parties, jeux joués) : aucune adresse IP n'y est enregistrée.
+- Les journaux techniques du serveur (adresses IP) sont gardés 14 jours au plus, pour la sécurité du site.
+
+## Crédits
+
+- Carte « Ont es ? » : données © contributeurs OpenStreetMap, sous licence ODbL (https://www.openstreetmap.org/copyright).
+- Polices : Unbounded, Manrope, Lexend, Instrument Sans, Young Serif, Bagel Fat One, sous licence SIL Open Font License.
+- Chansons, contes et vidéos : publiés avec l'accord de leurs auteurs.

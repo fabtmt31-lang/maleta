@@ -14,6 +14,7 @@
      contenu et mêmes formulaires qu'avant, seule la mise en page change. -->
 <div class="cards-grid">
 
+  {%- if not web_mode %}
   <div class="card elev">
     <div class="card-kicker">Accès</div>
     <div class="card-title">Còdi PIN</div>
@@ -36,6 +37,7 @@
       </div>
     </form>
   </div>
+  {%- endif %}
 
   <div class="card elev card-span-2">
     <div class="card-kicker">Aparença</div>
@@ -158,13 +160,21 @@
     <div class="card-kicker">Autres réglages</div>
     <div class="card-title">Borne</div>
     <div class="cfg-links">
+      {%- if not web_mode %}
       <a class="cfg-link" href="{{ url_for('admin.config_maneta') }}"><strong>Manèta &amp; clavièr</strong><span>les boutons de chaque jeu</span></a>
+      {%- endif %}
       <a class="cfg-link" href="{{ url_for('admin.config_jocs') }}"><strong>Jòcs e interfàcia</strong><span>jeux proposés, ordre, menu</span></a>
+      {%- if not web_mode %}
       <a class="cfg-link" href="{{ url_for('admin.config_diaporama') }}"><strong>Diaporama e velha</strong><span>écran de veille, bandeau, animations</span></a>
+      {%- endif %}
       <a class="cfg-link" href="{{ url_for('admin.records_page') }}"><strong>Recòrds</strong><span>tous les scores : filtrer, corriger, supprimer, remettre à zéro</span></a>
+      {%- if not web_mode %}
       <a class="cfg-link" href="{{ url_for('admin.events_page') }}"><strong>Eveniments</strong><span>fête, salon : bandeau, jeux, recòrds pendant des dates choisies</span></a>
+      {%- endif %}
+      {%- if not web_mode %}
       <a class="cfg-link" href="{{ url_for('admin.config_son') }}"><strong>Son</strong><span>sortie (haut-parleurs, casque), volume · <b>{{ sound_summary }}</b></span></a>
-      {%- if wifi_summary is not none %}
+      {%- endif %}
+      {%- if wifi_summary is not none and not web_mode %}
       <a class="cfg-link" href="{{ url_for('admin.wifi') }}"><strong>Wi-Fi</strong><span>réseau de la borne · <b>{{ wifi_summary }}</b></span></a>
       {%- endif %}
     </div>

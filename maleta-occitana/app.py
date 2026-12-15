@@ -60,7 +60,8 @@ def create_app():
         stored_hat_map = settings_manager.get_gamepad_hat_map()
         stored_axis_map = settings_manager.get_gamepad_axis_map()
 
-    socketio = SocketIO(app, async_mode="threading", cors_allowed_origins="*")
+    # Version web : connexions Socket.IO de la meme origine seulement (None).
+    socketio = SocketIO(app, async_mode="threading", cors_allowed_origins=None if config.WEB_MODE else "*")
 
     # Etat partage entre le flux "jeu" et le flux "admin" (associer un tag).
     # Un dict simple suffit pour l'etape 1 ; un seul admin actif a la fois est
@@ -77,22 +78,30 @@ def create_app():
         "lock": threading.Lock(),
     }
 
-    game_controller = GameController(socketio, app)
-    # v1.4 : statistiques d'utilisation (Admin > Estadísticas)
-    from managers.stats_manager import StatsRecorder
-    game_controller.stats = StatsRecorder(app)
+    if config.WEB_MODE:
+        # Version web : une partie par visiteur (web/maleta_web/parties.py),
+        # sans aucun materiel. Le module n'existe que dans l'archive web.
+        from maleta_web import setup as web_setup
+        game_controller = web_setup.make_router(app, socketio)
+    else:
+        game_controller = GameController(socketio, app)
+        # v1.4 : statistiques d'utilisation (Admin > Estadísticas)
+        from managers.stats_manager import StatsRecorder
+        game_controller.stats = StatsRecorder(app)
 
-    @socketio.on("connect", namespace="/kiosk")
     def kiosk_connect():
         # Renvoie l'etat courant a chaque (re)connexion (ecran rafraichi,
         # navigateur relance...) pour ne jamais rester desynchronise.
         emit("state_changed", game_controller.get_state_payload())
 
-    @socketio.on("menu_layout", namespace="/kiosk")
     def kiosk_menu_layout(data):
         # v1.5 : nombre de colonnes du menu mesure par l'ecran de la borne,
         # pour que haut / bas changent de rangee (game_controller._move_menu_row).
         game_controller.set_menu_columns((data or {}).get("columns"))
+
+    if not config.WEB_MODE:  # version web : ses propres evenements (maleta_web.setup)
+        socketio.on("connect", namespace="/kiosk")(kiosk_connect)
+        socketio.on("menu_layout", namespace="/kiosk")(kiosk_menu_layout)
 
     def handle_uid_scanned(uid):
         """Point d'entree unique pour tout tag scanne, qu'il vienne du vrai
@@ -141,6 +150,14 @@ def create_app():
         socketio.emit("tag_paired", {"uid": uid}, namespace="/admin")
         logger.info("Tag %s associe a l'objet %s", uid, object_id)
 
+    if config.WEB_MODE:
+        # Version web : aucun materiel (NFC, manette, son, jaquettes de jeux).
+        # Lecteur simule jamais demarre : l'admin lit seulement son etat.
+        app.extensions["tag_reader"] = get_tag_reader("dev")
+        _finish_app(app, socketio, game_controller, admin_state)
+        web_setup.register(app, socketio, game_controller)
+        return app, socketio
+
     tag_reader = get_tag_reader(config.HARDWARE_MODE)
     tag_reader.start(handle_uid_scanned)
 
@@ -175,15 +192,26 @@ def create_app():
     app.extensions["sound_watcher"] = SoundWatcher(app, socketio)
     app.extensions["sound_watcher"].start()
 
+    _finish_app(app, socketio, game_controller, admin_state)
+    # v1.3 : centre de jòcs (jeu cache, voir blueprints/jocs.py)
+    from blueprints.jocs import jocs_bp
+    app.register_blueprint(jocs_bp, url_prefix="/jocs")
+    return app, socketio
+
+
+def _finish_app(app, socketio, game_controller, admin_state):
+    """Blueprints et routes des medias, communs a la borne, a la demo et a la
+    version web (separes de create_app pour que la version web saute le materiel)."""
+    app.extensions["socketio"] = socketio
+    app.extensions["game_controller"] = game_controller
+    app.extensions["admin_state"] = admin_state
+
     from blueprints.kiosk import kiosk_bp
     from blueprints.admin import admin_bp
     import blueprints.admin_carta  # noqa: F401 -- v1.94 : routes Ont es ? de l'admin
 
     app.register_blueprint(kiosk_bp)
-    app.register_blueprint(admin_bp, url_prefix="/admin")
-    # v1.3 : centre de jòcs (jeu cache, voir blueprints/jocs.py)
-    from blueprints.jocs import jocs_bp
-    app.register_blueprint(jocs_bp, url_prefix="/jocs")
+    app.register_blueprint(admin_bp, url_prefix=config.ADMIN_URL_PREFIX)
 
     @app.route("/media/objects/images/<path:filename>")
     def media_object_image(filename):
@@ -223,8 +251,6 @@ def create_app():
         return send_from_directory(config.BRANDING_DIR, filename)
 
     app.extensions["socketio_instance_for_run"] = socketio  # lu par run_dev.py
-
-    return app, socketio
 
 
 # Pas de bloc `if __name__ == "__main__"` ici : les points d'entree (run_dev.py

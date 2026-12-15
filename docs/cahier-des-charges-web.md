@@ -126,18 +126,16 @@ visiteur doit avoir **sa propre partie**.
 
 ## 6. Administration séparée
 
-- À une **adresse distincte** du jeu : sous-domaine (ex. `gestion.domaine.fr`)
-  *ou* chemin non annoncé (`/gestion`). Aucun lien depuis le site public.
+- Sur **`https://maleta.appsdoc.fr/gestion`** (décidé le 15/12). Aucun lien
+  depuis le site public ; `/admin` répond « page introuvable ».
 - **Identifiant + mot de passe** (au moins 12 caractères), plusieurs comptes
   possibles, créés en ligne de commande sur le serveur
   (`maleta-web compte ajouter <nom>`). Mots de passe stockés chiffrés (hachage).
 - **Essais limités** : pause croissante après 5 échecs par adresse IP et par
-  identifiant. Déconnexion après 2 h d'inactivité.
+  identifiant. Déconnexion après 20 min d'inactivité (comme sur la borne).
 - HTTPS obligatoire, cookies de session sécurisés (`Secure`, `HttpOnly`,
   `SameSite`), **protection CSRF** sur tous les formulaires (absente
   aujourd'hui : sans risque sur une borne hors réseau, indispensable en ligne).
-- Sous-domaine admin : nginx n'envoie `/admin` que depuis `gestion.…` ; sur
-  l'adresse publique, `/admin` répond « page introuvable ».
 - Pages gardées : tableau de bord, objets (Memòria, golut, Qué ausisses),
   vilatges, quiz, Ven de l'occitan, Ont es ? (lieux, carte, OSM), Escota (si
   gardé), recòrds, statistiques, apparence (modèle Senhal / Mercat / Nuèch,
@@ -149,7 +147,9 @@ visiteur doit avoir **sa propre partie**.
   (maquette 9). Un fichier non coché n'est jamais servi au public, même par son
   adresse directe.
 - Taille maximale des fichiers envoyés (`MAX_CONTENT_LENGTH`, absente
-  aujourd'hui) : 50 Mo pour les vidéos d'Escota, 10 Mo pour le reste.
+  aujourd'hui) : 60 Mo par envoi (réglable : `MALETA_WEB_MAX_UPLOAD_MB`).
+- Pages publiques « Qu'es aquò ? » et « Mentions légales » modifiables dans
+  /gestion › Pages du site (texte simple : `## titre`, `- liste`, `**gras**`).
 - Fond de carte en **SVG** (Ont es ?) : un SVG peut contenir du script. En
   ligne, les fichiers envoyés sont servis avec un en-tête qui les empêche de
   s'exécuter (`Content-Security-Policy: sandbox`), et le site entier avec une
@@ -195,24 +195,37 @@ branche : sans effet, le code de l'appli y est identique à la v1.94.)
 
 ### Mise à jour du site
 
-Script `maleta-web-maj` sur le VPS (même principe que `maleta-maj`) : télécharge
-la dernière `web-latest`, vérifie l'empreinte SHA-256, sauvegarde la base et les
-médias, installe, redémarre ; revient à l'ancienne version si le démarrage
-échoue. Lancé à la main (`sudo maleta-web-maj`), pas automatiquement.
+`sudo maleta-web maj` sur le VPS (même principe que `maleta-maj`) : lit la
+pre-release `web-latest` (jamais `demo-latest`), vérifie l'empreinte SHA-256 et
+le contenu de l'archive, sauvegarde la base et les médias, rejoue son
+`install.sh` ; revient à l'ancien code si l'installation ou le démarrage échoue.
+Lancé à la main, pas automatiquement. `sudo maleta-web maj --verifier` dit
+seulement s'il y a une nouvelle version.
 
 ## 8. Serveur (VPS existant)
 
-À compléter avec les caractéristiques du VPS (question 4).
+Adresse : **maleta.appsdoc.fr**, service local sur **127.0.0.1:8005**.
 
-- Debian 12 (ou Ubuntu 22.04+), utilisateur système `maleta-web` sans droits root.
-- **nginx** : HTTPS (Let's Encrypt), websockets, fichiers statiques et médias
-  servis directement avec cache. Limite de débit sur la connexion admin.
+Installation : archive `maleta-web-v<version>.tar.gz` (construite par
+`packaging/build_web_archive.sh` ou publiée dans `web-latest`), puis
+`sudo bash install.sh` (relançable ; c'est aussi la mise à jour à la main).
+
+- Debian 12+ ou Ubuntu 22.04+, utilisateur système `maleta-web` sans droits root,
+  service systemd durci (n'écrit que dans ses données).
+- **nginx** : bloc `/etc/nginx/sites-available/maleta.appsdoc.fr` créé s'il
+  n'existe pas (jamais remplacé ensuite), websockets sur `/socket.io/`,
+  HTTPS par certbot (proposé par `install.sh`). Les autres sites du VPS ne sont
+  pas touchés.
+- Commande `maleta-web` : `etat`, `journal`, `compte ajouter|liste|supprimer`,
+  `redemarrer`, `sauvegarde`, `maj`.
+- Réglages : `/etc/default/maleta-web` (port, domaine, plafond de parties...).
 - L'appli en **un seul processus** (les parties vivent en mémoire), service
   systemd `maleta-web` qui redémarre tout seul, écoute seulement sur `127.0.0.1`.
 - Données : `/var/lib/maleta-web` (base SQLite + médias). Code :
   `/opt/maleta-web`.
-- Sauvegarde chaque nuit (base + médias), 14 jours gardés, une copie hors du VPS.
-- Purge nuit : recòrds > 7 jours, parties fermées.
+- Sauvegarde chaque nuit (base + médias + pages) dans `/var/backups/maleta-web`,
+  14 jours gardés ; à copier aussi hors du VPS.
+- Purge chaque heure : recòrds > 7 jours ; parties inactives fermées après 15 min.
 - Si d'autres sites tournent déjà sur le VPS : la Maleta a son propre bloc nginx
   et son port local, sans toucher aux autres.
 
@@ -248,19 +261,15 @@ médias, installe, redémarre ; revient à l'ancienne version si le démarrage
 
 ## 12. Décisions et questions
 
-Décidé le 15/12 : Escota gardé avec la case « Publicar en linha » ; événements
-retirés.
+Décidé le 15/12 :
 
-Restent, à fournir à la validation :
-
-1. **Adresse** : nom de domaine ; admin en sous-domaine (`gestion.…`) ou `/gestion`.
-2. **VPS** : système (Debian / Ubuntu, version), mémoire, quota de trafic
-   mensuel, et ce qui tourne déjà dessus (nginx, Apache, Docker, autres sites).
-3. **Mentions légales** : nom de l'association éditrice, responsable de la
-   publication, contact.
-4. **Page « Qu'es aquò ? »** : quelques lignes de présentation (la Maleta, la
-   Calandreta, liens) — qui les écrit ?
-5. **Touches** (§4) : les garder comme à la démo ?
+- Escota gardé avec la case « Publicar en linha » ; événements retirés.
+- Adresse `maleta.appsdoc.fr`, port local 8005, administration sur `/gestion`.
+- Touches : celles de la démo.
+- « Qu'es aquò ? » : pré-rempli, à relire et modifier dans /gestion.
+- Mentions légales : complétées plus tard par Fabien, dans /gestion.
+- Le mot de passe de l'administration n'est écrit nulle part dans le dépôt ni
+  dans l'archive : il est tapé à l'installation (`install.sh` le demande).
 
 ## 13. Vérification : tout ce que contient la borne, et son sort en ligne
 

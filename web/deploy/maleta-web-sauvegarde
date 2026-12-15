@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# La Maleta en linha : sauvegarde de la base (copie coherente sqlite) et des
+# medias, dans /var/backups/maleta-web. Garde les 14 dernieres.
+# Lance chaque nuit par maleta-web-sauvegarde.timer, ou : sudo maleta-web sauvegarde
+#
+# Restauration :
+#   sudo systemctl stop maleta-web
+#   sudo tar xzf /var/backups/maleta-web/maleta-web-<date>.tar.gz -C /var/lib/maleta-web
+#   sudo chown -R maleta-web:maleta-web /var/lib/maleta-web
+#   sudo systemctl start maleta-web
+set -euo pipefail
+
+DONNEES=/var/lib/maleta-web
+DEST=/var/backups/maleta-web
+GARDER=14
+DATE="$(date +%Y-%m-%d_%H%M)"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+install -d -m 0700 "$DEST"
+if [[ -f "$DONNEES/maleta.db" ]]; then
+    sqlite3 "$DONNEES/maleta.db" ".backup '$TMP/maleta.db'"
+fi
+ARGS=()
+for e in media pages .secret_key; do [[ -e "$DONNEES/$e" ]] && ARGS+=(-C "$DONNEES" "$e"); done
+[[ -f "$TMP/maleta.db" ]] && ARGS+=(-C "$TMP" maleta.db)
+tar -czf "$DEST/maleta-web-$DATE.tar.gz.part" "${ARGS[@]}"
+mv "$DEST/maleta-web-$DATE.tar.gz.part" "$DEST/maleta-web-$DATE.tar.gz"
+chmod 0600 "$DEST/maleta-web-$DATE.tar.gz"
+ls -1t "$DEST"/maleta-web-*.tar.gz | tail -n +$((GARDER + 1)) | xargs -r rm -f
+echo "Sauvegarde : $DEST/maleta-web-$DATE.tar.gz ($(du -h "$DEST/maleta-web-$DATE.tar.gz" | cut -f1))"

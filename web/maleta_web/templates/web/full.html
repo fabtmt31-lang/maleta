@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="oc">
+<head>
+  <title>Tròp de monde — La Maleta Occitana</title>
+{% include "web/_head.html" %}
+  <link rel="stylesheet" href="{{ url_for('maleta_web.static', filename='kiosk-web.css') }}">
+</head>
+<body style="background:#F5C518">
+  <div class="web-overlay">
+    <div class="web-card">
+      <div class="web-emoji">🎒</div>
+      <h1>Tròp de monde,<br>torna lèu !</h1>
+      <p class="web-lead">Il y a trop de joueurs en ce moment. Réessaie dans quelques minutes.</p>
+      <button type="button" class="web-retry" onclick="window.location.reload()">Tornar ensajar</button>
+    </div>
+  </div>
+</body>
+</html>

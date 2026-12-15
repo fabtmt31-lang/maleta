@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="oc">
+<head>
+  <title>La Maleta Occitana — Juga en occitan !</title>
+{% include "web/_head.html" %}
+</head>
+<body class="shell">
+  <!-- Le jeu (/jeu, l'ecran de la borne) dans un cadre 16/9, le plus grand
+       possible ; pied de page en dessous. Voir maquette 2-menu-fenestra-larga. -->
+  <main class="stage-wrap">
+    <iframe id="jeu" src="{{ url_for('maleta_web.jeu') }}" title="La Maleta Occitana : los jòcs"
+            allow="fullscreen; autoplay" allowfullscreen></iframe>
+    <div class="rotate" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 15a9 9 0 0 0 6 6M21 9a9 9 0 0 0-6-6"/><path d="M3 15l-.5-3M3 15l3-.5M21 9l.5 3M21 9l-3 .5"/></svg>
+      <b>Vira lo telefòn</b>
+      <span>Tourne ton téléphone pour jouer en grand. On peut aussi jouer comme ça, en touchant l'écran.</span>
+    </div>
+  </main>
+  <footer class="site-foot">
+    <a href="{{ url_for('maleta_web.page_qu_es_aquo') }}">Qu'es aquò ?</a><span class="sep">·</span>
+    <a href="{{ url_for('maleta_web.page_mentions') }}">Mentions légales</a><span class="sep">·</span>
+    <span>Carte : © contributeurs OpenStreetMap</span>
+  </footer>
+  <script>
+    // Le clavier va toujours au jeu, meme si on a clique a cote du cadre.
+    (function () {
+      var frame = document.getElementById("jeu");
+      function focusGame() { try { frame.contentWindow.focus(); } catch (e) {} }
+      frame.addEventListener("load", focusGame);
+      document.addEventListener("keydown", function (e) {
+        if (e.target !== document.body || e.ctrlKey || e.altKey || e.metaKey) return;
+        try {
+          var w = frame.contentWindow;
+          w.focus();
+          w.document.dispatchEvent(new w.KeyboardEvent("keydown", { key: e.key, bubbles: true, cancelable: true }));
+          e.preventDefault();
+        } catch (err) {}
+      });
+      document.querySelector(".stage-wrap").addEventListener("click", function (e) { if (e.target !== frame) focusGame(); });
+    })();
+  </script>
+</body>
+</html>

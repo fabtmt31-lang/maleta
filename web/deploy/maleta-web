@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# La Maleta en linha : commande d'exploitation (installee par install.sh).
+#
+#   maleta-web etat                         service, version, parties en cours
+#   maleta-web journal [-f]                 journal du service
+#   sudo maleta-web compte ajouter NOM      cree le compte ou change son mot de passe
+#   sudo maleta-web compte liste
+#   sudo maleta-web compte supprimer NOM
+#   sudo maleta-web redemarrer
+#   sudo maleta-web sauvegarde              sauvegarde immediate
+#   sudo maleta-web maj                     installe la derniere version publiee
+set -euo pipefail
+
+CODE=/opt/maleta-web
+REGLAGES=/etc/default/maleta-web
+UTILISATEUR=maleta-web
+
+racine() { [[ $EUID -eq 0 ]] || { echo "A lancer avec sudo." >&2; exit 1; }; }
+port() { sed -n 's/^MALETA_WEB_PORT=//p' "$REGLAGES" 2>/dev/null | tr -d '"' || true; }
+
+case "${1:-}" in
+    etat)
+        systemctl --no-pager --lines=0 status maleta-web || true
+        echo "Version installee : $(cat "$CODE/VERSION" 2>/dev/null || echo '?')"
+        curl -fsS "http://127.0.0.1:$(port)/sante" && echo || echo "Le service ne repond pas."
+        ;;
+    journal)
+        shift; exec journalctl -u maleta-web --no-pager -n 200 "$@" ;;
+    compte)
+        racine
+        shift
+        # Lance en tant qu'utilisateur du service : la base reste a lui.
+        # Le mot de passe est tape au clavier (jamais en argument).
+        cd /var/lib/maleta-web
+        exec runuser -u "$UTILISATEUR" -- env MALETA_WEB=1 MALETA_DATA_DIR=/var/lib/maleta-web \
+            MALETA_APP_DIR="$CODE/maleta-occitana" PYTHONDONTWRITEBYTECODE=1 \
+            ${MALETA_NOUVEAU_MOT_DE_PASSE:+MALETA_NOUVEAU_MOT_DE_PASSE="$MALETA_NOUVEAU_MOT_DE_PASSE"} \
+            "$CODE/venv/bin/python" "$CODE/web/run_web.py" compte "$@"
+        ;;
+    redemarrer)
+        racine; systemctl restart maleta-web; echo "Redemarre." ;;
+    sauvegarde)
+        racine; exec /usr/local/sbin/maleta-web-sauvegarde ;;
+    maj)
+        racine; shift; exec /usr/local/sbin/maleta-web-maj "$@" ;;
+    *)
+        sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
+        exit 1
+        ;;
+esac

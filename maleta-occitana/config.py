@@ -143,6 +143,14 @@ SECRET_KEY = os.environ.get("MALETA_SECRET_KEY") or _load_or_create_secret_key()
 # Se regle automatiquement plus tard ; pour l'instant force via variable d'environnement.
 HARDWARE_MODE = os.environ.get("MALETA_HARDWARE", "dev")  # "dev" | "pc"
 
+# Version web (docs/cahier-des-charges-web.md) : MALETA_WEB=1, lancee par
+# web/run_web.py sur le serveur. Une partie par visiteur, clavier et souris,
+# sans NFC, manette, diaporama ni admin sur l'ecran de jeu. Jamais activee
+# sur la borne ni dans la demo : sans cette variable, rien ne change.
+WEB_MODE = os.environ.get("MALETA_WEB") == "1"
+# Adresse de l'administration du site (la borne garde /admin).
+ADMIN_URL_PREFIX = os.environ.get("MALETA_ADMIN_PREFIX", "/gestion") if WEB_MODE else "/admin"
+
 # Delai d'inactivite (secondes) avant de revenir a l'ecran d'accueil (menu
 # "Tria un jòc") depuis l'ecran de decouverte d'un objet. Depuis le
 # 14/09/2026, le menu est l'ecran d'accueil par defaut de la borne -- ce

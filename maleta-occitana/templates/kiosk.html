@@ -759,9 +759,17 @@
   <script src="{{ url_for('static', filename='js/kiosk-jocs-v19.js') }}"></script>
   <script src="{{ url_for('static', filename='js/kiosk-carta.js') }}"></script>
   <script src="{{ url_for('static', filename='js/kiosk.js') }}"></script>
+  {%- if not web_mode %}
   <!-- v1.3 : reglage de la manette du centre de jòcs depuis l'admin -->
   <script src="{{ url_for('static', filename='js/pad-capture.js') }}"></script>
-  {%- if demo_mode %}
+  {%- endif %}
+  {%- if web_mode %}
+  <!-- Version web (MALETA_WEB=1) : souris (kiosk-demo.js sans panneau NFC),
+       bouton « Començar », son, plein ecran (web/maleta_web/static). -->
+  <link rel="stylesheet" href="{{ url_for('maleta_web.static', filename='kiosk-web.css') }}">
+  <script src="{{ url_for('static', filename='js/kiosk-demo.js') }}"></script>
+  <script src="{{ url_for('maleta_web.static', filename='kiosk-web.js') }}"></script>
+  {%- elif demo_mode %}
   <!-- v1.2 : version de demo (aucun lecteur NFC) -- panneau pour "poser"
        un objet a la souris (ou touche F2), voir static/js/kiosk-demo.js. -->
   <link rel="stylesheet" href="{{ url_for('static', filename='css/kiosk-demo.css') }}">

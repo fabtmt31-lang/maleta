@@ -22,7 +22,7 @@
 <!-- v1.4 : encart statistiques du jour (managers/stats_manager.today_summary). -->
 {%- set t = today_stats %}
 <div class="card elev" style="margin-bottom:22px">
-  <div class="card-kicker">Aujourd'hui sur la borne</div>
+  <div class="card-kicker">Aujourd'hui sur {{ 'le site' if web_mode else 'la borne' }}</div>
   {%- if t.empty %}
   <p class="muted" style="margin:6px 0 0">Pas encore de partie aujourd'hui. <a href="{{ url_for('admin.stats_overview') }}">Statistiques →</a></p>
   {%- else %}
@@ -39,9 +39,9 @@
   {%- endif %}
 </div>
 
-<h2 class="section-title">Los jòcs sus la borne</h2>
+<h2 class="section-title">Los jòcs {{ "sul site" if web_mode else "sus la borne" }}</h2>
 <div class="games">
-  {% for game in games %}
+  {% for game in games if not (web_mode and game.id == 'troba_objecte') %}
   <div class="game-card game-{{ game.id }}">
     <span class="game-icon">{{ m.icon(game.id, sw=2) }}</span>
     <div class="game-title">{{ game.label }}</div>
@@ -63,6 +63,7 @@
 </div>
 
 <div class="dash-extra">
+  {%- if not web_mode %}
   <div class="dash-frame">
     <span class="dash-frame-icon">{{ m.icon('image', sw=2) }}</span>
     <div>
@@ -71,7 +72,9 @@
     </div>
     <a href="{{ url_for('admin.media_list') }}">Gerir →</a>
   </div>
+  {%- endif %}
   <!-- v1.22 : lecteur NFC (voir OmnikeyTagReader.status dans managers/tag_reader.py) -->
+  {%- if not web_mode %}
   <div class="dash-frame">
     <span class="dash-frame-icon">{{ m.icon('nfc', sw=2) }}</span>
     <div>
@@ -83,6 +86,7 @@
       <div class="dash-frame-sub">{{ nfc.message }}</div>
     </div>
   </div>
+  {%- endif %}
   <div class="disk-card">
     <div class="disk-card-label">{{ m.icon('database', sw=2) }}Espace disque</div>
     <div class="disk-bar"><div class="disk-bar-used" style="width: {{ disk.used_percent }}%;"></div></div>
@@ -95,7 +99,7 @@
   actifs (mot français d'un côté, mot occitan de l'autre), « Memòria vilatge »
   les vilatges. Il en faut au moins {{ memoria_min_pairs }} pour une manche
   courte ; la manche longue ({{ memoria_max_pairs }} paires) n'est proposée au
-  visiteur que s'il y en a {{ memoria_max_pairs }} ou plus. Tròba l'objècte
-  n'utilise que les objets actifs qui ont un tag NFC.
+  visiteur que s'il y en a {{ memoria_max_pairs }} ou plus.{% if not web_mode %} Tròba l'objècte
+  n'utilise que les objets actifs qui ont un tag NFC.{% endif %}
 </p>
 {% endblock %}

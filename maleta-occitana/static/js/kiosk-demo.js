@@ -14,7 +14,8 @@
   const panel = document.getElementById("demo-nfc-panel");
   const list = document.getElementById("demo-nfc-list");
   const closeBtn = document.getElementById("demo-nfc-close");
-  if (!toggle || !panel || !list) return;
+  // Version web (MALETA_WEB=1) : pas de panneau NFC, seulement la souris.
+  const hasPanel = !!(toggle && panel && list);
 
   function post(url, body) {
     return fetch(url, {
@@ -26,6 +27,7 @@
   const action = (name) => post("/dev/action/" + encodeURIComponent(name));
   const pointer = (kind, extra) => post("/demo/pointer", Object.assign({ kind }, extra));
 
+  if (hasPanel) {
   // --- Panneau "Pausar un objècte" -----------------------------------------
 
   let panelIndex = 0;
@@ -111,6 +113,7 @@
       if (item) item.click();
     }
   }, true);
+  }
 
   // --- Souris sur l'ecran du kiosque ----------------------------------------
 
