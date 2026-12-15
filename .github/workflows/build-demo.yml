@@ -130,6 +130,12 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           ls -la dist
+          # Version web (docs/cahier-des-charges-web.md, §7) : ses branches ne
+          # publient JAMAIS demo-latest, dont les bornes tirent leurs mises a jour.
+          if [[ "$GITHUB_REF_NAME" == "claude/adoring-einstein-e4tool" || "$GITHUB_REF_NAME" == web/* ]]; then
+            echo "::notice::Branche de la version web (${GITHUB_REF_NAME}) : pas de publication de demo-latest."
+            exit 0
+          fi
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             gh release create "$GITHUB_REF_NAME" dist/* \
               --title "La Maleta Occitana $GITHUB_REF_NAME — démo" \

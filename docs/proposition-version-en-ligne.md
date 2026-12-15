@@ -1,5 +1,7 @@
 # Proposition : « La Maleta en linha » — version jouable en ligne, sur un VPS
 
+> **Remplacée par le [cahier des charges de la version web](cahier-des-charges-web.md)** (décisions du 15/12/2026).
+
 Proposition avant développement : rien n'est codé ici. Il s'agit de rendre les
 jeux de la Maleta jouables depuis n'importe quel navigateur (ordinateur,
 tablette, téléphone), sur un site hébergé sur un petit serveur loué (VPS),
