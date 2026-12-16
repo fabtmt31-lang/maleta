@@ -72,6 +72,9 @@ MEDIA_KINDS = {
                {"mp3", "ogg", "wav", "m4a", "mp4", "webm"}),
     "escota_thumb": ("media/escota/vignetas", lambda: getattr(config, "ESCOTA_THUMBS_DIR", config.MEDIA_LIBRARY_DIR),
                      config.ALLOWED_IMAGE_EXTENSIONS),
+    # v1.95 : vignettes d'Anar mai luènh
+    "ressorsas": ("media/ressorsas", lambda: getattr(config, "RESSORSAS_DIR", config.MEDIA_LIBRARY_DIR),
+                  config.ALLOWED_IMAGE_EXTENSIONS),
     # v1.94 : Ont es ? (sons, images, fond de carte)
     "carta_audio": ("media/carta/sons", lambda: getattr(config, "CARTA_AUDIO_DIR", config.MEDIA_LIBRARY_DIR),
                     set(config.ALLOWED_AUDIO_EXTENSIONS) | {"webm"}),
@@ -314,6 +317,13 @@ def build_export(include_media=True, include_settings=True):
     data["carta"] = carta_manager.export_rows()
     for kind, filename in carta_manager.export_file_kinds():
         files.add((kind, filename))
+
+    # v1.95 : Anar mai luènh (themes et ressources, sans les compteurs)
+    from managers import ressorsas_manager
+    data["ressorsas"] = ressorsas_manager.export_rows()
+    for item in data["ressorsas"]["items"]:
+        if item.get("thumb_filename"):
+            files.add(("ressorsas", item["thumb_filename"]))
 
     if include_settings:
         settings = {}
@@ -790,6 +800,13 @@ def _import_one(data, archive, sections, import_settings, import_tags):
         from managers import carta_manager
         n = carta_manager.import_rows_nocommit(carta, import_file=import_file)
         report["sections"]["carta"] = {"label": "Ont es ?", "added": n, "skipped": 0}
+
+    ressorsas = data.get("ressorsas")
+    if "ressorsas" in sections and isinstance(ressorsas, dict) and ressorsas.get("items"):
+        # v1.95 : Anar mai luènh -- ajoute ce qui manque (une ressource = son adresse)
+        from managers import ressorsas_manager
+        added, skipped = ressorsas_manager.import_rows_nocommit(ressorsas, import_file=import_file)
+        report["sections"]["ressorsas"] = {"label": "Anar mai luènh", "added": added, "skipped": skipped}
 
     if import_settings:
         settings = data.get("settings") or {}

@@ -72,3 +72,6 @@ html body { cursor: default; }
 .rec-stage { justify-content: safe center; }
 .rec-stage .rec-boards { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
 .rec-stage .rec-foot, .rec-stage .rec-title, .rec-stage .rec-tabs { flex: none; }
+
+/* 0.3.0 : 7 ou 8 jeux (avec « Anar mai luènh ») : 4 colonnes, deux rangees qui respirent. */
+html:not(.web-portrait) #menu-tiles:has(> .tile:nth-child(7)):not(:has(> .tile:nth-child(9))) { grid-template-columns: repeat(4, minmax(0, 1fr)); }

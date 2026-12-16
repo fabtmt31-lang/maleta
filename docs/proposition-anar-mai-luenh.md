@@ -59,7 +59,7 @@ Les vignettes seront à fournir ou à choisir.
 - Nouvelle table `ressorsas` (thème, titre, description, url, vignette, ordre, visible) et table `ressorsa_temas`.
 - Les vignettes vont dans les médias, et sont **sauvegardées et restaurées** comme le reste.
 - Les liens sont vérifiés (https:// uniquement) et s'ouvrent avec `rel="noopener"`.
-- Le QR code est fabriqué par le serveur. Il faut ajouter la petite bibliothèque Python `qrcode`, sans autre dépendance. Aucun service extérieur n'est appelé.
+- Le QR code est fabriqué dans le navigateur par une petite bibliothèque incluse (`static/js/qrcode.js`, MIT) : aucune dépendance à installer, aucun service extérieur appelé, marche sans internet sur la borne.
 - Le site ne va **pas chercher** lui-même les images des sites cités : la vignette est toujours celle que vous déposez.
 - On peut mesurer les clics sur « Dobrir lo site » dans les Estadísticas : quelles ressources intéressent le plus (anonyme, comme le reste).
 - Livraison en 0.3.0 par /gestion › Mesa a jorn.
@@ -72,3 +72,14 @@ Les vignettes seront à fournir ou à choisir.
 4. **Sur la borne aussi ?** Elle n'a pas internet, mais elle pourrait afficher la même page avec un **QR code** à scanner. Ou bien on la garde réservée au site.
 5. **QR code sur ordinateur** : oui / non ?
 6. **Compter les clics** dans les statistiques : oui / non ?
+
+## Décisions (réponse du 16/12/2026) et réalisation
+
+1. Nom « Anar mai luènh » : **oui**.
+2. Thèmes Mèdias · En linha · Aprene · Jòcs · Musica : **oui** (modifiables dans l'admin : nom oc/fr, icône, couleur, ordre).
+3. Descriptions : **occitan et français** (deux champs ; la fiche affiche les deux).
+4. **Sur la borne aussi** : tuile dans le menu, fiche avec **QR code seulement** (pas de lien, pas d'internet).
+5. **QR code sur ordinateur en plus du lien** « Dobrir lo site » ; sur téléphone, le lien seul (le QR est masqué).
+6. **Clics comptés** : chaque fiche ouverte (« vues ») et chaque lien ouvert (« clics ») ; visibles dans Admin › Anar mai luènh (remise à zéro possible) et dans les Estadísticas (sessions « Anar mai luènh »).
+
+Livré en borne **v1.95** et site **0.3.0**. Les ressources de départ (Òc Tele, Jornalet, Dicod'Òc, Calandreta) et leurs textes occitans sont **à relire** ; Vidas n'est pas ajouté (adresse à confirmer) ; pas de vignettes fournies.

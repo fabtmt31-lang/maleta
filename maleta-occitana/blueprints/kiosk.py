@@ -132,6 +132,25 @@ def carta_select():
     return jsonify({"ok": bool(ok)})
 
 
+@kiosk_bp.route("/anar/<what>", methods=["POST"])
+def anar_event(what):
+    """v1.95 : Anar mai luènh -- clic sur une carte (select), un theme (tema),
+    « Tornar a la lista » (back), lien « Dobrir lo site » ouvert (clic)."""
+    controller = current_app.extensions["game_controller"]
+    data = request.get_json(silent=True) or {}
+    if what == "select":
+        controller.select_anar(_int(data.get("index"), -1))
+    elif what == "tema":
+        controller.select_anar_tema(_int(data.get("index"), -1))
+    elif what == "back":
+        controller.anar_back()
+    elif what == "clic":
+        controller.anar_clic(_int(data.get("id"), -1))
+    else:
+        return jsonify({"ok": False}), 404
+    return jsonify({"ok": True})
+
+
 @kiosk_bp.route("/escota/<what>", methods=["POST"])
 def escota_event(what):
     """v1.8 : Escota occitan -- clic sur une carte (select) ou un filtre

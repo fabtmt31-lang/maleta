@@ -26,7 +26,7 @@ PHOTO_MODES = [("all", "toutes"), ("posters", "affiches seules"), ("logo", "l'af
 EVENT_GAMES = [("troba_objecte", "Tròba l'objècte"), ("vertadier", "Ven de l'occitan ?"),
                ("memoria", "Memòria"), ("quiz_calandreta", "Quiz"), ("calandreta_golut", "Calandreta golut"),
                ("que_ausisses", "Qué ausisses ?"), ("carta", "Ont es ?"), ("escota_occitan", "Escota occitan"),
-               ("arcade", "Arcade épinglée")]
+               ("anar_mai_luenh", "Anar mai luènh"), ("arcade", "Arcade épinglée")]
 RECORD_FEATURED = ("troba_objecte", "vertadier", "memoria", "quiz_calandreta", "calandreta_golut", "que_ausisses",
                    "carta")
 # Reglages de jeux modifiables pour un evenement : (jeu, cle, libelle, choix)

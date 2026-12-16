@@ -400,6 +400,16 @@ ACTIVITY_CONTROL_SECTIONS = [
                  ("select", "liste : écouter · écoute : pause / reprendre"),
                  ("back", "écoute : revenir à la liste · liste : revenir au menu")],
     },
+    {
+        "id": "anar_mai_luenh", "icon": "anar_mai_luenh",
+        "title": "Anar mai luènh",
+        "note": "Pas de bouton à part : contrôles généraux.",
+        "actions": [],
+        "uses": [("left", "ressource précédente"), ("right", "ressource suivante"),
+                 ("up", "liste : thème précédent"), ("down", "liste : thème suivant"),
+                 ("select", "liste : ouvrir la fiche (QR code) · fiche : revenir à la liste"),
+                 ("back", "fiche : revenir à la liste · liste : revenir au menu")],
+    },
 ]
 
 
@@ -992,7 +1002,7 @@ KEY_UI = "ui_settings"
 # v1.8 : Memòria vilatge et Duèl ne sont plus des tuiles (themes de la Memòria,
 # « 2 jogadors » du Quiz) -- voir game_controller.MENU_ACTIVITIES.
 GAME_IDS = ["troba_objecte", "vertadier", "memoria", "quiz_calandreta", "calandreta_golut", "que_ausisses",
-            "carta", "escota_occitan"]
+            "carta", "escota_occitan", "anar_mai_luenh"]
 UI_COLUMNS = ("auto", "2", "3", "4")
 UI_RETURN_SECONDS = (20, 40, 60, 120)
 UI_DEFAULTS = {
@@ -1134,6 +1144,7 @@ def _game_defaults():
         "duel_occitan": {"seconds": config.DUEL_SECONDS_PER_QUESTION, "count": config.DUEL_ROUND_QUESTION_COUNT},
         "memoria": {},
         "escota_occitan": {},
+        "anar_mai_luenh": {},
         # v1.9
         "calandreta_golut": {"duration": 60, "labels": [], "jump": True},
         "que_ausisses": {"count": 10, "mode": "images", "labels": [], "word_seconds": 20, "hint": True,

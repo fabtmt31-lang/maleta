@@ -171,7 +171,8 @@ def test_admin_pages_ouvertes_et_fermees(web):
     for path in ("/gestion/", "/gestion/objects", "/gestion/vertadier", "/gestion/villages", "/gestion/quiz",
                  "/gestion/escota", "/gestion/escota/new", "/gestion/carta", "/gestion/mediatheque",
                  "/gestion/config", "/gestion/config/jocs", "/gestion/records", "/gestion/transfer",
-                 "/gestion/estadisticas", "/gestion/pages", "/gestion/objects/etiquetas"):
+                 "/gestion/estadisticas", "/gestion/pages", "/gestion/objects/etiquetas",
+                 "/gestion/ressorsas", "/gestion/ressorsas/new"):
         assert c.get(path).status_code in (200, 302), path
     for path in ("/gestion/wifi", "/gestion/maj", "/gestion/jocs", "/gestion/eveniments", "/gestion/media",
                  "/gestion/config/maneta", "/gestion/config/diaporama", "/gestion/config/son", "/gestion/atudar"):
@@ -352,3 +353,25 @@ def test_version_mobile(web, tmp_path):
     page = borne.get("/").get_data(as_text=True)
     assert "kiosk-mobile" not in page and "kiosk-web-tete" not in page and "manifest" not in page
     assert borne.get("/manifest.webmanifest").status_code == 404 and borne.get("/sw.js").status_code == 404
+
+
+def test_anar_mai_luenh(web):
+    """0.3.0 : tuile « Anar mai luènh », lien + QR, clics comptés par partie."""
+    app, _ = web
+    c = app.test_client()
+    page = c.get("/jeu").get_data(as_text=True)
+    assert 'id="screen-anar"' in page and "js/qrcode.js" in page
+    party = app.extensions["game_controller"]._all()[0]
+    index = [x["id"] for x in party.menu_activities].index("anar_mai_luenh")
+    assert c.post("/demo/pointer", json={"kind": "menu", "index": index}).status_code == 200
+    assert party.state == "anar"
+    payload = party._anar_payload("anar")
+    assert payload["links"] is True and len(payload["items"]) == 4
+    first = payload["items"][0]["id"]
+    c.post("/anar/select", json={"index": 0})
+    assert party.state == "anar_detail"
+    c.post("/anar/clic", json={"id": first})
+    with app.app_context():
+        from managers import ressorsas_manager
+        row = ressorsas_manager.get_item(first)
+    assert (row["vistas"], row["clics"]) == (1, 1)

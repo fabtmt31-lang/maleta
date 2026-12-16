@@ -19,7 +19,7 @@ from flask import (
 
 import config
 from managers import (
-    content_transfer, escota_manager, hidden_games, label_manager, records_manager, update_manager, stats_manager, rom_manager, sound_manager, wifi_manager, media_manager, mediatheque_manager, object_manager, quiz_manager, settings_manager,
+    content_transfer, escota_manager, ressorsas_manager, hidden_games, label_manager, records_manager, update_manager, stats_manager, rom_manager, sound_manager, wifi_manager, media_manager, mediatheque_manager, object_manager, quiz_manager, settings_manager,
     vertadier_manager, village_manager,
 )
 from managers.tag_reader import SimulatedTagReader
@@ -109,6 +109,7 @@ def inject_sidebar_counts():
             "villages": len(village_manager.list_villages()),
             "quiz": len(quiz_manager.list_questions()),
             "escota": escota_manager.counts()["total"],
+            "ressorsas": ressorsas_manager.counts()["total"],
         }
     }
 
@@ -915,6 +916,127 @@ def _save_escota_form(item=None):
     return True
 
 
+# --- v1.95 : Anar mai luènh (ressources pour aller plus loin) ------------------------
+
+@admin_bp.route("/ressorsas")
+@login_required
+def ressorsas_list():
+    return render_template("admin/ressorsas_list.html", items=ressorsas_manager.list_items(),
+                           temas=ressorsas_manager.list_temas(), icons=ressorsas_manager.TEMA_ICONS,
+                           counts=ressorsas_manager.counts(), host_of=ressorsas_manager.host_of)
+
+
+@admin_bp.route("/ressorsas/new", methods=["GET", "POST"])
+@login_required
+def ressorsas_new():
+    if request.method == "POST" and _save_ressorsa_form():
+        return redirect(url_for("admin.ressorsas_list"))
+    return render_template("admin/ressorsas_form.html", item=None, temas=ressorsas_manager.list_temas(),
+                           form=request.form if request.method == "POST" else {})
+
+
+@admin_bp.route("/ressorsas/<int:item_id>/edit", methods=["GET", "POST"])
+@login_required
+def ressorsas_edit(item_id):
+    item = ressorsas_manager.get_item(item_id)
+    if item is None:
+        flash("Ressource introuvable (déjà supprimée ?)")
+        return redirect(url_for("admin.ressorsas_list"))
+    if request.method == "POST" and _save_ressorsa_form(item):
+        return redirect(url_for("admin.ressorsas_list"))
+    return render_template("admin/ressorsas_form.html", item=item, temas=ressorsas_manager.list_temas(),
+                           form=request.form if request.method == "POST" else {})
+
+
+@admin_bp.route("/ressorsas/<int:item_id>/delete", methods=["POST"])
+@login_required
+def ressorsas_delete(item_id):
+    ressorsas_manager.delete_item(item_id)
+    flash("Ressource supprimée")
+    return redirect(url_for("admin.ressorsas_list"))
+
+
+@admin_bp.route("/ressorsas/<int:item_id>/toggle_active", methods=["POST"])
+@login_required
+def ressorsas_toggle_active(item_id):
+    item = ressorsas_manager.get_item(item_id)
+    if item is None:
+        flash("Ressource introuvable (déjà supprimée ?)")
+    else:
+        ressorsas_manager.set_active(item_id, not item["active"])
+    return redirect(url_for("admin.ressorsas_list"))
+
+
+@admin_bp.route("/ressorsas/<int:item_id>/move", methods=["POST"])
+@login_required
+def ressorsas_move(item_id):
+    ressorsas_manager.move_item(item_id, -1 if request.form.get("dir") == "up" else 1)
+    return redirect(url_for("admin.ressorsas_list"))
+
+
+@admin_bp.route("/ressorsas/comptadors", methods=["POST"])
+@login_required
+def ressorsas_reset_counts():
+    ressorsas_manager.reset_counts()
+    flash("Compteurs remis à zéro.")
+    return redirect(url_for("admin.ressorsas_list"))
+
+
+@admin_bp.route("/ressorsas/temas", methods=["POST"])
+@login_required
+def ressorsas_temas():
+    """Themes : ajouter, modifier, monter/descendre, supprimer (les ressources restent)."""
+    action = request.form.get("action")
+    form = request.form
+    try:
+        tema_id = int(form.get("tema_id") or 0)
+        if action == "add":
+            ressorsas_manager.create_tema(form.get("name_oc"), form.get("name_fr"), form.get("icon"), form.get("color"))
+            flash("Thème ajouté.")
+        elif action == "update":
+            ressorsas_manager.update_tema(tema_id, form.get("name_oc"), form.get("name_fr"), form.get("icon"),
+                                          form.get("color"))
+            flash("Thème enregistré.")
+        elif action in ("up", "down"):
+            ressorsas_manager.move_tema(tema_id, -1 if action == "up" else 1)
+        elif action == "delete":
+            ressorsas_manager.delete_tema(tema_id)
+            flash("Thème supprimé (ses ressources restent, sans thème).")
+    except ValueError as exc:
+        flash(str(exc))
+    return redirect(url_for("admin.ressorsas_list") + "#temas")
+
+
+def _save_ressorsa_form(item=None):
+    """Enregistre le formulaire ; False (avec un message) s'il manque quelque chose."""
+    form = request.form
+    try:
+        tema_id = int(form.get("tema_id") or 0) or None
+    except ValueError:
+        tema_id = None
+    try:
+        thumb = ressorsas_manager.save_thumb(request.files.get("thumb"))
+    except ValueError as exc:
+        flash(f"Vignette refusée : {exc}")
+        return False
+    active = form.get("active") == "on"
+    try:
+        if item is None:
+            ressorsas_manager.create_item(form.get("title"), form.get("url"), tema_id, form.get("desc_oc"),
+                                          form.get("desc_fr"), thumb, active)
+        else:
+            ressorsas_manager.update_item(item["id"], form.get("title"), form.get("url"), tema_id, form.get("desc_oc"),
+                                          form.get("desc_fr"), active, thumb_filename=thumb,
+                                          clear_thumb=bool(form.get("clear_thumb")))
+    except ValueError as exc:
+        if thumb:
+            ressorsas_manager._remove(thumb)
+        flash(str(exc))
+        return False
+    flash(f"« {(form.get('title') or '').strip()} » enregistré.")
+    return True
+
+
 # --- Quiz Calandreta (v0.8) -----------------------------------------------------
 #
 # Contenu volontairement vide a la livraison -- meme principe que
@@ -1185,6 +1307,7 @@ GAME_PAGES = {
     "quiz_calandreta": {"content": ("admin.quiz_list", "Questions (1 et 2 joueurs)"), "buttons": "quiz"},
     "memoria": {"content": ("admin.labels_list", "Thèmes (étiquettes)"), "buttons": "memoria"},
     "escota_occitan": {"content": ("admin.escota_list", "Sons et vidéos"), "buttons": None},
+    "anar_mai_luenh": {"content": ("admin.ressorsas_list", "Ressources (sites, médias, jeux…)"), "buttons": None},
     "calandreta_golut": {"content": ("admin.objects_list", "Objets avec un dessin pour les jeux"), "buttons": None},
     "que_ausisses": {"content": ("admin.objects_list", "Objets avec un son"), "buttons": None},
     "carta": {"content": ("admin.carta_points", "Lieux de la carte"), "buttons": None},
@@ -1210,6 +1333,8 @@ def _game_summaries():
         "quiz_calandreta": f"{questions} question(s)",
         "memoria": f"{len(_memoria_themes())} thème(s) · {villages} vilatge(s)",
         "escota_occitan": f"{escota_manager.counts()['active']} élément(s) actif(s)",
+        "anar_mai_luenh": "{active} ressource(s) visible(s) · {vistas} fiche(s) vue(s) · {clics} lien(s) ouvert(s)".format(
+            **ressorsas_manager.counts()),
         "calandreta_golut": f"{len(object_manager.list_game_drawings())} dessin(s) pour les jeux",
         "que_ausisses": "{} objet(s) avec son et image · {} avec son et tag".format(
             sum(1 for o in object_manager.list_objects(only_active=True) if o["audio_filename"] and o["image_filename"]),
@@ -1958,6 +2083,8 @@ def transfer_import():
         sections.append("events")  # v1.92
     if request.form.get("section_carta"):
         sections.append("carta")  # v1.94
+    if request.form.get("section_ressorsas"):
+        sections.append("ressorsas")  # v1.95
     if not sections and not request.form.get("settings"):
         flash("Coche au moins une section à importer.")
         return redirect(url_for("admin.transfer"))

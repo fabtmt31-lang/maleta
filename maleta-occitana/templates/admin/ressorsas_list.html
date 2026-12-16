@@ -1,0 +1,88 @@
+{% extends "admin/base.html" %}
+{% block title %}Anar mai luènh{% endblock %}
+{% block content %}
+<!-- v1.95 : ressources « pour aller plus loin » (blueprints/admin.py ressorsas_*,
+     managers/ressorsas_manager.py). Tuile « Anar mai luènh » de la borne et du site. -->
+<div class="page-header">
+  <div><h1>Anar mai luènh</h1>
+  <p class="muted" style="margin-top:4px">Pour continuer l'occitan à la maison : médias, sites, jeux… Une vignette, un titre,
+    une description (occitan et français) et un lien, classés par thème. Sur la borne, la fiche montre un QR code à scanner ;
+    sur le site, un bouton « Dobrir lo site » en plus.</p></div>
+  <a class="button" href="{{ url_for('admin.ressorsas_new') }}">+ Ajouter une ressource</a>
+</div>
+
+<table class="admin-table aml-table">
+  <thead><tr><th>Ordre</th><th></th><th>Titre</th><th>Thème</th><th title="Fiches ouvertes / liens ouverts">Vues · clics</th><th>Visible</th><th></th></tr></thead>
+  <tbody>
+  {%- for item in items %}
+    <tr class="{{ 'inactive' if not item.active }}">
+      <td class="aml-order">
+        <form method="post" action="{{ url_for('admin.ressorsas_move', item_id=item.id) }}">
+          <button type="submit" name="dir" value="up" class="link-btn" title="Monter" aria-label="Monter">▲</button>
+          <button type="submit" name="dir" value="down" class="link-btn" title="Descendre" aria-label="Descendre">▼</button>
+        </form>
+      </td>
+      <td class="esc-thumb-cell">
+        {%- if item.thumb_filename %}<img class="aml-thumb-img" src="{{ url_for('media_ressorsas', filename=item.thumb_filename) }}" alt="">
+        {%- else %}<span class="aml-thumb-none" style="background:{{ item.tema_color or '#3F7FBF' }}">{{ item.title }}</span>{% endif %}
+      </td>
+      <td><strong>{{ item.title }}</strong><br>
+        <a href="{{ item.url }}" target="_blank" rel="noopener noreferrer" class="muted">{{ host_of(item.url) }} ↗</a></td>
+      <td>{{ item.tema_oc or '—' }}</td>
+      <td>{{ item.vistas }} · {{ item.clics }}</td>
+      <td>
+        <form method="post" action="{{ url_for('admin.ressorsas_toggle_active', item_id=item.id) }}">
+          <button type="submit" class="toggle {{ 'on' if item.active else 'off' }}">{{ 'visible' if item.active else 'masquée' }}</button>
+        </form>
+      </td>
+      <td class="row-actions">
+        <a href="{{ url_for('admin.ressorsas_edit', item_id=item.id) }}">Modifier</a>
+        <form method="post" action="{{ url_for('admin.ressorsas_delete', item_id=item.id) }}" onsubmit="return confirm('Supprimer cette ressource ?');">
+          <button type="submit" class="link-danger">Supprimer</button>
+        </form>
+      </td>
+    </tr>
+  {%- else %}
+    <tr><td colspan="7" class="muted">Aucune ressource pour l'instant — ajoute un premier site, un média ou un jeu.</td></tr>
+  {%- endfor %}
+  </tbody>
+</table>
+<p class="muted" style="margin-top:8px">Vues : fiches ouvertes sur la borne ou le site · clics : « Dobrir lo site » (site en ligne, démo).
+  Total : {{ counts.vistas }} vue(s), {{ counts.clics }} clic(s).</p>
+<form method="post" action="{{ url_for('admin.ressorsas_reset_counts') }}" onsubmit="return confirm('Remettre les compteurs à zéro ?');">
+  <button type="submit" class="link-danger">Remettre les compteurs à zéro</button>
+</form>
+
+<div class="card elev" id="temas" style="margin-top:22px">
+  <div class="card-kicker">Thèmes</div>
+  <p class="muted">Filtres proposés sur l'écran (seuls ceux qui ont au moins une ressource visible s'affichent), dans cet ordre.
+    La couleur sert aussi de fond aux ressources sans vignette. Supprimer un thème ne supprime pas ses ressources.</p>
+  <ul class="esc-rubrics">
+  {%- for t in temas %}
+    <li>
+      <form method="post" action="{{ url_for('admin.ressorsas_temas') }}" class="esc-rubric-form aml-tema-form">
+        <input type="hidden" name="tema_id" value="{{ t.id }}">
+        <button type="submit" name="action" value="up" class="link-btn" title="Monter" aria-label="Monter">▲</button>
+        <button type="submit" name="action" value="down" class="link-btn" title="Descendre" aria-label="Descendre">▼</button>
+        <span class="aml-tema-icon" style="background:{{ t.color }}">{{ m.icon(t.icon, sw=2) }}</span>
+        <input class="input" type="text" name="name_oc" value="{{ t.name_oc }}" required maxlength="40" aria-label="Nom en occitan" placeholder="occitan">
+        <input class="input" type="text" name="name_fr" value="{{ t.name_fr }}" maxlength="40" aria-label="Nom en français" placeholder="français">
+        <select class="input" name="icon" aria-label="Icône">{% for key, label in icons.items() %}<option value="{{ key }}" {{ 'selected' if key == t.icon }}>{{ label }}</option>{% endfor %}</select>
+        <input type="color" name="color" value="{{ t.color }}" aria-label="Couleur">
+        <span class="muted">{{ t.n_items }}</span>
+        <button class="button btn-secondary" type="submit" name="action" value="update">Enregistrer</button>
+        <button class="link-danger" type="submit" name="action" value="delete" onclick="return confirm('Supprimer le thème « {{ t.name_oc }} » ?')">Supprimer</button>
+      </form>
+    </li>
+  {%- else %}<li class="muted">Aucun thème.</li>{% endfor %}
+  </ul>
+  <form method="post" action="{{ url_for('admin.ressorsas_temas') }}" class="esc-rubric-form aml-tema-form">
+    <input type="hidden" name="action" value="add">
+    <input class="input" type="text" name="name_oc" placeholder="Nouveau thème (occitan)" required maxlength="40">
+    <input class="input" type="text" name="name_fr" placeholder="en français" maxlength="40">
+    <select class="input" name="icon" aria-label="Icône">{% for key, label in icons.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+    <input type="color" name="color" value="#3F7FBF" aria-label="Couleur">
+    <button class="button" type="submit">+ Ajouter</button>
+  </form>
+</div>
+{% endblock %}

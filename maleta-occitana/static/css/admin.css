@@ -956,3 +956,17 @@ mark { background: #F5C518; color: inherit; border-radius: 3px; }
   position: absolute; width: 10px; height: 10px; margin: -7px 0 0 -7px; border-radius: 50%; background: #B3141C;
   border: 2px solid #1C1210; cursor: grab; z-index: 1;
 }
+
+/* v1.95 : Anar mai luènh (ressources) */
+.aml-order form { display: flex; flex-direction: column; gap: 2px; }
+.link-btn { border: 0; background: none; padding: 2px 6px; cursor: pointer; color: inherit; font-size: 13px; opacity: .7; }
+.link-btn:hover { opacity: 1; }
+.aml-thumb-img { width: 96px; height: 48px; border-radius: 8px; object-fit: cover; display: block; }
+.aml-thumb-none { width: 96px; height: 48px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  padding: 4px; box-sizing: border-box; color: #fff; font-weight: 800; font-size: 11px; text-align: center; line-height: 1.1; overflow: hidden; }
+.aml-table td { vertical-align: middle; }
+.aml-tema-form input[type=text] { max-width: 160px; }
+.aml-tema-form input[type=color] { width: 40px; height: 34px; padding: 0; border: 0; background: none; }
+.aml-tema-icon { display: inline-flex; width: 34px; height: 34px; border-radius: 9px; align-items: center; justify-content: center; color: #fff; }
+.aml-tema-icon .icon { width: 20px; height: 20px; }
+.aml-form textarea { min-height: 70px; }

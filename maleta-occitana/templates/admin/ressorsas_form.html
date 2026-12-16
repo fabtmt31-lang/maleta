@@ -1,0 +1,53 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ 'Modifier' if item else 'Ajouter' }} — Anar mai luènh{% endblock %}
+{% block content %}
+{%- macro val(name, default='') -%}{{ form[name] if form and name in form else (item[name] if item and item[name] is not none else default) }}{%- endmacro %}
+<div class="page-header">
+  <div><div class="page-eyebrow"><a href="{{ url_for('admin.ressorsas_list') }}">Anar mai luènh</a></div>
+  <h1>{{ 'Modifier « ' ~ item.title ~ ' »' if item else 'Ajouter une ressource' }}</h1></div>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="object-form card elev aml-form">
+  <label>Adresse du site
+    <input type="text" inputmode="url" name="url" required maxlength="500" value="{{ val('url') }}" placeholder="https://…">
+    <small class="muted">https:// (ou http://). Sur le site et la démo : bouton « Dobrir lo site » (nouvel onglet) ; partout : un QR code.</small>
+  </label>
+
+  <label>Titre
+    <input type="text" name="title" required maxlength="80" value="{{ val('title') }}" placeholder="ex. Dicod'Òc">
+  </label>
+
+  <div class="field-block"><span class="field-label">Thème</span>
+    {%- set current = ((form.tema_id|int) if form and form.tema_id else (item.tema_id if item else (temas[0].id if temas else 0))) %}
+    <div class="chips">
+      {%- for t in temas %}<label class="chip-radio"><input type="radio" name="tema_id" value="{{ t.id }}" {{ 'checked' if t.id == current }}><span>{{ t.name_oc }}</span></label>{% endfor %}
+      <label class="chip-radio"><input type="radio" name="tema_id" value="" {{ 'checked' if not current }}><span>sans</span></label>
+    </div>
+    <small class="muted"><a href="{{ url_for('admin.ressorsas_list') }}#temas">Gérer les thèmes</a></small>
+  </div>
+
+  <label>Description en occitan
+    <textarea name="desc_oc" rows="3" maxlength="600" placeholder="2 ou 3 lignes.">{{ val('desc_oc') }}</textarea>
+  </label>
+  <label>Description en français
+    <textarea name="desc_fr" rows="3" maxlength="600" placeholder="2 ou 3 lignes.">{{ val('desc_fr') }}</textarea>
+    <small class="muted">Sur la carte : le début de la description occitane ; dans la fiche : les deux.</small>
+  </label>
+
+  <label>Vignette (facultatif)
+    <input type="file" name="thumb" accept=".png,.jpg,.jpeg,.webp,image/*">
+    <small class="muted">png, jpg ou webp, de préférence en largeur (2:1, ex. 800 × 400). Sans vignette : couleur du thème et titre.</small>
+  </label>
+  {%- if item and item.thumb_filename %}
+  <div class="esc-current-thumb"><img class="aml-thumb-img" src="{{ url_for('media_ressorsas', filename=item.thumb_filename) }}" alt="">
+    <label class="checkbox-label"><input type="checkbox" name="clear_thumb" value="1"> Retirer la vignette</label></div>
+  {%- endif %}
+
+  <label class="checkbox-label"><input type="checkbox" name="active" {{ 'checked' if (form.get('active') if form else (item.active if item else True)) }}> Visible</label>
+
+  <div class="form-actions">
+    <button type="submit" class="button">Enregistrer</button>
+    <a class="button btn-secondary" href="{{ url_for('admin.ressorsas_list') }}">Annuler</a>
+  </div>
+</form>
+{% endblock %}

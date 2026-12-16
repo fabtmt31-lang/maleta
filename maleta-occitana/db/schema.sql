@@ -261,6 +261,34 @@ CREATE TABLE IF NOT EXISTS escota_items (
     FOREIGN KEY (rubric_id) REFERENCES escota_rubrics(id) ON DELETE SET NULL
 );
 
+-- v1.95 : « Anar mai luènh » -- ressources pour continuer l'occitan a la maison
+-- (sites, medias, jeux...), classees par theme. Sur la borne (hors ligne) : un
+-- QR code ; sur le site et la demo : le lien. vistas / clics : compteurs.
+CREATE TABLE IF NOT EXISTS ressorsa_temas (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    name_oc     TEXT NOT NULL UNIQUE,
+    name_fr     TEXT NOT NULL DEFAULT '',
+    icon        TEXT NOT NULL DEFAULT 'globe',
+    color       TEXT NOT NULL DEFAULT '#3F7FBF',
+    sort_order  INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS ressorsas (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    tema_id         INTEGER,
+    title           TEXT NOT NULL,
+    desc_oc         TEXT,
+    desc_fr         TEXT,
+    url             TEXT NOT NULL,
+    thumb_filename  TEXT,
+    active          INTEGER NOT NULL DEFAULT 1,
+    sort_order      INTEGER NOT NULL DEFAULT 0,
+    vistas          INTEGER NOT NULL DEFAULT 0,
+    clics           INTEGER NOT NULL DEFAULT 0,
+    created_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (tema_id) REFERENCES ressorsa_temas(id) ON DELETE SET NULL
+);
+
 -- v1.92 : evenements (fete, salon...) -- la borne « s'habille » pendant leurs
 -- dates (bandeau, jeux, theme, recòrds propres). Options en JSON.
 CREATE TABLE IF NOT EXISTS events (

@@ -83,6 +83,10 @@ visiteur doit avoir **sa propre partie**.
   portrait pour les jeux qui s'y prêtent (« Vira lo telefòn » pour les autres),
   bouton « ← », aides clavier masquées, initiales au clavier du téléphone,
   vibrations, « Ajouter à l'écran d'accueil » (PWA).
+- **Anar mai luènh (0.3.0, `docs/proposition-anar-mai-luenh.md`)** : tuile de
+  ressources sur l'occitan (sites, médias, jeux...) classées par thème, fiche
+  en occitan et en français, bouton « Dobrir lo site » + QR code ; vues et
+  liens ouverts comptés. Gérées dans /gestion › Anar mai luènh.
 - **Souris** : clic sur une tuile, une carte, une réponse, un picto = la choisir
   (repris de la démo : `kiosk-demo.js` et la route `/demo/pointer`, **gardée**
   et renommée `/pointer`, sans le panneau « Pausar un objècte »). Clic sur un

@@ -58,6 +58,7 @@ ACTIVITIES = {
     "calandreta_golut": {"label": "Calandreta golut", "group": "calandreta_golut", "scored": True},
     "que_ausisses": {"label": "Qué ausisses ?", "group": "que_ausisses", "scored": True},
     "carta": {"label": "Ont es ?", "group": "carta", "scored": True},
+    "anar_mai_luenh": {"label": "Anar mai luènh", "group": "anar_mai_luenh", "scored": False},
 }
 GROUPS = [
     ("descoberta", "Descoberta (objèctes)", "#2a78d6"),
@@ -72,6 +73,7 @@ GROUPS = [
     ("calandreta_golut", "Calandreta golut", "#9c6b30"),
     ("que_ausisses", "Qué ausisses ?", "#c2467a"),
     ("carta", "Ont es ?", "#3c8a8f"),
+    ("anar_mai_luenh", "Anar mai luènh", "#8a5a2b"),
 ]
 GROUP_COLOR = {key: color for key, _, color in GROUPS}
 # Parties « jouees » (les consultations d'objets ne sont pas des parties).
@@ -197,6 +199,9 @@ class StatsRecorder:
         if state == "descoberta":
             obj = snap.get("current_object") or {}
             return "descoberta", ("descoberta", obj.get("id"), epoch), obj.get("name_oc") or obj.get("name_fr")
+        if state in ("anar", "anar_detail"):
+            # v1.95 : une visite = de l'ouverture de la liste au retour au menu
+            return "anar_mai_luenh", ("anar_mai_luenh", snap.get("anar_visit")), None
         if state == "escota_play":
             # v1.8 : une ecoute = un element lance (son ou video)
             item = snap.get("escota") or {}

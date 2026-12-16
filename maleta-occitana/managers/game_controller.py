@@ -163,7 +163,7 @@ import threading
 import time
 
 import config
-from managers import escota_manager, records_manager
+from managers import escota_manager, records_manager, ressorsas_manager
 from managers import label_manager, media_manager, object_manager, quiz_manager, vertadier_manager, village_manager
 
 logger = logging.getLogger(__name__)
@@ -200,6 +200,9 @@ STATE_ESCOTA = "escota"
 STATE_ESCOTA_PLAY = "escota_play"
 ESCOTA_PAUSE_IDLE_SECONDS = 180   # en pause, retour au menu apres 3 min
 ESCOTA_SEEK_SECONDS = 10
+# v1.95 : « Anar mai luènh » -- liste des ressources (filtre par theme) puis fiche
+STATE_ANAR = "anar"
+STATE_ANAR_DETAIL = "anar_detail"
 # v1.9 : Calandreta golut (l'alouette attrape les dessins qui tombent) et
 # Qué ausisses ? (ecouter un mot, choisir l'image ou poser l'objet)
 STATE_GOLUT = "golut"
@@ -293,6 +296,7 @@ MENU_ACTIVITIES = [
     {"id": "que_ausisses", "label_oc": "Qué ausisses ?", "label_fr": "Écoute et choisis"},
     {"id": "carta", "label_oc": "Ont es ?", "label_fr": "Trouve le lieu"},
     {"id": "escota_occitan", "label_oc": "Escota occitan", "label_fr": "Sons et vidéos"},
+    {"id": "anar_mai_luenh", "label_oc": "Anar mai luènh", "label_fr": "Pour aller plus loin"},
 ]
 
 # Libelles des jeux qui ne sont plus des tuiles (admin, statistiques).
@@ -491,6 +495,7 @@ class GameController:
         self.golut = None  # v1.9 : {id, rounds, items, duration, jump}
         self.carta = None  # v1.94 : Ont es ?
         self.qa = None     # v1.9 : {mode, words, index, choices, cursor, score, feedback, show_word}
+        self.anar = None  # v1.95 : {items, temas, tema_index, selected_index, detail}
         self.escota = None  # v1.8 : {items, rubrics, rubric_index, selected_index, playing, paused}
         self.quiz = None  # dict {questions, index, score, feedback} pendant une manche -- v0.8
         # v1.3 : jeu cache en cours (STATE_EXTERNE). `external` : infos
@@ -888,6 +893,22 @@ class GameController:
                 self._play_escota()
             elif action == "back":
                 self.go_to_menu()
+
+        elif state == STATE_ANAR:
+            if action in ("left", "right"):
+                self._move_anar(-1 if action == "left" else 1)
+            elif action in ("up", "down"):
+                self._move_anar_tema(-1 if action == "up" else 1)
+            elif action == "select":
+                self._open_anar_detail()
+            elif action == "back":
+                self.go_to_menu()
+
+        elif state == STATE_ANAR_DETAIL:
+            if action in ("left", "right"):
+                self._move_anar(-1 if action == "left" else 1, detail=True)
+            elif action in ("select", "back"):
+                self._anar_back_to_list()
 
         elif state == STATE_ESCOTA_PLAY:
             if action == "select":
@@ -1472,6 +1493,144 @@ class GameController:
                     return
             self._escota_toggle_pause()
 
+    # --- v1.95 : Anar mai luènh -------------------------------------------------------
+
+    def open_anar(self):
+        with self.app.app_context():
+            items = ressorsas_manager.kiosk_items()
+        if not items:
+            self.go_to_menu(notice="Anar mai luènh : pas encara de ressorsa.")
+            return
+        temas = []
+        for item in items:
+            if item["tema_id"] and all(t["id"] != item["tema_id"] for t in temas):
+                temas.append({"id": item["tema_id"], "name": item["tema"], "name_fr": item["tema_fr"],
+                              "icon": item["icon"]})
+        self._cancel_all_timers()
+        with self._lock:
+            self._bump_epoch_locked()
+            self.state = STATE_ANAR
+            self.anar = {"items": items, "temas": temas, "tema_index": 0, "selected_index": 0, "visit": self._epoch}
+        self._broadcast_state()
+        self._reset_idle_timer()
+
+    def _anar_visible_locked(self):
+        anar = self.anar
+        if not anar:
+            return []
+        if anar["tema_index"] == 0:
+            return anar["items"]
+        tema_id = anar["temas"][anar["tema_index"] - 1]["id"]
+        return [i for i in anar["items"] if i["tema_id"] == tema_id]
+
+    def _move_anar(self, delta, detail=False):
+        with self._lock:
+            if self.anar is None:
+                return
+            count = len(self._anar_visible_locked())
+            self.anar["selected_index"] = (self.anar["selected_index"] + delta) % max(1, count)
+            item = self._anar_visible_locked()[self.anar["selected_index"]] if detail and count else None
+        if item:
+            self._count_anar(item["id"], "vistas")
+        self._broadcast_state()
+        self._reset_idle_timer()
+
+    def _move_anar_tema(self, delta):
+        with self._lock:
+            if self.anar is None or not self.anar["temas"]:
+                return
+            self.anar["tema_index"] = (self.anar["tema_index"] + delta) % (len(self.anar["temas"]) + 1)
+            self.anar["selected_index"] = 0
+        self._broadcast_state()
+        self._reset_idle_timer()
+
+    def select_anar(self, index):
+        """Clic / toucher sur une carte : ouvre sa fiche."""
+        with self._dispatch_lock:
+            with self._lock:
+                if self.state not in (STATE_ANAR, STATE_ANAR_DETAIL) or self.anar is None:
+                    return
+                if not 0 <= index < len(self._anar_visible_locked()):
+                    return
+                self.anar["selected_index"] = index
+            self._open_anar_detail()
+
+    def select_anar_tema(self, tema_index):
+        with self._dispatch_lock:
+            with self._lock:
+                if self.state != STATE_ANAR or self.anar is None:
+                    return
+                if not 0 <= tema_index <= len(self.anar["temas"]):
+                    return
+                self.anar["tema_index"] = tema_index
+                self.anar["selected_index"] = 0
+            self._broadcast_state()
+            self._reset_idle_timer()
+
+    def anar_back(self):
+        """Bouton « Tornar a la lista » de la fiche (souris, toucher)."""
+        with self._dispatch_lock:
+            if self.state == STATE_ANAR_DETAIL:
+                self._anar_back_to_list()
+
+    def _open_anar_detail(self):
+        with self._lock:
+            if self.anar is None:
+                return
+            visible = self._anar_visible_locked()
+            if not visible:
+                return
+            item = visible[min(self.anar["selected_index"], len(visible) - 1)]
+            self._bump_epoch_locked()
+            self.state = STATE_ANAR_DETAIL
+        self._count_anar(item["id"], "vistas")
+        self._broadcast_state()
+        # le temps de scanner le QR code avec son telephone
+        self._reset_idle_timer(max(90, self.ui.get("return_seconds") or config.IDLE_TIMEOUT_SECONDS))
+
+    def _anar_back_to_list(self):
+        with self._lock:
+            if self.anar is None:
+                return
+            self._bump_epoch_locked()
+            self.state = STATE_ANAR
+        self._broadcast_state()
+        self._reset_idle_timer()
+
+    def anar_clic(self, item_id):
+        """Lien « Dobrir lo site » ouvert (site en ligne, demo)."""
+        with self._lock:
+            known = any(i["id"] == item_id for i in (self.anar or {}).get("items", []))
+        if known:
+            self._count_anar(item_id, "clics")
+
+    def _count_anar(self, item_id, what):
+        try:
+            with self.app.app_context():
+                ressorsas_manager.count(item_id, what)
+        except Exception:  # un compteur ne doit jamais bloquer l'ecran
+            logger.exception("Anar mai luènh : compteur %s", what)
+
+    def _anar_payload(self, state):
+        with self._lock:
+            anar = dict(self.anar or {})
+            visible = self._anar_visible_locked() if self.anar else []
+        if not anar:
+            return {"state": STATE_MENU, "activities": MENU_ACTIVITIES, "selected_index": 0, "notice": None}
+        selected = min(anar["selected_index"], max(0, len(visible) - 1))
+        payload = {
+            "state": state,
+            "temas": [{"id": 0, "name": "Tot", "name_fr": "Tout", "icon": None, "count": len(anar["items"])}]
+            + [dict(t, count=sum(1 for i in anar["items"] if i["tema_id"] == t["id"])) for t in anar["temas"]],
+            "tema_index": anar["tema_index"],
+            "items": visible,
+            "selected_index": selected,
+            "links": bool(config.WEB_MODE or config.DEMO_MODE),
+        }
+        if state == STATE_ANAR_DETAIL and visible:
+            payload["item"] = visible[selected]
+        return payload
+
     def _escota_payload(self, state):
         with self._lock:
             esc = dict(self.escota or {})
@@ -1713,6 +1872,7 @@ class GameController:
             self.initials = None
             self.records_view = None
             self.escota = None
+            self.anar = None
             self.golut = None
             self.qa = None
             self.carta = None
@@ -1974,6 +2134,8 @@ class GameController:
             self._open_quiz_players()
         elif activity_id == "escota_occitan":
             self.open_escota()
+        elif activity_id == "anar_mai_luenh":
+            self.open_anar()
         elif activity_id == "calandreta_golut":
             self.start_golut()
         elif activity_id == "que_ausisses":
@@ -3112,6 +3274,7 @@ class GameController:
                 if self.carta else None,
                 "escota": {"id": self.escota["playing"]["id"], "title": self.escota["playing"]["title"]}
                 if self.escota and self.escota.get("playing") else None,
+                "anar_visit": self.anar.get("visit") if self.anar else None,
             }
 
     def get_state_payload(self):
@@ -3215,6 +3378,9 @@ class GameController:
 
         if state in (STATE_ESCOTA, STATE_ESCOTA_PLAY):
             return self._escota_payload(state)
+
+        if state in (STATE_ANAR, STATE_ANAR_DETAIL):
+            return self._anar_payload(state)
 
         if state in (STATE_GOLUT, STATE_GOLUT_FIN):
             return self._golut_payload(state)

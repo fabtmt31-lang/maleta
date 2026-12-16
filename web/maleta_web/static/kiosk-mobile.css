@@ -219,3 +219,36 @@
 .web-compact [data-template] .fin-content, .web-compact .fin-content:not(:has(.starburst)) { padding-top: 18px; padding-bottom: 18px; gap: 6px; }
 .web-compact .fin-content:not(:has(.starburst)) .fin-title { font-size: 46px; }
 .web-compact .fin-content:not(:has(.starburst)) .fin-score-value { font-size: 72px; }
+
+/* --- 0.3.0 : Anar mai luènh ---------------------------------------------------- */
+.web-tactile .aml-head > div:first-child { margin-left: calc(var(--mob-b) - var(--mob-pad)); min-height: 52px; }
+.web-tactile .aml-menu-btn, .web-tactile .aml-hints, .web-tactile .aml-qr, .web-tactile .aml-actions-foot .hint { display: none !important; }
+.web-tactile .aml-btn { min-height: 48px; }
+.web-compact .aml-stage { padding: 18px 40px 14px; gap: 10px; }
+.web-compact .aml-title { font-size: 34px; }
+.web-compact .aml-sub { font-size: 16px; }
+.web-compact .aml-detail { grid-template-columns: 340px minmax(0, 1fr); gap: 22px; padding: 20px; }
+.web-compact .aml-d-title { font-size: 34px; }
+.web-compact .aml-d-oc { font-size: 18px; }
+.web-compact .aml-d-fr { font-size: 16px; }
+.web-portrait .aml-stage { padding: 18px 20px 20px; gap: 14px; }
+.web-portrait .aml-head { flex-direction: column; gap: 10px; }
+.web-portrait .aml-title { font-size: 36px; }
+.web-portrait .aml-sub { font-size: 16px; }
+.web-portrait .aml-chips { flex-wrap: nowrap; overflow-x: auto; margin-right: -20px; padding-right: 20px; scrollbar-width: none; }
+.web-portrait .aml-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.web-portrait .aml-card { flex-direction: row; }
+.web-portrait .aml-card .aml-thumb { width: 160px; aspect-ratio: auto; border-bottom: 0; border-right: 3px solid var(--a-ink); flex-direction: column; gap: 4px; }
+.web-portrait .aml-card .aml-thumb-name { font-size: 16px; overflow-wrap: normal; }
+.web-portrait .aml-card .aml-thumb > .aml-ic { font-size: 24px; }
+.web-portrait .aml-card .aml-badge { left: 6px; top: 6px; font-size: 10px; padding: 2px 7px; }
+.web-portrait .aml-card .aml-badge ~ .aml-thumb-name { margin-top: 14px; }
+.web-portrait .aml-body { flex: 1; padding: 10px 12px; }
+.web-portrait .aml-name { font-size: 19px; }
+.web-portrait .aml-desc { font-size: 15px; }
+.web-portrait .aml-detail { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 18px; width: calc(100% - 28px); max-height: calc(100% - 28px); overflow-y: auto; }
+.web-portrait .aml-d-title { font-size: 36px; }
+.web-portrait .aml-d-oc { font-size: 19px; }
+.web-portrait .aml-d-fr { font-size: 17px; }
+.web-portrait .aml-actions { width: 100%; }
+.web-portrait .aml-actions .aml-btn { flex: 1; padding: 14px; font-size: 19px; }

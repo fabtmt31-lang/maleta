@@ -34,6 +34,7 @@ const screens = {
   quizFin: document.getElementById("screen-quiz-fin"),
   escota: document.getElementById("screen-escota"),
   escotaPlay: document.getElementById("screen-escota-play"),
+  anar: document.getElementById("screen-anar"),
   golut: document.getElementById("screen-golut"),
   golutFin: document.getElementById("screen-golut-fin"),
   qa: document.getElementById("screen-qa"),
@@ -284,6 +285,8 @@ function renderState(payload) {
     showQuiz(payload);
   } else if (payload.state === "quiz_fin") {
     showQuizFin(payload);
+  } else if (payload.state === "anar" || payload.state === "anar_detail") {
+    showAnar(payload);
   } else if (payload.state === "escota") {
     showEscota(payload);
   } else if (payload.state === "escota_play") {
@@ -1341,6 +1344,18 @@ window.addEventListener("keydown", (event) => {
   fetch("/externe/quitter", { method: "POST" });
 }, true);
 
+// v1.95 : Anar mai luènh -- sur le site / la demo, Entree (ou Espace) sur la
+// fiche ouvre le lien (le navigateur ne l'accepte que pendant l'appui).
+window.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  if (screens.anar.classList.contains("hidden") || $("anar-detail").classList.contains("hidden")) return;
+  const link = $("anar-d-open");
+  if (!link || link.classList.contains("hidden") || event.repeat || event.ctrlKey || event.altKey) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  link.click();
+}, true);
+
 // v1.8 : saisie directe des initiales au clavier (lettres A-Z, Retour arriere)
 let typedInitials = "";
 window.addEventListener("keydown", (event) => {
@@ -1656,3 +1671,150 @@ function stopEscota() {
     el.load();
   });
 }
+
+
+// --- v1.95 : Anar mai luènh -----------------------------------------------------
+//
+// Liste des ressources (filtre par theme) et fiche : grande vignette,
+// description occitan + francais, QR code (genere ici, static/js/qrcode.js,
+// aucun service exterieur) et, sur le site / la demo, le lien « Dobrir lo site ».
+const ANAR_ICONS = {
+  tv: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 3l4 3 4-3M8 21h8"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9s1.2-6.4 3.8-9z"/>',
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
+  dice: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/>',
+  music: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  speaker: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/>',
+  people: '<circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="8" r="3"/><path d="M2.5 20c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5"/>',
+  map: '<path d="M9 4.5L3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5z"/><path d="M9 4.5v13M15 6.5v13"/>',
+  external: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+};
+function anarIcon(name) {
+  const span = document.createElement("span");
+  span.className = "aml-ic";
+  span.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ANAR_ICONS[name] || ANAR_ICONS.globe) + "</svg>";
+  return span;
+}
+function anarPost(what, data) {
+  return fetch("/anar/" + what, { method: "POST", headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify(data || {}) });
+}
+function anarThumb(item, cls) {
+  const box = document.createElement("div");
+  box.className = cls;
+  box.style.setProperty("--aml-color", item.color || "#3F7FBF");
+  if (item.thumb) {
+    const img = document.createElement("img");
+    img.src = item.thumb;
+    img.alt = "";
+    box.appendChild(img);
+  } else {
+    const name = document.createElement("span");
+    name.className = "aml-thumb-name";
+    name.textContent = item.title;
+    box.append(anarIcon(item.icon), name);
+  }
+  return box;
+}
+function anarBadge(item) {
+  const badge = document.createElement("span");
+  badge.className = "aml-badge";
+  badge.append(anarIcon(item.icon), document.createTextNode(item.tema || ""));
+  badge.classList.toggle("hidden", !item.tema);
+  return badge;
+}
+function anarQr(url) {
+  const box = $("anar-d-qr");
+  box.innerHTML = "";
+  if (typeof qrcode !== "function") return;
+  try {
+    const qr = qrcode(0, "M");
+    qr.addData(new URL(url).href);
+    qr.make();
+    box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+  } catch (err) {
+    console.error("[anar] QR code :", err);
+  }
+}
+let anarItemId = null;
+function showAnar(payload) {
+  showOnly("anar");
+  const chips = $("anar-chips");
+  chips.innerHTML = "";
+  (payload.temas || []).forEach((tema, index) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "aml-chip" + (index === payload.tema_index ? " selected" : "");
+    if (tema.icon) chip.appendChild(anarIcon(tema.icon));
+    const count = document.createElement("small");
+    count.textContent = tema.count;
+    chip.append(document.createTextNode(tema.name), count);
+    chip.addEventListener("click", () => anarPost("tema", { index }));
+    chips.appendChild(chip);
+  });
+  const grid = $("anar-grid");
+  grid.innerHTML = "";
+  (payload.items || []).forEach((item, index) => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "aml-card" + (index === payload.selected_index ? " selected" : "");
+    const thumb = anarThumb(item, "aml-thumb");
+    thumb.appendChild(anarBadge(item));
+    const body = document.createElement("span");
+    body.className = "aml-body";
+    const name = document.createElement("span");
+    name.className = "aml-name";
+    name.textContent = item.title;
+    const desc = document.createElement("span");
+    desc.className = "aml-desc";
+    desc.textContent = item.desc_oc || item.desc_fr;
+    const host = document.createElement("span");
+    host.className = "aml-host";
+    host.append(anarIcon("external"), document.createTextNode(item.host));
+    body.append(name, desc, host);
+    card.append(thumb, body);
+    card.addEventListener("click", () => anarPost("select", { index }));
+    grid.appendChild(card);
+  });
+  const selected = grid.querySelector(".aml-card.selected");
+  if (selected) selected.scrollIntoView({ block: "nearest" });
+
+  const detail = $("anar-detail");
+  const item = payload.state === "anar_detail" ? payload.item : null;
+  detail.classList.toggle("hidden", !item);
+  if (!item) { anarItemId = null; return; }
+  const thumbBox = $("anar-d-thumb");
+  thumbBox.innerHTML = "";
+  thumbBox.appendChild(anarThumb(item, "aml-thumb aml-thumb-big"));
+  const tema = $("anar-d-tema");
+  tema.innerHTML = "";
+  tema.append(anarIcon(item.icon), document.createTextNode(item.tema || ""));
+  tema.classList.toggle("hidden", !item.tema);
+  $("anar-d-title").textContent = item.title;
+  $("anar-d-oc").textContent = item.desc_oc;
+  $("anar-d-fr").textContent = item.desc_fr;
+  $("anar-d-oc").classList.toggle("hidden", !item.desc_oc);
+  $("anar-d-fr").classList.toggle("hidden", !item.desc_fr);
+  const host = $("anar-d-host");
+  host.innerHTML = "";
+  host.append(anarIcon("external"), document.createTextNode(item.host));
+  const link = $("anar-d-open");
+  link.href = item.url;
+  link.dataset.id = item.id;
+  link.classList.toggle("hidden", !payload.links);
+  if (anarItemId !== item.id) {
+    anarItemId = item.id;
+    anarQr(item.url);
+  }
+}
+document.addEventListener("DOMContentLoaded", () => {
+  const link = $("anar-d-open");
+  if (link) link.addEventListener("click", () => anarPost("clic", { id: Number(link.dataset.id) }));
+  const back = $("anar-d-back");
+  if (back) back.addEventListener("click", (e) => { e.stopPropagation(); anarPost("back"); });
+  const menu = $("anar-menu-btn");
+  if (menu) menu.addEventListener("click", () => fetch("/dev/action/back", { method: "POST" }));
+  const veil = $("anar-detail");
+  if (veil) veil.addEventListener("click", (e) => { if (e.target === veil) anarPost("back"); });
+});

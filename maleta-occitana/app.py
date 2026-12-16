@@ -236,6 +236,11 @@ def _finish_app(app, socketio, game_controller, admin_state):
         """v1.8 : sons et videos d'Escota occitan."""
         return send_from_directory(config.ESCOTA_DIR, filename)
 
+    @app.route("/media/ressorsas/<path:filename>")
+    def media_ressorsas(filename):
+        """v1.95 : vignettes d'« Anar mai luènh »."""
+        return send_from_directory(config.RESSORSAS_DIR, filename)
+
     @app.route("/media/carta/<path:filename>")
     def media_carta(filename):
         return send_from_directory(config.CARTA_DIR, filename)

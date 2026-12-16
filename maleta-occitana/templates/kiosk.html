@@ -264,7 +264,7 @@
 
   <!-- Icones des tuiles (clonees par kiosk.js, une par MENU_ACTIVITIES[].id). -->
   <template id="tile-icons">
-    {%- for activity_id in ['troba_objecte', 'vertadier', 'duel_occitan', 'memoria', 'memoria_vilatge', 'quiz_calandreta', 'calandreta_golut', 'que_ausisses', 'carta', 'escota_occitan', 'arcade'] %}
+    {%- for activity_id in ['troba_objecte', 'vertadier', 'duel_occitan', 'memoria', 'memoria_vilatge', 'quiz_calandreta', 'calandreta_golut', 'que_ausisses', 'carta', 'escota_occitan', 'anar_mai_luenh', 'arcade'] %}
     <span data-icon="{{ activity_id }}">{{ m.icon(activity_id, sw=(1.8 if template == 'nuech' else 2.4)) }}</span>
     {%- endfor %}
     <span data-icon="_fallback">{{ m.icon('_fallback') }}</span>
@@ -564,6 +564,53 @@
     </div>
   </section>
 
+  <!-- ============ v1.95 : Anar mai luènh (ressources, puis fiche) ============ -->
+  <section id="screen-anar" class="screen hidden">
+    <div class="stage aml-stage">
+      <header class="aml-head">
+        <div>
+          <div class="aml-eyebrow">{{ m.icon('anar_mai_luenh', sw=2.4) }} La Maleta occitana</div>
+          <h1 class="aml-title">Anar mai luènh</h1>
+          <p class="aml-sub">Per contunhar en occitan a l'ostal · <span>Pour continuer en occitan à la maison</span></p>
+        </div>
+        {%- if web_mode or demo_mode %}
+        <button type="button" class="aml-btn aml-menu-btn" id="anar-menu-btn">{{ m.icon('back', sw=2.6) }}<span>Tornar al menú</span></button>
+        {%- endif %}
+      </header>
+      <div class="aml-bar">
+        <div class="aml-chips" id="anar-chips"></div>
+        <div class="aml-hints hints">
+          <span class="hint">{{ m.key('◀▶') }}<span>causir</span></span>
+          <span class="hint">{{ m.key('▲▼') }}<span>tèma</span></span>
+          <span class="hint">{{ m.key(action_labels.select, cls='key-accent') }}<span>veire</span></span>
+          <span class="hint">{{ m.key(action_labels.back) }}<span>menú</span></span>
+        </div>
+      </div>
+      <div class="aml-grid" id="anar-grid"></div>
+      <div class="aml-veil hidden" id="anar-detail">
+        <div class="aml-detail">
+          <div class="aml-d-thumb" id="anar-d-thumb"></div>
+          <div class="aml-d-body">
+            <span class="aml-badge" id="anar-d-tema"></span>
+            <h2 class="aml-d-title" id="anar-d-title"></h2>
+            <p class="aml-d-oc" id="anar-d-oc"></p>
+            <p class="aml-d-fr" id="anar-d-fr"></p>
+            <div class="aml-host" id="anar-d-host"></div>
+            <div class="aml-actions">
+              <a class="aml-btn aml-primary hidden" id="anar-d-open" target="_blank" rel="noopener noreferrer">{{ m.icon('external', sw=2.4) }}<span>Dobrir lo site</span></a>
+              <div class="aml-qr"><div class="aml-qr-code" id="anar-d-qr"></div>
+                <span>Escaneja lo còdi amb ton telefòn<small>Scanne le code avec ton téléphone</small></span></div>
+            </div>
+            <div class="aml-actions aml-actions-foot">
+              <button type="button" class="aml-btn" id="anar-d-back">{{ m.icon('back', sw=2.6) }}<span>Tornar a la lista</span></button>
+              <span class="hint">{{ m.key('◀▶') }}<span>autra</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ Quiz Calandreta (3 reponses) ============ -->
   <section id="screen-quiz" class="screen hidden">
     <div class="stage qscreen q-quiz">
@@ -763,6 +810,7 @@
   </script>
   <div class="sound-toast hidden" id="sound-toast" role="status" aria-live="polite"></div>
   <script src="{{ url_for('static', filename='js/kiosk-jocs-v19.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/qrcode.js') }}"></script>
   <script src="{{ url_for('static', filename='js/kiosk-carta.js') }}"></script>
   <script src="{{ url_for('static', filename='js/kiosk.js') }}"></script>
   {%- if not web_mode %}
