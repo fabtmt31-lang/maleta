@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="oc"><head><meta charset="utf-8"><title>Anar mai luènh — maquette</title>
+<link rel="stylesheet" href="../../../../maleta-occitana/static/css/fonts.css">
+<link rel="stylesheet" href="../../../../maleta-occitana/static/css/kiosk-base.css">
+<link rel="stylesheet" href="../../../../maleta-occitana/static/css/kiosk-senhal.css">
+<style>
+html, body { margin: 0; overflow: hidden; }
+.stage { transform: none; }
+.icon { width: 1em; height: 1em; }
+/* --- Ecran « Anar mai luènh » (proposition) --- */
+.aml { padding: 26px 48px 22px; gap: 14px; }
+.aml-bar { display: flex; align-items: center; gap: 18px; } .aml-bar .aml-chips { flex: 1; }
+.aml-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+.aml-eyebrow { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; font-size: 16px; }
+.aml-eyebrow .icon { width: 22px; height: 22px; color: var(--r); }
+.aml-title { margin: 4px 0 0; font-family: var(--display); font-weight: 900; font-size: 42px; line-height: 1; letter-spacing: -.02em; }
+.aml-sub { margin: 4px 0 0; font-size: 18px; font-weight: 600; color: var(--soft); }
+.aml-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.aml-chip { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: 999px; border: 3px solid var(--ink);
+  background: rgba(255,255,255,.35); font-weight: 800; font-size: 17px; white-space: nowrap; }
+.aml-chip .icon { width: 18px; height: 18px; }
+.aml-chip.selected { background: var(--ink); color: var(--y); }
+.aml-chip small { font-size: 13px; opacity: .7; }
+.aml-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; align-content: start; padding: 6px 4px; overflow: hidden; }
+.aml-card { position: relative; display: flex; flex-direction: column; border: 3px solid var(--ink); border-radius: 20px; background: var(--cream);
+  box-shadow: 5px 5px 0 var(--ink); overflow: hidden; }
+.aml-card.selected { outline: 6px solid var(--r); outline-offset: 2px; transform: translateY(-3px) rotate(-.6deg); }
+.aml-thumb { position: relative; aspect-ratio: 2.3 / 1; display: flex; align-items: center; justify-content: center; border-bottom: 3px solid var(--ink);
+  font-family: var(--display); font-weight: 900; color: #fff; font-size: 34px; letter-spacing: -.02em; text-align: center; padding: 8px; }
+.aml-thumb .ph { position: absolute; right: 8px; bottom: 6px; font: 700 11px var(--body); opacity: .7; letter-spacing: 0; }
+.aml-badge { position: absolute; left: 10px; top: 10px; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px;
+  background: var(--ink); color: var(--y); font: 800 12px var(--body); text-transform: uppercase; letter-spacing: .06em; }
+.aml-badge .icon { width: 13px; height: 13px; }
+.aml-body { display: flex; flex-direction: column; gap: 5px; padding: 12px 14px 14px; }
+.aml-name { font-family: var(--display); font-weight: 800; font-size: 20px; line-height: 1.1; }
+.aml-desc { font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--soft); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.aml-host { display: flex; align-items: center; gap: 5px; margin-top: 2px; font-size: 13px; font-weight: 800; color: var(--r); }
+.aml-host .icon { width: 14px; height: 14px; }
+.aml-foot { display: flex; align-items: center; gap: 22px; }
+.aml-foot .grow { flex: 1; }
+.aml-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border: 3px solid var(--ink); border-radius: 999px; background: var(--cream);
+  font-weight: 800; font-size: 16px; box-shadow: 3px 3px 0 var(--ink); }
+.aml-btn.primary { background: var(--r); color: var(--cream); }
+.aml-btn .icon { width: 18px; height: 18px; }
+/* detail */
+.aml-veil { position: absolute; inset: 0; background: rgba(28,18,16,.55); display: flex; align-items: center; justify-content: center; z-index: 5; }
+.aml-detail { width: 1000px; display: grid; grid-template-columns: 440px minmax(0,1fr); gap: 30px; padding: 26px; border: 4px solid var(--ink);
+  border-radius: 28px; background: var(--cream); box-shadow: 12px 12px 0 var(--ink); }
+.aml-detail .aml-thumb { border: 3px solid var(--ink); border-radius: 18px; font-size: 54px; }
+.aml-detail h2 { margin: 6px 0 0; font-family: var(--display); font-weight: 900; font-size: 44px; line-height: 1.02; }
+.aml-detail p { margin: 12px 0 0; font-size: 19px; font-weight: 600; line-height: 1.5; }
+.aml-detail .aml-badge { position: static; }
+.aml-actions { display: flex; align-items: center; gap: 22px; margin-top: 22px; }
+.aml-qr { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 700; color: var(--soft); line-height: 1.3; }
+.aml-qr img { width: 96px; height: 96px; padding: 6px; background: #fff; border: 3px solid var(--ink); border-radius: 12px; }
+/* tuile du menu */
+.tile-new { position: absolute; left: -6px; top: -12px; padding: 3px 10px; border-radius: 999px; background: var(--ink); color: var(--y); font: 800 12px var(--body); transform: rotate(-4deg); }
+/* telephone portrait (scene 540 de large) */
+.phone .aml { padding: 18px 20px; gap: 14px; }
+.phone .aml-head { flex-direction: column; align-items: stretch; gap: 14px; }
+.phone .aml-head > div:first-child { padding-left: 66px; min-height: 50px; }
+.phone .aml-title { font-size: 34px; }
+.phone .aml-sub { font-size: 16px; }
+.phone .aml-bar { margin-right: -20px; } .phone .aml-chips { flex-wrap: nowrap; overflow: hidden; margin-right: -20px; }
+.phone .aml-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.phone .aml-card { flex-direction: row; }
+.phone .aml-thumb { width: 150px; flex: none; aspect-ratio: auto; border-bottom: 0; border-right: 3px solid var(--ink); font-size: 18px; }
+.phone .aml-detail .aml-thumb { width: auto; aspect-ratio: 2 / 1; border: 3px solid var(--ink); font-size: 44px; }
+.phone .aml-badge { left: 6px; top: 6px; font-size: 10px; padding: 2px 7px; }
+.phone .aml-body { min-width: 0; padding: 10px 12px; }
+.phone .aml-name { font-size: 18px; }
+.phone .aml-desc { font-size: 14px; }
+.phone .aml-detail { width: 500px; grid-template-columns: minmax(0,1fr); gap: 16px; padding: 18px; }
+.phone .aml-detail h2 { font-size: 34px; }
+.phone .aml-detail p { font-size: 17px; }
+.phone .aml-actions .aml-btn { flex: 1; justify-content: center; padding: 14px; font-size: 18px; }
+.mob-back { position: absolute; z-index: 9; left: 14px; top: 14px; width: 60px; height: 60px; border-radius: 50%; border: 3px solid var(--ink);
+  background: var(--cream); box-shadow: 3px 4px 0 var(--ink); display: flex; align-items: center; justify-content: center; }
+.mob-back svg { width: 32px; height: 32px; }
+</style></head>
+<body><div id="root"></div>
+<script>
+const I = {
+  compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  tv: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 3l4 3 4-3M8 21h8"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9s1.2-6.4 3.8-9z"/>',
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
+  dice: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/>',
+  music: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  check: '<path d="M4 12.5l5 5L20 6.5"/>', cards: '<rect x="3" y="5" width="10" height="14" rx="2"/><path d="M15 5.5l4.2 1.1a2 2 0 0 1 1.4 2.4l-2.6 9.7a2 2 0 0 1-2.4 1.4L15 19.8"/>',
+  question: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 1 1 3.7 2.4c-.7.3-1.2.9-1.2 1.6v.5"/><path d="M12 17.2h.01"/>',
+  bird: '<circle cx="12" cy="9" r="3"/><path d="M14.8 8.6l4 .4-4 1.4"/><path d="M10 11.5C6 11.5 4 14 4 16.5S7 20 11 20s6-2 6-5c0-1.4-.6-2.6-1.6-3.4"/>',
+  ear: '<path d="M6.5 9a5.5 5.5 0 0 1 11 0c0 3-2.5 4-3.2 6.2-.5 1.6-1.2 3.3-3.3 3.3A2.8 2.8 0 0 1 8.2 16"/>',
+  map: '<path d="M9 4.5L3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5z"/><path d="M9 4.5v13M15 6.5v13"/>',
+  speaker: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>', trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M12 13v4M8 20h8"/>',
+  full: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+};
+const ic = (n, sw = 2.2) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
+const THEMES = [["tot", "Tot", null], ["media", "Mèdias", "tv"], ["linha", "En linha", "globe"], ["aprene", "Aprene", "book"], ["jocs", "Jòcs", "dice"], ["musica", "Musica", "music"]];
+const TH = Object.fromEntries(THEMES.map(t => [t[0], t]));
+const R = [
+  ["media", "Òc Tele", "La télévision en occitan : magazines, reportages, dessins animés et émissions pour les enfants.", "oc-tele.eu", "#B3141C", "ÒC TELE"],
+  ["linha", "Dicod'Òc", "Les dictionnaires occitan ⇄ français du Congrès permanent de la lenga occitana, en ligne et gratuits.", "locongres.org", "#1F6B3A", "DICOD'ÒC"],
+  ["media", "Jornalet", "Le journal d'actualité entièrement en occitan, mis à jour chaque jour.", "jornalet.com", "#2E5E4E", "JORNALET"],
+  ["linha", "Vidas", "Dictionnaire biographique des femmes et des hommes qui ont fait la culture occitane.", "vidas.occitanie…", "#6B3FA0", "VIDAS"],
+  ["aprene", "Calandreta", "Les écoles associatives bilingues : trouver l'école la plus proche, comprendre la pédagogie.", "calandreta.org", "#C46A12", "CALANDRETA"],
+  ["jocs", "Exemple : un jeu", "Un jeu de société ou un jeu en ligne en occitan (à remplir depuis /gestion).", "exemple.org", "#1C1210", "JÒC"],
+  ["musica", "Exemple : un groupe", "Un groupe, un label ou une radio musicale qui chante en occitan.", "exemple.org", "#3F7FBF", "MUSICA"],
+  ["aprene", "Exemple : des cours", "Des cours pour adultes, en ligne ou près de chez vous.", "exemple.org", "#8A6A0A", "CORSES"],
+];
+function card(r, sel) {
+  const t = TH[r[0]];
+  return `<div class="aml-card ${sel ? "selected" : ""}"><div class="aml-thumb" style="background:${r[4]}">${r[5]}<span class="aml-badge">${ic(t[2], 2.4)}${t[1]}</span><span class="ph">vignette</span></div>
+    <div class="aml-body"><div class="aml-name">${r[1]}</div><div class="aml-desc">${r[2]}</div><div class="aml-host">${ic("ext")}${r[3]}</div></div></div>`;
+}
+function chips(sel) {
+  return `<div class="aml-chips">${THEMES.map(t => `<span class="aml-chip ${t[0] === sel ? "selected" : ""}">${t[2] ? ic(t[2]) : ""}${t[1]} <small>${t[0] === "tot" ? R.length : R.filter(r => r[0] === t[0]).length}</small></span>`).join("")}</div>`;
+}
+function listScreen(o) {
+  const items = o.theme && o.theme !== "tot" ? R.filter(r => r[0] === o.theme) : R;
+  return `<div class="stage aml" style="width:${o.w}px;height:${o.h}px">
+    <div class="deco deco-menu-cross"></div>
+    <div class="aml-head"><div><div class="aml-eyebrow">${ic("compass")} La Maleta occitana</div>
+      <h1 class="aml-title">Anar mai luènh</h1><p class="aml-sub">Pour continuer en occitan à la maison : médias, sites, jeux…</p></div>
+      ${o.phone ? "" : `<div style="align-self:flex-start"><span class="aml-btn">${ic("back")} Tornar al menú</span></div>`}</div>
+    <div class="aml-bar">${chips(o.theme || "tot")}${o.phone ? "" : `<span class="hint"><span class="key">◀▶</span><span>causir</span></span><span class="hint"><span class="key">Entrée</span><span>veire</span></span>`}</div>
+    <div class="aml-grid">${items.slice(0, o.max || 8).map((r, i) => card(r, i === (o.sel ?? 0))).join("")}</div>
+    ${o.detail ? detail(R[o.detail - 1], o.phone) : ""}
+    ${o.phone ? `<span class="mob-back">${ic("back", 2.6)}</span>` : ""}</div>`;
+}
+function detail(r, phone) {
+  const t = TH[r[0]];
+  return `<div class="aml-veil"><div class="aml-detail"><div class="aml-thumb" style="background:${r[4]}">${r[5]}<span class="ph">vignette</span></div>
+    <div><span class="aml-badge">${ic(t[2], 2.4)}${t[1]}</span><h2>${r[1]}</h2><p>${r[2]}</p>
+    <div class="aml-host" style="margin-top:10px;font-size:15px">${ic("ext")}${r[3]}</div>
+    <div class="aml-actions"><span class="aml-btn primary">${ic("ext")} Dobrir lo site</span>
+      ${phone ? "" : `<span class="aml-qr"><img src="qr.svg" alt="">Sus ton telefòn :<br>escaneja lo còdi</span>`}</div>
+    ${phone ? `<div class="aml-actions" style="margin-top:12px"><span class="aml-btn">${ic("back")} Tornar a la lista</span></div>` : `<div class="aml-actions" style="margin-top:14px"><span class="aml-btn">${ic("back")} Tornar a la lista</span></div>`}
+    </div></div></div>`;
+}
+function menu() {
+  const T = [["check", "Ven de l'occitan ?", "Vient de l'occitan ?"], ["cards", "Memòria", "Jeu de mémoire"], ["question", "Quiz", "1 ou 2 joueurs"],
+    ["bird", "Calandreta golut", "Attrape les objets"], ["ear", "Qué ausisses ?", "Écoute et choisis"], ["map", "Ont es ?", "Trouve le lieu"],
+    ["speaker", "Escota occitan", "Sons et vidéos"], ["compass", "Anar mai luènh", "Pour aller plus loin"]];
+  return `<div class="stage menu" style="width:1280px;height:720px"><div class="deco deco-menu-cross"></div>
+    <header class="topbar"><div style="display:flex;align-items:center;gap:12px"><span class="brand-crotz" style="font-size:30px">✠</span><span class="brand-name">La Maleta Occitana</span></div>
+    <div class="menu-extra-icons">${["info", "trophy", "speaker", "full"].map(n => `<span class="icon-btn">${ic(n)}</span>`).join("")}</div></header>
+    <div class="menu-heading"><h1 class="menu-title">Tria un jòc</h1></div>
+    <div class="tiles" style="grid-template-columns:repeat(4,minmax(0,1fr))">${T.map((t, i) => `<div class="tile ${i === 7 ? "selected" : ""}">
+      ${i === 7 ? '<span class="tile-new">Novèl</span>' : ""}<div class="tile-icon" style="display:flex;align-items:center;justify-content:center">${ic(t[0])}</div><span class="tile-num">0${i + 1}</span>
+      <div><div class="tile-label-oc">${t[1]}</div><div class="tile-label-fr">${t[2]}</div></div></div>`).join("")}</div>
+    <div class="menu-foot"><span class="hint" style="margin-left:auto"><span class="key">← ↑ → ↓</span><span>causir</span></span><span class="hint"><span class="key key-accent">Entrée</span><span>validar</span></span></div></div>`;
+}
+const F = {
+  menu: () => menu(),
+  liste: () => listScreen({ w: 1280, h: 720 }),
+  theme: () => listScreen({ w: 1280, h: 720, theme: "media", sel: 0 }),
+  detail: () => listScreen({ w: 1280, h: 720, detail: 2, sel: 1 }),
+  "tel-liste": () => listScreen({ w: 540, h: 1170, phone: true, max: 6 }),
+  "tel-detail": () => listScreen({ w: 540, h: 1170, phone: true, max: 6, detail: 1 }),
+};
+const f = location.hash.slice(1) || "liste";
+document.getElementById("root").innerHTML = F[f]();
+if (f.startsWith("tel")) document.querySelector(".stage").parentElement.classList.add("phone");
+</script></body></html>
