@@ -309,3 +309,17 @@ def test_maj_lecture_de_la_demande(tmp_path):
     os.symlink(secret, tmp_path / "demande")
     assert module.lire_demande() is None
     assert module.version_tuple("0.1.10") > module.version_tuple("0.1.9")
+
+
+def test_records_actifs_par_defaut(web):
+    app, _ = web
+    from managers import settings_manager
+    with app.app_context():
+        games = settings_manager.get_game_settings()
+        assert all(games[g]["records"] for g in settings_manager.RECORD_GAMES if g in games and g != "troba_objecte")
+        settings_manager.set_game_settings("quiz_calandreta", {**games["quiz_calandreta"], "records": False})
+        assert settings_manager.get_game_settings("quiz_calandreta")["records"] is False  # choix de l'admin garde
+    c = app.test_client()
+    c.get("/jeu")
+    party = app.extensions["game_controller"]._all()[0]
+    assert "records" in party.menu_extras

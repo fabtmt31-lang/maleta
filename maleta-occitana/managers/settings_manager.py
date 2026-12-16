@@ -1206,6 +1206,8 @@ def get_game_settings(game_id=None):
         game = dict(defaults)
         if gid in RECORD_GAMES:
             for key, default in RECORD_DEFAULTS.items():
+                if key == "records" and config.WEB_MODE:
+                    default = True  # version web : recòrds actifs par defaut (decision du 16/12/2026)
                 game[key] = bool(saved[key]) if key in saved else default
         if "seconds" in defaults:
             game["seconds"] = _clean_int(saved.get("seconds"), defaults["seconds"], 5, 300,
