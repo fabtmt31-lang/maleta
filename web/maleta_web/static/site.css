@@ -43,3 +43,14 @@ body { font-family: Manrope, system-ui, sans-serif; color: #1C1210; background: 
 .page-back:hover { text-decoration: underline; }
 .page .site-foot { color: #3A302C; margin-top: 26px; height: auto; }
 .page .site-foot a { color: #1C1210; }
+
+/* --- Telephone / tablette (classe posee par shell.html) ----------------------
+   Le jeu occupe tout l'ecran, encoche et barre du bas respectees ; les liens
+   du pied de page sont dans le bouton « i » du menu (kiosk-mobile.js). */
+.tactile .shell { background: #1C1210; }
+.tactile .stage-wrap {
+  position: fixed; inset: 0; display: block;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.tactile #jeu { width: 100%; height: 100%; max-height: none; aspect-ratio: auto; }
+.tactile .site-foot, .tactile .rotate { display: none !important; }

@@ -59,6 +59,9 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/kiosk-base.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/kiosk-' ~ template ~ '.css') }}">
+  {%- if web_mode %}
+  <script src="{{ url_for('maleta_web.static', filename='kiosk-web-tete.js') }}"></script>
+  {%- endif %}
   <script>
     // v1.1 : mise a l'echelle de la scene 1280x720 (voir .stage dans
     // kiosk-base.css). Execute le plus tot possible pour eviter un affichage
@@ -67,7 +70,10 @@
       function layoutStage() {
         var w = window.innerWidth || 1280, h = window.innerHeight || 720;
         var scale, sw, sh;
-        if (w / h >= 1280 / 720) { scale = h / 720; sh = 720; sw = w / scale; }
+        {#- Version web : scene propre aux telephones (web/maleta_web/static/kiosk-web-tete.js). #}
+        var custom = window.maletaStageLayout ? window.maletaStageLayout(w, h) : null;
+        if (custom) { scale = custom.scale; sw = custom.sw; sh = custom.sh; }
+        else if (w / h >= 1280 / 720) { scale = h / 720; sh = 720; sw = w / scale; }
         else { scale = w / 1280; sw = 1280; sh = h / scale; }
         var root = document.documentElement.style;
         root.setProperty("--stage-scale", scale);
@@ -770,6 +776,8 @@
   <script src="{{ url_for('static', filename='js/kiosk-demo.js') }}"></script>
   <script src="{{ url_for('maleta_web.static', filename='kiosk-web.js') }}"></script>
   <script src="{{ url_for('maleta_web.static', filename='kiosk-web-souris.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('maleta_web.static', filename='kiosk-mobile.css') }}">
+  <script src="{{ url_for('maleta_web.static', filename='kiosk-mobile.js') }}"></script>
   {%- elif demo_mode %}
   <!-- v1.2 : version de demo (aucun lecteur NFC) -- panneau pour "poser"
        un objet a la souris (ou touche F2), voir static/js/kiosk-demo.js. -->

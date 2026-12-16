@@ -32,7 +32,7 @@ from maleta_web.parties import COOKIE, PartiesFull, PartyRouter
 
 logger = logging.getLogger(__name__)
 
-WEB_VERSION = "0.1.3"  # archive maleta-web-v<WEB_VERSION>.tar.gz
+WEB_VERSION = "0.2.0"  # archive maleta-web-v<WEB_VERSION>.tar.gz
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 bp = Blueprint("maleta_web", __name__, static_folder="static", static_url_path="/web-static",
@@ -413,6 +413,35 @@ def register(app, socketio, router):
     def robots():
         body = f"User-agent: *\nDisallow: {config.ADMIN_URL_PREFIX}/\nDisallow: /jeu\n"
         return body, 200, {"Content-Type": "text/plain; charset=utf-8"}
+
+    @app.route("/manifest.webmanifest")
+    def manifest():
+        """Appli installable (« Ajouter a l'ecran d'accueil ») : s'ouvre sans barres."""
+        icon = lambda name, size, purpose="any": {  # noqa: E731
+            "src": url_for("maleta_web.static", filename="icones/" + name), "sizes": f"{size}x{size}",
+            "type": "image/png", "purpose": purpose}
+        data = {
+            "name": "La Maleta Occitana", "short_name": "La Maleta", "lang": "oc",
+            "description": "Des jeux pour découvrir l'occitan, en famille ou en classe.",
+            "start_url": "/?app=1", "scope": "/", "id": "/",
+            "display": "fullscreen", "display_override": ["fullscreen", "standalone"], "orientation": "any",
+            "background_color": "#F5C518", "theme_color": "#1C1210",
+            "icons": [icon("icone-192.png", 192), icon("icone-512.png", 512),
+                      icon("icone-masquable-512.png", 512, "maskable")],
+        }
+        response = jsonify(data)
+        response.headers["Content-Type"] = "application/manifest+json"
+        response.headers["Cache-Control"] = "public, max-age=3600"
+        return response
+
+    @app.route("/sw.js")
+    def service_worker():
+        """Le minimum pour etre installable : aucune mise en cache (toujours en ligne)."""
+        body = ("// La Maleta en linha : pas de cache hors ligne, le jeu a besoin du serveur.\n"
+                "self.addEventListener('install', () => self.skipWaiting());\n"
+                "self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));\n")
+        return body, 200, {"Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache",
+                           "Service-Worker-Allowed": "/"}
 
     @app.route("/sante")
     def health():

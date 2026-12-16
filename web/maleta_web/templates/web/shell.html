@@ -22,6 +22,16 @@
     <span>Carte : © contributeurs OpenStreetMap</span>
   </footer>
   <script>
+    // Telephone / tablette : le jeu prend tout l'ecran (site.css, .tactile).
+    (function () {
+      try {
+        if (window.matchMedia("(hover: none) and (pointer: coarse)").matches) document.documentElement.classList.add("tactile");
+      } catch (e) {}
+      // Android : « Installer l'appli » (le jeu, dans le cadre, l'utilise : kiosk-mobile.js).
+      window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.maletaInstallPrompt = e; });
+      window.addEventListener("appinstalled", function () { window.maletaInstallPrompt = null; });
+      if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(function () {});
+    })();
     // Le clavier va toujours au jeu, meme si on a clique a cote du cadre.
     (function () {
       var frame = document.getElementById("jeu");

@@ -66,3 +66,9 @@ html body { cursor: default; }
   background: #1C1210; color: #FFF8E8; border-radius: 14px; padding: 12px 22px; font-weight: 700;
   font-size: clamp(12px, 2vmin, 16px); box-shadow: 0 8px 24px rgba(0,0,0,.25);
 }
+
+/* Recòrds, Escota : la scene garde sa hauteur propre (et non celle de la fenetre). */
+.rec-stage, .esc-stage { height: var(--stage-h, 720px); }
+.rec-stage { justify-content: safe center; }
+.rec-stage .rec-boards { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+.rec-stage .rec-foot, .rec-stage .rec-title, .rec-stage .rec-tabs { flex: none; }

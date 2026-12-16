@@ -6,6 +6,12 @@
   <meta property="og:type" content="website">
   <meta property="og:image" content="{{ url_for('maleta_web.static', filename='maleta-occitana.png', _external=True) }}">
   <meta name="theme-color" content="#1C1210">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="La Maleta">
+  <link rel="apple-touch-icon" href="{{ url_for('maleta_web.static', filename='icones/apple-touch-icon.png') }}">
   <link rel="icon" type="image/svg+xml" href="{{ url_for('maleta_web.static', filename='maleta-occitana.svg') }}">
   <link rel="icon" type="image/png" href="{{ url_for('maleta_web.static', filename='maleta-occitana.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">

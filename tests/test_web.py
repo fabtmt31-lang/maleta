@@ -323,3 +323,32 @@ def test_records_actifs_par_defaut(web):
     c.get("/jeu")
     party = app.extensions["game_controller"]._all()[0]
     assert "records" in party.menu_extras
+
+
+def test_version_mobile(web, tmp_path):
+    """0.2.0 : telephone (scene propre, plein ecran, PWA) ; la borne n'en charge rien."""
+    app, _ = web
+    c = app.test_client()
+    jeu = c.get("/jeu").get_data(as_text=True)
+    assert "kiosk-web-tete.js" in jeu and "kiosk-mobile.js" in jeu and "kiosk-mobile.css" in jeu
+    assert "window.maletaStageLayout" in jeu
+    shell = c.get("/").get_data(as_text=True)
+    assert 'rel="manifest"' in shell and "/sw.js" in shell and "apple-touch-icon" in shell
+    man = c.get("/manifest.webmanifest")
+    assert man.status_code == 200 and "manifest" in man.content_type
+    data = man.get_json(force=True)
+    assert data["start_url"].startswith("/") and data["display"] == "fullscreen"
+    for icon in data["icons"]:
+        assert c.get(icon["src"]).status_code == 200, icon["src"]
+    sw = c.get("/sw.js")
+    assert sw.status_code == 200 and "javascript" in sw.content_type and "caches" not in sw.get_data(as_text=True)
+    for name in ("kiosk-web-tete.js", "kiosk-mobile.js", "kiosk-mobile.css"):
+        assert c.get("/web-static/" + name).status_code == 200, name
+    # La borne (MALETA_WEB absent) : aucun fichier de la version web.
+    os.environ.pop("MALETA_WEB", None)
+    sys.path.insert(0, os.path.join(ROOT, "tests"))
+    from test_content_transfer import make_client
+    _, borne = make_client(tmp_path / "borne", demo=False)
+    page = borne.get("/").get_data(as_text=True)
+    assert "kiosk-mobile" not in page and "kiosk-web-tete" not in page and "manifest" not in page
+    assert borne.get("/manifest.webmanifest").status_code == 404 and borne.get("/sw.js").status_code == 404

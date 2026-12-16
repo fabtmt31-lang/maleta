@@ -1,6 +1,6 @@
 # Proposition : La Maleta en linha sur téléphone
 
-*16/12/2026 — à valider avant de commencer.*
+*16/12/2026 — validée le jour même (« 1 B / 2 ok / 3 ok / 4 réalisation ») et réalisée en 0.2.0 : voir « Décisions » en fin de page.*
 
 ## Constat (essais sur Pixel 7 et iPhone 13, version 0.1.3 — captures dans `maquettes/mobile/`)
 
@@ -82,3 +82,27 @@ tactile (`pointer: coarse`) ou petit. Ordinateur et borne inchangés.
 2. Proposer « Ajouter à l'écran d'accueil » (l'appli sans barres) : oui / non ?
 3. Vibrations : oui / non ?
 4. Maquettes d'abord, ou directement la réalisation ?
+
+## Décisions (16/12/2026) et réalisation 0.2.0
+
+1. **Portrait B** : menu, Ven de l'occitan ?, Quiz, Qué ausisses ?, recòrds,
+   initiales et Escota ont une vraie mise en page portrait (scène de 540 de
+   large). Memòria, Calandreta golut, Ont es ? et le Duèl restent en paysage :
+   en portrait, un écran « Vira lo telefòn » s'affiche (avec « Tornar al menú »).
+2. **Ajouter à l'écran d'accueil** : oui. Manifeste `/manifest.webmanifest`
+   (plein écran), icônes, `/sw.js` (sans cache : le jeu reste en ligne).
+   Android : bouton « Installar l'aplicacion » ; iPhone : explication
+   (Partager › Sur l'écran d'accueil). Proposé sur la carte « Començar » (3
+   premières visites) et dans le bouton « i » du menu.
+3. **Vibrations** : oui (courte = bonne réponse, double = mauvaise).
+4. Réalisation directe, sans maquettes.
+
+Fichiers : `web/maleta_web/static/kiosk-web-tete.js` (détection tactile, taille
+de scène), `kiosk-mobile.js` (plein écran, bouton ←, bouton i, vira lo telefòn,
+clavier du téléphone pour les initiales, vibrations, Golut « toucher = sauter »),
+`kiosk-mobile.css` (paysage compact et portrait). Rien de tout cela n'est
+chargé par la borne. Tablettes : mise en page de l'ordinateur, commandes tactiles.
+
+À vérifier sur un vrai téléphone (impossible en émulation) : plein écran au
+« Començar », verrouillage paysage (Android), installation sur l'écran d'accueil,
+vibrations (Android seulement : l'iPhone ne vibre pas depuis une page web).

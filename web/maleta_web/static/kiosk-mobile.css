@@ -1,0 +1,221 @@
+/* La Maleta en linha : telephone et tablette (voir kiosk-mobile.js).
+   .web-tactile  : ecran tactile (telephone, tablette)
+   .web-compact  : telephone en paysage (scene de 560 de haut)
+   .web-portrait : telephone en portrait (scene de 540 de large)
+   Les tailles sont en pixels de la scene (comme les feuilles de la borne). */
+
+/* --- Commun au tactile ------------------------------------------------------ */
+.web-tactile .hint, .web-tactile .nfc-banner, .web-tactile .web-keys, .web-tactile .web-golut-hint { display: none !important; }
+.web-tactile .web-hint-btn { padding: .55em 1.3em; font-size: 16px; }
+
+.mob-back {
+  position: fixed; z-index: 9000; left: 10px; top: 10px;
+  width: 46px; height: 46px; border-radius: 50%; border: 3px solid #1C1210;
+  background: #FFF4DC; color: #1C1210; box-shadow: 2px 3px 0 #1C1210;
+  display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer;
+}
+.mob-back svg { width: 26px; height: 26px; }
+.mob-back.hidden, html:not(.web-tactile) .mob-back { display: none; }
+
+.mob-rotate { display: none; }
+.web-portrait.web-need-landscape .mob-rotate {
+  position: fixed; inset: 0; z-index: 9500; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; padding: 30px; text-align: center; background: #1C1210; color: #FFF8E8; font-family: Manrope, sans-serif;
+}
+.mob-rotate svg { width: 76px; height: 76px; color: #F5C518; }
+.mob-rotate b { font: 800 24px Unbounded, sans-serif; }
+.mob-rotate span { font-size: 16px; opacity: .85; }
+
+.mob-initials-input { position: fixed; left: -200px; top: 0; width: 10px; height: 10px; opacity: 0; font-size: 16px; }
+
+.mob-install {
+  margin-top: 16px; padding: 12px 14px; border-radius: 14px; background: #FFE89A; color: #1C1210;
+  display: flex; flex-direction: column; gap: 6px; align-items: center; font-size: 14px; line-height: 1.35;
+}
+.mob-install svg { width: 18px; height: 18px; vertical-align: -3px; }
+.mob-install-btn {
+  border: 0; border-radius: 999px; padding: 10px 20px; background: #B3141C; color: #fff;
+  font: 800 15px Manrope, sans-serif; cursor: pointer;
+}
+.mob-info-card { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.mob-link {
+  display: block; padding: 14px 16px; border: 3px solid #1C1210; border-radius: 14px; background: #FFF4DC;
+  color: #1C1210; font: 800 17px Manrope, sans-serif; text-decoration: none; text-align: center;
+}
+.mob-info-card .web-retry { margin-top: 6px; }
+
+/* --- Tactile : place pour le bouton « ← » (en haut a gauche) ----------------- */
+.web-tactile .q-quit { display: none !important; }
+.web-tactile { --mob-b: calc(64px / var(--stage-scale, 1)); --mob-pad: 48px; }
+.web-compact { --mob-pad: 40px; }
+.web-portrait { --mob-pad: 20px; }
+.web-tactile .q-head { padding-left: max(56px, var(--mob-b)); }
+.web-tactile .golut-hud { padding-left: var(--mob-b); }
+.web-tactile .carta-hud { left: var(--mob-b); }
+.web-tactile .choice .topbar,
+.web-tactile .esc-head, .web-tactile .esc-play > .rec-eyebrow,
+.web-tactile .qa-head > div:first-child,
+.web-tactile .mem-cross { margin-left: calc(var(--mob-b) - var(--mob-pad)); }
+.web-tactile .esc-head, .web-tactile .esc-play > .rec-eyebrow { min-height: 52px; }
+.web-tactile .fin-hint { font-size: 18px; }
+.web-tactile .rec-foot .web-hint-btn { min-height: 44px; }
+
+/* --- Telephone en paysage (scene de 560 de haut) ----------------------------- */
+.web-compact .menu, .web-compact .choice { padding: 18px 40px 18px; }
+.web-compact .menu-heading { margin: 6px 0 12px; }
+.web-compact .menu-title { font-size: 46px; }
+.web-compact .tiles { gap: 16px 20px; }
+.web-compact .tile { padding: 12px 18px 14px; }
+.web-compact .tile-icon { width: 46px; height: 46px; font-size: 24px; }
+.web-compact .tile-num { top: 12px; right: 16px; }
+.web-compact .tile-label-oc { font-size: 21px; }
+.web-compact .tile-label-fr { font-size: 15px; margin-top: 2px; }
+.web-compact .tiles-choice .tile-label-oc { font-size: 30px; }
+.web-compact .menu-foot { margin-top: 10px; }
+.web-compact .menu-foot:not(:has(> :not(.hint):not(.nfc-banner))) { display: none; }
+.web-compact .q-head { padding-top: 18px; gap: 12px 20px; }
+.web-compact .q-main { gap: 12px; padding: 6px 56px 10px; }
+.web-compact .answers { height: 150px; }
+.web-compact .answers-choices { height: 140px; }
+.web-compact .answer-title { font-size: 40px; }
+.web-compact .answers-choices .answer-title { font-size: 26px; }
+.web-compact .rec-stage { gap: 10px; padding: 18px 40px; }
+.web-compact .rec-title { font-size: 50px; }
+.web-compact .rec-sub { font-size: 20px; }
+.web-compact .initials-boxes { margin: 0; gap: 18px; }
+.web-compact .initial-letter { width: 96px; height: 108px; font-size: 70px; }
+.web-compact .initial-box.empty .initial-letter { font-size: 46px; }
+.web-compact .initial-arrow { font-size: 20px; }
+.web-compact .rec-foot { margin-top: 0; }
+.web-compact .rec-board { padding: 10px 18px; }
+.web-compact .rec-board h2 { font-size: 22px; margin-bottom: 4px; }
+.web-compact .rec-board li { font-size: 18px; padding: 4px; }
+.web-compact .esc-stage { padding: 18px 40px 16px; gap: 12px; }
+.web-compact .esc-title { font-size: 42px; }
+.web-compact .fin-content { grid-template-columns: 340px minmax(0, 1fr); column-gap: 44px; row-gap: 12px; }
+
+.web-compact .fin-score-value { font-size: 96px; }
+.web-compact .fin-title { font-size: 60px; }
+.web-compact .fin-cta { padding: 14px 20px; font-size: 17px; }
+.web-compact .memoria { padding: 22px 40px; gap: 28px; }
+.web-compact .mem-title { font-size: 38px; margin-top: 12px; }
+.web-compact .mem-desc { font-size: 16px; }
+.web-compact .mem-stats { margin-top: 16px; }
+.web-compact .qa-stage { padding: 18px 40px 14px; gap: 10px; }
+.web-compact .qa-title { font-size: 30px; }
+.web-compact .qa-ring { width: 92px; height: 92px; }
+.web-compact .qa-card img { max-height: 200px; }
+
+/* --- Telephone en portrait (scene de 540 de large) --------------------------- */
+/* Menu et choix (Memòria, nombre de joueurs) : tuiles sur deux colonnes */
+.web-portrait .menu, .web-portrait .choice { padding: 22px 24px 24px; }
+.web-portrait .topbar { gap: 10px; }
+.web-portrait .menu .topbar { flex-wrap: wrap; }
+.web-portrait .brand-name { font-size: 15px; }
+.web-portrait .menu-extra-icons { gap: 8px; }
+.web-portrait .menu-extra-icons .icon-btn { width: 46px; height: 46px; font-size: 21px; }
+.web-portrait .menu-heading { margin: 18px 0 18px; }
+.web-portrait .menu-title { font-size: 48px; }
+.web-portrait .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(150px, 1fr); gap: 16px;
+  overflow-y: auto; padding: 4px 12px 14px 4px; margin: -4px -12px 0 -4px; }
+.web-portrait .tiles-choice { flex: 0 1 auto; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(130px, auto); max-width: none; margin: auto 0; }
+.web-portrait .tiles-choice.tiles-choice-many, .web-portrait .tiles-choice:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: none; }
+.web-portrait .tile { padding: 16px 18px 18px; border-radius: 20px; }
+.web-portrait .tile-icon { width: 50px; height: 50px; font-size: 26px; }
+.web-portrait .tile-num { top: 16px; right: 18px; font-size: 16px; }
+.web-portrait .tile-label-oc { font-size: 22px; max-height: none; overflow-wrap: anywhere; hyphens: auto; }
+.web-portrait .tile-label-fr { font-size: 15px; }
+.web-portrait .tiles-choice .tile-label-oc { font-size: 30px; }
+.web-portrait .tiles-choice .tile-label-fr { font-size: 17px; }
+.web-portrait .menu-foot { margin-top: 12px; }
+.web-portrait .menu-foot:not(:has(> :not(.hint):not(.nfc-banner))) { display: none; }
+.web-portrait .choice .topbar { min-height: 46px; }
+
+/* Quiz et Ven de l'occitan ? : reponses empilees en bas */
+.web-portrait .q-head { grid-template-columns: 1fr auto; padding: 18px 20px 0 var(--mob-b); gap: 14px 12px; }
+.web-portrait .q-eyebrow { font-size: 14px; padding: 7px 14px; justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.web-portrait .q-head-right { gap: 10px; }
+.web-portrait .q-count { font-size: 15px; }
+.web-portrait .q-score { font-size: 15px; padding: 4px 12px; }
+.web-portrait .q-steps { gap: 5px; }
+.web-portrait .step { height: 12px; }
+.web-portrait .q-main { padding: 10px 22px 14px; gap: 16px; }
+.web-portrait .q-prompt { font-size: 21px; text-align: center; }
+.web-portrait .q-card { min-width: 0; width: 100%; padding: 22px 22px; gap: 18px; flex-direction: column; box-shadow: 7px 7px 0 var(--ink, #1C1210); }
+.web-portrait .q-word { font-size: 54px; max-width: 100%; max-height: none; overflow-wrap: anywhere; }
+.web-portrait .q-sentence { font-size: 30px; }
+.web-portrait .q-feedback { top: -22px; right: -6px; font-size: 20px; }
+.web-portrait .timer-row { width: 100%; font-size: 22px; }
+.web-portrait .q-explanation { max-height: 5.6em; font-size: 18px; }
+.web-portrait .troba-reveal-circle { width: 120px; height: 120px; }
+.web-portrait .answers, .web-portrait .answers-choices { height: auto; flex-direction: column; }
+.web-portrait .answer { flex: none; min-height: 92px; padding: 10px 24px; gap: 18px; }
+.web-portrait .answers-choices .answer { padding: 10px 22px; gap: 16px; }
+.web-portrait .answer + .answer { border-top: 3px solid rgba(0, 0, 0, .35); }
+.web-portrait .answer-key { min-width: 56px; height: 56px; font-size: 22px; }
+.web-portrait .answer-title { font-size: 34px; }
+.web-portrait .answer-sub { font-size: 17px; margin-top: 2px; }
+.web-portrait .answers-choices .answer-title { font-size: 23px; max-height: 3.5em; }
+
+/* Fins de manche : le score au-dessus du texte */
+.web-portrait .fin-content { grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "score" "eyebrow" "title" "detail" "cta" "hint";
+  justify-items: center; text-align: center; row-gap: 12px; padding: 0 28px; }
+.web-portrait .fin-score:has(.starburst) { width: 300px; height: 300px; }
+.web-portrait .fin-score-value { font-size: 90px; max-width: 190px; }
+.web-portrait .fin-score-total { font-size: 24px; }
+.web-portrait .fin-title { font-size: 52px; }
+.web-portrait .fin-eyebrow { justify-content: center; }
+.web-portrait .fin-cta { padding: 16px 20px; font-size: 17px; }
+.web-portrait .fin-hint { justify-content: center; }
+
+/* Recòrds et initiales */
+.web-portrait .rec-stage { padding: calc(var(--mob-b) + 6px) 22px 28px; gap: 16px; justify-content: flex-start; }
+.web-portrait #screen-initials .rec-stage { justify-content: center; padding-top: 28px; }
+.web-portrait .rec-title { font-size: 52px; }
+.web-portrait .rec-sub { font-size: 20px; }
+.web-portrait .initials-boxes { gap: 12px; }
+.web-portrait .initial-letter { width: 100px; height: 118px; font-size: 74px; border-radius: 18px; }
+.web-portrait .initial-box.empty .initial-letter { font-size: 48px; }
+.web-portrait .rec-foot { flex-wrap: wrap; justify-content: center; }
+.web-portrait .rec-boards { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.web-portrait .rec-board li { grid-template-columns: 30px 1fr auto 74px; font-size: 18px; }
+.web-portrait .rec-tab { font-size: 14px; padding: 8px 12px; }
+
+/* Escota : grille sur deux colonnes, lecture empilee */
+.web-portrait .esc-stage { padding: 18px 20px 20px; gap: 14px; }
+.web-portrait .esc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.web-portrait .esc-card-title { font-size: 19px; }
+.web-portrait .esc-card-sub { font-size: 14px; }
+.web-portrait .esc-play-main,
+.web-portrait .esc-play-main.no-lyrics,
+.web-portrait .esc-play-main.is-video { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 20px; align-items: stretch; }
+.web-portrait .esc-media { max-height: 46%; }
+.web-portrait .esc-cover { height: 300px; }
+.web-portrait .esc-title { font-size: 40px; }
+.web-portrait .esc-sub { font-size: 19px; }
+.web-portrait .esc-lyrics { font-size: 20px; flex: 1 1 auto; }
+
+/* Qué ausisses ? : images en 2 x 2 */
+.web-portrait .qa-stage { padding: 18px 20px 20px; gap: 14px; }
+.web-portrait .qa-head { flex-direction: column; align-items: stretch; gap: 12px; padding-left: 0; }
+.web-portrait .qa-head > div:first-child { min-height: 46px; }
+.web-portrait .qa-title { font-size: 30px; }
+.web-portrait .qa-boxes { justify-content: flex-start; }
+.web-portrait .qa-listen { gap: 16px; }
+.web-portrait .qa-ring { width: 96px; height: 96px; }
+.web-portrait .qa-word { font-size: 30px; }
+.web-portrait .qa-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 16px; }
+.web-portrait .qa-card img { max-height: 100%; }
+.web-portrait .qa-listen { min-width: 0; }
+.web-portrait .qa-hint { flex: 1; min-width: 0; padding-left: 12px; padding-right: 12px; }
+.web-portrait .rec-boards { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+.web-portrait .rec-foot { flex: none; }
+.web-portrait .fin-content { width: auto; max-width: calc(100% - 32px); margin-left: auto; margin-right: auto; }
+.web-portrait .fin-title, .web-portrait .fin-record { white-space: normal; max-width: 100%; text-align: center; }
+.web-compact .fin-score:has(.starburst) { width: 330px; height: 330px; }
+.web-compact .fin-content { margin-top: 0; }
+.web-compact .fin-stars .icon { width: 36px; height: 36px; }
+.web-compact [data-template] .fin-content, .web-compact .fin-content:not(:has(.starburst)) { padding-top: 18px; padding-bottom: 18px; gap: 6px; }
+.web-compact .fin-content:not(:has(.starburst)) .fin-title { font-size: 46px; }
+.web-compact .fin-content:not(:has(.starburst)) .fin-score-value { font-size: 72px; }

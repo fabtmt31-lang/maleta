@@ -77,7 +77,12 @@ visiteur doit avoir **sa propre partie**.
   premier clic). Il rappelle les touches.
 - **Écran 16/9** de la borne, mis à l'échelle de la fenêtre (bandes sur les
   côtés si besoin). Fonctionne aussi sur tablette et téléphone **en touchant
-  l'écran** comme à la souris, sans boutons tactiles en plus.
+  l'écran** comme à la souris.
+- **Téléphone (0.2.0, `docs/proposition-mobile.md`)** : plein écran au
+  « Començar », jeu sur tout l'écran, mise en page compacte en paysage et
+  portrait pour les jeux qui s'y prêtent (« Vira lo telefòn » pour les autres),
+  bouton « ← », aides clavier masquées, initiales au clavier du téléphone,
+  vibrations, « Ajouter à l'écran d'accueil » (PWA).
 - **Souris** : clic sur une tuile, une carte, une réponse, un picto = la choisir
   (repris de la démo : `kiosk-demo.js` et la route `/demo/pointer`, **gardée**
   et renommée `/pointer`, sans le panneau « Pausar un objècte »). Clic sur un
