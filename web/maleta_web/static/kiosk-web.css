@@ -1,6 +1,16 @@
 /* La Maleta en linha : ajouts a l'ecran de jeu (mode web seulement). */
 #menu-diaporama-icon, #menu-admin-icon, #demo-nfc-toggle, #demo-nfc-panel { display: none !important; }
 
+/* La borne cache le curseur (kiosk-base.css : body { cursor: none }) ; en ligne,
+   la souris est un moyen de jouer : curseur toujours visible, et une main sur
+   tout ce qui se clique (voir kiosk-demo.js). */
+html body { cursor: default; }
+#menu-tiles > .tile, #memoria-choice-tiles > .tile, #memoria-grid > .memoria-card,
+#vertadier-answer-true, #vertadier-answer-false,
+#quiz-choice-a, #quiz-choice-b, #quiz-choice-c, #duel-choice-a, #duel-choice-b,
+#screen-vertadier-fin, #screen-duel-fin, #screen-memoria-fin, #screen-quiz-fin,
+.menu-extra-icons > * { cursor: pointer; }
+
 .web-overlay {
   position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center;
   background: rgba(28, 18, 16, .55); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);

@@ -94,6 +94,18 @@ def test_une_partie_par_visiteur(web):
     assert set(pa.menu_extras) <= {"records"}
 
 
+
+def test_souris(web):
+    """Clic sur une tuile (kiosk-demo.js -> /demo/pointer) et curseur visible."""
+    app, _ = web
+    c = app.test_client()
+    c.get("/jeu")
+    assert c.post("/demo/pointer", json={"kind": "menu", "index": 99}).status_code == 200
+    party = app.extensions["game_controller"]._all()[0]
+    assert party.state == "menu"
+    css = c.get("/web-static/kiosk-web.css").get_data(as_text=True)
+    assert "html body { cursor: default; }" in css and "#menu-tiles > .tile" in css
+
 def test_websocket_par_partie(web):
     app, socketio = web
     a, b = app.test_client(), app.test_client()

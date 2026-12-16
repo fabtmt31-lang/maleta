@@ -205,8 +205,9 @@ def demo_place(object_id):
 @kiosk_bp.route("/demo/pointer", methods=["POST"])
 def demo_pointer():
     """v1.2 : clic souris sur une tuile, une carte ou une reponse du Duèl
-    (voir GameController.on_pointer et static/js/kiosk-demo.js)."""
-    if not config.DEMO_MODE:
+    (voir GameController.on_pointer et static/js/kiosk-demo.js). Aussi pour
+    la version web (MALETA_WEB=1), qui se joue au clavier et a la souris."""
+    if not (config.DEMO_MODE or config.WEB_MODE):
         abort(404)
     data = request.get_json(silent=True) or {}
     index = data.get("index")
