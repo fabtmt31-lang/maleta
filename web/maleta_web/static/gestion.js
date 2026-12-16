@@ -30,3 +30,42 @@
     return nativeFetch.call(this, resource, init);
   };
 })();
+
+// Confirmation avant d'envoyer certains formulaires (attribut data-confirmer).
+document.addEventListener("submit", (e) => {
+  const form = e.target;
+  if (form instanceof HTMLFormElement && form.dataset.confirmer && !window.confirm(form.dataset.confirmer)) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }
+});
+
+// Mise a jour du site (templates/web/maj.html) : suivi en direct. Pendant
+// l'installation le site redemarre : il ne repond plus quelques secondes,
+// puis revient avec la nouvelle version.
+(function () {
+  "use strict";
+  const box = document.getElementById("maj");
+  if (!box || !box.dataset.suivre) return;
+  const titre = document.getElementById("maj-titre");
+  const message = document.getElementById("maj-message");
+  const journal = document.getElementById("maj-journal");
+  async function poll() {
+    try {
+      const res = await fetch(box.dataset.etatUrl, { cache: "no-store" });
+      if (!res.ok || res.redirected) throw new Error("indisponible");
+      const data = await res.json();
+      if (data.message) message.textContent = data.message;
+      if (data.journal) { journal.textContent = data.journal; journal.scrollTop = journal.scrollHeight; }
+      if (data.etat === "installation") titre.textContent = "Installation en cours…";
+      if (data.version !== box.dataset.version || (!data.en_attente && data.etat !== "installation")) {
+        window.location.reload();
+        return;
+      }
+    } catch (err) {
+      titre.textContent = "Redémarrage du site…";
+    }
+    setTimeout(poll, 2000);
+  }
+  setTimeout(poll, 2000);
+})();

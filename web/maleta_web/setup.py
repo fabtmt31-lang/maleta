@@ -27,12 +27,12 @@ from markupsafe import Markup
 
 import config
 from db.database import get_db
-from maleta_web import accounts
+from maleta_web import accounts, maj
 from maleta_web.parties import COOKIE, PartiesFull, PartyRouter
 
 logger = logging.getLogger(__name__)
 
-WEB_VERSION = "0.1.1"  # archive maleta-web-v<WEB_VERSION>.tar.gz
+WEB_VERSION = "0.1.2"  # archive maleta-web-v<WEB_VERSION>.tar.gz
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 bp = Blueprint("maleta_web", __name__, static_folder="static", static_url_path="/web-static",
@@ -125,8 +125,28 @@ def _add_admin_routes():
             return redirect(url_for("admin.web_pages"))
         return render_template("web/pages_admin.html", pages={k: dict(v, text=load_page(k)) for k, v in PAGES.items()})
 
+    @login_required
+    def web_maj():
+        if request.method == "POST":
+            quoi = request.form.get("quoi")
+            if not maj.disponible():
+                flash("Mise à jour possible seulement sur le serveur installé avec install.sh.")
+            elif quoi in maj.DEMANDES:
+                maj.demander(quoi)
+                flash("Vérification demandée." if quoi == "verifier" else
+                      "Mise à jour demandée : le site redémarre tout seul à la fin (une à deux minutes).")
+            return redirect(url_for("admin.web_maj"))
+        return render_template("web/maj.html", version=WEB_VERSION, disponible=maj.disponible(),
+                               etat=maj.etat(), journal=maj.journal())
+
+    @login_required
+    def web_maj_etat():
+        return jsonify(dict(maj.etat(), version=WEB_VERSION, journal=maj.journal()))
+
     if not getattr(admin_bp, "_maleta_web_pages", False):
         admin_bp.add_url_rule("/pages", "web_pages", web_pages, methods=["GET", "POST"])
+        admin_bp.add_url_rule("/mise-a-jour", "web_maj", web_maj, methods=["GET", "POST"])
+        admin_bp.add_url_rule("/mise-a-jour/etat", "web_maj_etat", web_maj_etat)
         admin_bp._maleta_web_pages = True
 
 
@@ -280,7 +300,8 @@ def register(app, socketio, router):
 
     @app.context_processor
     def inject_web():
-        return {"web_mode": True, "csrf_token": csrf_token, "web_version": WEB_VERSION}
+        maj_dispo = bool(session.get("admin_logged_in")) and maj.etat().get("etat") == "disponible"
+        return {"web_mode": True, "csrf_token": csrf_token, "web_version": WEB_VERSION, "maj_dispo": maj_dispo}
 
     # Le site : « / » = le jeu dans son cadre ; le jeu lui-meme sur /jeu.
     kiosk_index = app.view_functions["kiosk.index"]

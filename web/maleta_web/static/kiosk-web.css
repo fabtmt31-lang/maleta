@@ -9,7 +9,23 @@ html body { cursor: default; }
 #vertadier-answer-true, #vertadier-answer-false,
 #quiz-choice-a, #quiz-choice-b, #quiz-choice-c, #duel-choice-a, #duel-choice-b,
 #screen-vertadier-fin, #screen-duel-fin, #screen-memoria-fin, #screen-quiz-fin,
-.menu-extra-icons > * { cursor: pointer; }
+.menu-extra-icons > *,
+#screen-golut-fin, #screen-qa-fin, #screen-carta-fin,
+.qa-card, .carta-pin, .esc-card, .esc-chip, #escota-media-box, .esc-track,
+#initials-boxes .initial-box, #records-tabs .rec-tab,
+.qa-speaker, .carta-speaker, .golut-speaker { cursor: pointer; }
+#screen-golut .golut-stage { cursor: crosshair; }
+
+/* Boutons ajoutes dans les pieds d'ecran (kiosk-web-souris.js). */
+.web-hint-btn {
+  border: 2px solid currentColor; border-radius: 999px; padding: .35em 1.1em; margin-left: .6em;
+  background: transparent; color: inherit; cursor: pointer;
+  font: 700 clamp(13px, 1.9vmin, 18px) Manrope, sans-serif;
+}
+.web-hint-btn:hover { background: rgba(28, 18, 16, .1); }
+.web-hint-main { background: #B3121D; border-color: #B3121D; color: #fff; }
+.web-hint-main:hover { background: #8f0e17; }
+.web-golut-hint { opacity: .85; padding-left: 14px !important; padding-right: 14px !important; }
 
 .web-overlay {
   position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center;

@@ -199,8 +199,16 @@ branche : sans effet, le code de l'appli y est identique à la v1.94.)
 pre-release `web-latest` (jamais `demo-latest`), vérifie l'empreinte SHA-256 et
 le contenu de l'archive, sauvegarde la base et les médias, rejoue son
 `install.sh` ; revient à l'ancien code si l'installation ou le démarrage échoue.
-Lancé à la main, pas automatiquement. `sudo maleta-web maj --verifier` dit
-seulement s'il y a une nouvelle version.
+Lancé à la main, pas automatiquement : depuis **/gestion › Mesa a jorn**
+(boutons « Chercher une mise à jour » et « Installer », suivi en direct et
+journal), ou sur le serveur avec `sudo maleta-web maj` (`--verifier` pour
+seulement savoir s'il y a une nouvelle version). Une vérification a lieu chaque
+nuit ; une pastille signale une nouvelle version dans le menu de /gestion.
+
+Le site lui-même n'a aucun droit root : /gestion dépose seulement le mot
+« verifier » ou « installer » dans `/var/lib/maleta-web/maj/demande` ; l'unité
+systemd `maleta-web-maj.path` lance alors `maleta-web-maj --demande` (root), qui
+écrit l'état et le journal dans `/var/lib/maleta-web-maj` (lisible par le site).
 
 ## 8. Serveur (VPS existant)
 

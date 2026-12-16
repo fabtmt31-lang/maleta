@@ -112,7 +112,9 @@ if ! id "$UTILISATEUR" >/dev/null 2>&1; then
     useradd --system --home-dir "$DONNEES" --no-create-home --shell /usr/sbin/nologin "$UTILISATEUR"
     info "utilisateur $UTILISATEUR cree."
 fi
-install -d -m 0750 -o "$UTILISATEUR" -g "$UTILISATEUR" "$DONNEES" "$DONNEES/pages"
+install -d -m 0750 -o "$UTILISATEUR" -g "$UTILISATEUR" "$DONNEES" "$DONNEES/pages" "$DONNEES/maj"
+# Etat des mises a jour : ecrit par root, lu par le site (/gestion › Mise a jour).
+install -d -m 0755 -o root -g root /var/lib/maleta-web-maj
 install -d -m 0700 -o root -g root "$SAUVEGARDES"
 install -d -m 0755 "$CODE"
 
@@ -253,10 +255,56 @@ Persistent=true
 WantedBy=timers.target
 EOF
 
+# Mise a jour demandee depuis /gestion : le site depose « verifier » ou
+# « installer » dans ${DONNEES}/maj/demande ; root la traite (maleta-web-maj).
+cat > "/etc/systemd/system/${SERVICE}-maj.path" <<EOF
+[Unit]
+Description=La Maleta en linha : demande de mise a jour depuis /gestion
+
+[Path]
+PathExists=${DONNEES}/maj/demande
+Unit=${SERVICE}-maj.service
+
+[Install]
+WantedBy=multi-user.target
+EOF
+cat > "/etc/systemd/system/${SERVICE}-maj.service" <<EOF
+[Unit]
+Description=La Maleta en linha : mise a jour demandee depuis /gestion
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/maleta-web-maj --demande
+TimeoutStartSec=30min
+EOF
+cat > "/etc/systemd/system/${SERVICE}-maj-verif.service" <<EOF
+[Unit]
+Description=La Maleta en linha : y a-t-il une nouvelle version ?
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/maleta-web-maj --verifier
+EOF
+cat > "/etc/systemd/system/${SERVICE}-maj-verif.timer" <<EOF
+[Unit]
+Description=La Maleta en linha : verification des mises a jour chaque nuit
+
+[Timer]
+OnCalendar=*-*-* 04:40
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+
 if [[ -d /run/systemd/system ]]; then
     systemctl daemon-reload
-    systemctl enable --quiet "${SERVICE}.service" "${SERVICE}-sauvegarde.timer"
-    systemctl start --quiet "${SERVICE}-sauvegarde.timer"
+    systemctl enable --quiet "${SERVICE}.service" "${SERVICE}-sauvegarde.timer" \
+        "${SERVICE}-maj.path" "${SERVICE}-maj-verif.timer"
+    systemctl start --quiet "${SERVICE}-sauvegarde.timer" "${SERVICE}-maj.path" "${SERVICE}-maj-verif.timer"
     systemctl restart "${SERVICE}.service"
     info "service demarre, attente de la reponse..."
     OK=0

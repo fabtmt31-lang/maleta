@@ -1,0 +1,72 @@
+{% extends "admin/base.html" %}
+{% block title %}Mise à jour{% endblock %}
+{% block content %}
+{#- Mise a jour du site (maleta_web/maj.py, deploy/maleta-web-maj.py). #}
+{%- set en_cours = etat.en_attente or etat.etat == 'installation' %}
+<div class="page-header">
+  <div><div class="page-kicker">Site en linha</div><h1>Mise à jour</h1>
+  <p class="muted" style="margin-top:4px">Installe la dernière version publiée de La Maleta en linha
+    (publication « web-latest » du dépôt GitHub). Le contenu (objets, questions, médias, comptes, pages)
+    n'est jamais touché, et il est sauvegardé juste avant. Le site redémarre à la fin : les parties en cours
+    sont perdues, mieux vaut choisir un moment calme.</p></div>
+</div>
+
+{%- if not disponible %}
+<div class="card elev"><p style="margin:0">La mise à jour depuis cette page n'est possible que sur le serveur
+  installé avec <code>install.sh</code> (version 0.1.2 ou suivante). Sur le serveur :
+  <code>sudo maleta-web maj</code>, ou relancer <code>install.sh</code> d'une archive plus récente.</p></div>
+{%- else %}
+<div class="cards-grid" id="maj" data-etat-url="{{ url_for('admin.web_maj_etat') }}"
+     data-version="{{ version }}" data-suivre="{{ '1' if en_cours else '' }}">
+  <div class="card elev">
+    <div class="card-kicker">Version</div>
+    <div class="card-title">{{ version }} installée</div>
+    {%- if etat.publiee %}
+    <table class="admin-table" style="margin:8px 0">
+      <tr><td>Dernière version publiée</td><td><strong>{{ etat.publiee }}</strong></td></tr>
+      {%- if etat.verifie %}<tr><td>Vérifié le</td><td>{{ etat.verifie }}</td></tr>{% endif %}
+    </table>
+    <p style="margin:0 0 8px;font-weight:700">
+      {%- if etat.etat == 'disponible' %}Une nouvelle version est disponible.
+      {%- elif etat.etat in ('a_jour', 'termine') %}Le site est à jour.{% endif %}</p>
+    {%- else %}
+    <p class="muted" style="margin:8px 0">Pas encore vérifié (vérification automatique chaque nuit).</p>
+    {%- endif %}
+    <div class="form-actions" style="flex-wrap:wrap">
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="quoi" value="verifier">
+        <button type="submit" class="button btn-secondary" {{ 'disabled' if en_cours }}>Chercher une mise à jour</button>
+      </form>
+      <form method="post" data-confirmer="Installer la dernière version ? Le site redémarre à la fin (une à deux minutes) et les parties en cours sont perdues.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="quoi" value="installer">
+        <button type="submit" class="button {{ '' if etat.etat == 'disponible' else 'btn-secondary' }}" {{ 'disabled' if en_cours }}>
+          {{ 'Installer la version ' ~ etat.publiee if etat.etat == 'disponible' else 'Installer la dernière version' }}</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card elev">
+    <div class="card-kicker">Dernière opération</div>
+    <div class="card-title" id="maj-titre">
+      {%- if etat.en_attente %}Demande envoyée…
+      {%- elif etat.etat == 'installation' %}Installation en cours…
+      {%- elif etat.etat == 'termine' %}Réussie
+      {%- elif etat.etat == 'echec' %}Échouée
+      {%- elif etat.etat %}Vérification faite
+      {%- else %}Aucune{% endif %}</div>
+    <p style="margin:0" id="maj-message">{{ etat.message or 'Aucune mise à jour lancée depuis cette page pour l\'instant.' }}</p>
+    {%- if etat.date %}<p class="muted" style="margin:4px 0 0">Le {{ etat.date }}.</p>{% endif %}
+    {%- if etat.en_attente and (etat.attente_secondes or 0) > 60 %}
+    <p class="flash" style="margin:8px 0 0">La demande attend depuis plus d'une minute : le service de mise à jour
+      ne tourne peut-être pas (sur le serveur : <code>sudo systemctl status maleta-web-maj.path</code>).</p>
+    {%- endif %}
+    <details style="margin-top:10px" {{ 'open' if en_cours or etat.etat == 'echec' }}>
+      <summary>Journal</summary>
+      <pre id="maj-journal" style="white-space:pre-wrap;font-size:12px;max-height:320px;overflow:auto;margin:6px 0 0">{{ journal or '—' }}</pre>
+    </details>
+  </div>
+</div>
+{%- endif %}
+{% endblock %}

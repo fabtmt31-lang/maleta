@@ -22,8 +22,8 @@ Cahier des charges : `docs/cahier-des-charges-web.md`.
     tar xzf maleta-web-v<version>.tar.gz && cd maleta-web-v<version> && sudo bash install.sh
 
 Chaque push sur la branche de la version web publie aussi l'archive dans la
-pre-release `web-latest` (workflow `build-web.yml`), que `sudo maleta-web maj`
-installe. Les bornes, elles, ne lisent que `demo-latest` : rien de cette
+pre-release `web-latest` (workflow `build-web.yml`), que /gestion › Mesa a jorn
+(ou `sudo maleta-web maj` sur le serveur) installe. Les bornes, elles, ne lisent que `demo-latest` : rien de cette
 branche ne leur parvient.
 
 La version se règle dans `maleta_web/setup.py` (`WEB_VERSION`) : à augmenter

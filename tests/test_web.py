@@ -48,7 +48,8 @@ def web(tmp_path):
 
 
 def csrf_of(html):
-    return re.search(r'name="csrf_token" value="([^"]+)"', html).group(1)
+    found = re.search(r'name="csrf_token" value="([^"]+)"', html) or re.search(r'name="csrf-token" content="([^"]+)"', html)
+    return found.group(1)
 
 
 def login(client, password=PASSWORD, username="fabien"):
@@ -254,3 +255,57 @@ def test_en_tetes_securite(web):
     r = app.test_client().get("/jeu")
     assert r.headers["X-Content-Type-Options"] == "nosniff"
     assert "frame-ancestors 'self'" in r.headers["Content-Security-Policy"]
+
+
+def test_mise_a_jour_depuis_gestion(web, tmp_path):
+    app, _ = web
+    import json
+    import config
+    from maleta_web import maj
+    c = app.test_client()
+    login(c)
+    # Serveur sans install.sh : page lisible, aucune demande deposee.
+    maj.DOSSIER_ETAT = str(tmp_path / "absent")
+    page = c.get("/gestion/mise-a-jour").get_data(as_text=True)
+    assert "install.sh" in page and "Mesa a jorn" in page
+    c.post("/gestion/mise-a-jour", data={"csrf_token": csrf_of(page), "quoi": "installer"})
+    demande = os.path.join(config.DATA_DIR, "maj", "demande")
+    assert not os.path.exists(demande)
+    # Serveur installe : etat ecrit par root, demande deposee par le site.
+    etat_dir = tmp_path / "etat"
+    etat_dir.mkdir()
+    (etat_dir / "etat.json").write_text(json.dumps({"etat": "disponible", "publiee": "9.9.9"}))
+    (etat_dir / "journal.txt").write_text("journal de test")
+    maj.DOSSIER_ETAT = str(etat_dir)
+    page = c.get("/gestion/mise-a-jour").get_data(as_text=True)
+    assert "Installer la version 9.9.9" in page and "journal de test" in page
+    assert "Nouvelle version disponible" in c.get("/gestion/").get_data(as_text=True)
+    assert c.post("/gestion/mise-a-jour", data={"quoi": "installer"}).status_code == 400  # sans CSRF
+    c.post("/gestion/mise-a-jour", data={"csrf_token": csrf_of(page), "quoi": "rm -rf /"})
+    assert not os.path.exists(demande)
+    c.post("/gestion/mise-a-jour", data={"csrf_token": csrf_of(page), "quoi": "installer"})
+    assert open(demande).read().strip() == "installer"
+    data = c.get("/gestion/mise-a-jour/etat").get_json()
+    assert data["en_attente"] is True and data["journal"] == "journal de test"
+    # Sans connexion : rien.
+    assert app.test_client().get("/gestion/mise-a-jour/etat").status_code == 302
+
+
+def test_maj_lecture_de_la_demande(tmp_path):
+    """Cote root (deploy/maleta-web-maj.py) : un seul mot accepte, jamais un lien."""
+    import importlib.machinery
+    import importlib.util
+    path = os.path.join(WEB_DIR, "deploy", "maleta-web-maj.py")
+    loader = importlib.machinery.SourceFileLoader("maleta_web_maj", path)
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader("maleta_web_maj", loader))
+    loader.exec_module(module)
+    module.DEMANDE = str(tmp_path / "demande")
+    for texte, attendu in (("installer\n", "installer"), ("verifier", "verifier"), ("--forcer", None)):
+        (tmp_path / "demande").write_text(texte)
+        assert module.lire_demande() == attendu
+        assert not (tmp_path / "demande").exists()
+    secret = tmp_path / "secret"
+    secret.write_text("installer")
+    os.symlink(secret, tmp_path / "demande")
+    assert module.lire_demande() is None
+    assert module.version_tuple("0.1.10") > module.version_tuple("0.1.9")
