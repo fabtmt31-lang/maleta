@@ -82,4 +82,4 @@ Les vignettes seront à fournir ou à choisir.
 5. **QR code sur ordinateur en plus du lien** « Dobrir lo site » ; sur téléphone, le lien seul (le QR est masqué).
 6. **Clics comptés** : chaque fiche ouverte (« vues ») et chaque lien ouvert (« clics ») ; visibles dans Admin › Anar mai luènh (remise à zéro possible) et dans les Estadísticas (sessions « Anar mai luènh »).
 
-Livré en borne **v1.95** et site **0.3.0**. Les ressources de départ (Òc Tele, Jornalet, Dicod'Òc, Calandreta) et leurs textes occitans sont **à relire** ; Vidas n'est pas ajouté (adresse à confirmer) ; pas de vignettes fournies.
+Livré en borne **v1.96** et site **0.3.0**. Les ressources de départ (Òc Tele, Jornalet, Dicod'Òc, Calandreta) et leurs textes occitans sont **à relire** ; Vidas n'est pas ajouté (adresse à confirmer) ; pas de vignettes fournies.

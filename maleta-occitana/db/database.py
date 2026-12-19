@@ -48,7 +48,7 @@ def init_db():
             conn.executemany("INSERT OR IGNORE INTO escota_rubrics (name, sort_order) VALUES (?, ?)",
                              [(name, i) for i, name in enumerate(ESCOTA_DEFAULT_RUBRICS, 1)])
         if not had_ressorsas:
-            # v1.95 : themes et ressources de depart d'« Anar mai luènh » (une
+            # v1.96 : themes et ressources de depart d'« Anar mai luènh » (une
             # seule fois : ce qui est supprime dans l'admin ne revient pas)
             from managers.ressorsas_manager import seed_defaults
             seed_defaults(conn)

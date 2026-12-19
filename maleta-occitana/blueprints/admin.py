@@ -916,7 +916,7 @@ def _save_escota_form(item=None):
     return True
 
 
-# --- v1.95 : Anar mai luènh (ressources pour aller plus loin) ------------------------
+# --- v1.96 : Anar mai luènh (ressources pour aller plus loin) ------------------------
 
 @admin_bp.route("/ressorsas")
 @login_required
@@ -1385,6 +1385,7 @@ def config_joc(game_id):
             settings_manager.set_game_settings("duel_occitan", duel)
         if game_id == "calandreta_golut":
             values = {"duration": request.form.get("duration"), "jump": bool(request.form.get("jump")),
+                      "shield": bool(request.form.get("shield")),
                       "labels": _form_label_ids() if request.form.get("objects_mode") == "labels" else []}
         if game_id == "que_ausisses":
             values = {"count": request.form.get("count"), "mode": request.form.get("mode") or "images",
@@ -2084,7 +2085,7 @@ def transfer_import():
     if request.form.get("section_carta"):
         sections.append("carta")  # v1.94
     if request.form.get("section_ressorsas"):
-        sections.append("ressorsas")  # v1.95
+        sections.append("ressorsas")  # v1.96
     if not sections and not request.form.get("settings"):
         flash("Coche au moins une section à importer.")
         return redirect(url_for("admin.transfer"))

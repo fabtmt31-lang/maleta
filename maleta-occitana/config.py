@@ -21,7 +21,7 @@ import os
 # navigateur en cache, mauvais dossier déployé...). A METTRE A JOUR à chaque
 # nouvelle archive livrée, en même temps que le numéro de version en tête du
 # README.md -- les deux doivent toujours rester synchronisés.
-APP_VERSION = "1.95"
+APP_VERSION = "1.96"
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -65,7 +65,7 @@ ESCOTA_DIR = os.path.join(MEDIA_ROOT, "escota")
 ESCOTA_THUMBS_DIR = os.path.join(ESCOTA_DIR, "vignetas")
 ALLOWED_ESCOTA_AUDIO_EXTENSIONS = {"mp3", "ogg", "wav", "m4a"}
 ALLOWED_ESCOTA_VIDEO_EXTENSIONS = {"mp4", "webm"}
-# v1.95 : « Anar mai luènh » -- vignettes des ressources (sites, medias...)
+# v1.96 : « Anar mai luènh » -- vignettes des ressources (sites, medias...)
 RESSORSAS_DIR = os.path.join(MEDIA_ROOT, "ressorsas")
 # v1.94 : « Ont es ? » (jeu de la carte) -- sons des phrases et des lieux,
 # logos et photos des commerces, fond de carte envoye depuis l'admin.

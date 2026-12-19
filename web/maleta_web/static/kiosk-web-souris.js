@@ -62,7 +62,7 @@
     if (golutFoot && !golutFoot.querySelector(".web-golut-hint")) {
       const hint = document.createElement("span");
       hint.className = "hint web-golut-hint";
-      hint.textContent = "o la mirga : seguís lo cursor, clic per sautar";
+      hint.textContent = "o la mirga : seguís lo cursor, clic per sautar, roleta per s'aparar";
       golutFoot.appendChild(hint);
     }
   }
@@ -134,15 +134,28 @@
     const rect = g.canvas.getBoundingClientRect();
     g.pointerX = (event.clientX - rect.left) * (g.w / (rect.width || g.w));
   });
+  // Clic = saut, partout. Capture : la borne (kiosk-jocs-v19.js) ferait
+  // « s'aparar » quand on clique sur l'alouette, or elle suit le curseur :
+  // a la souris, s'aparar = roulette vers le bas (ou ↓ / 2 au clavier).
   document.addEventListener("pointerdown", (event) => {
     const g = golutState();
-    if (!g || event.pointerType !== "mouse" || event.button !== 0) return;
+    if (!g || event.pointerType !== "mouse" || event.button !== 0 || !g.canvas) return;
     if (!event.target.closest || !event.target.closest("#screen-golut") || event.target.closest("button")) return;
-    // Un clic en haut fait deja sauter (kiosk-jocs-v19.js) ; ici : partout.
+    event.stopPropagation();
     const rect = g.canvas.getBoundingClientRect();
-    const k = g.w / (rect.width || g.w);
-    if ((event.clientY - rect.top) * k >= g.ground - 220 * g.unit && typeof golutJump === "function") golutJump();
-  });
+    g.pointerX = (event.clientX - rect.left) * (g.w / (rect.width || g.w));
+    if (typeof golutJump === "function") golutJump();
+  }, true);
+  let golutWheelAt = 0;
+  document.addEventListener("wheel", (event) => {
+    const g = golutState();
+    if (!g || !event.target.closest || !event.target.closest("#screen-golut")) return;
+    event.preventDefault();
+    const now = Date.now();
+    if (event.deltaY <= 0 || now - golutWheelAt < 300) return;
+    golutWheelAt = now;
+    if (typeof golutShield === "function") golutShield();
+  }, { passive: false });
   // Relacher le bouton ne doit pas arreter l'alouette (kiosk-jocs-v19.js remet
   // pointerX a null) : on la laisse suivre le curseur.
   document.addEventListener("pointerup", (event) => {

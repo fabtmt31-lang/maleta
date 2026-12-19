@@ -96,7 +96,10 @@
         {%- if game_id == 'calandreta_golut' %}
         <div class="opt-row"><label class="switch"><input type="checkbox" name="jump" value="1" {{ 'checked' if settings.jump }}><span></span></label>
           <div class="opt-text"><strong>Saut</strong><small>bouton 1 : l'alouette saute pour attraper plus haut</small></div></div>
+        <div class="opt-row"><label class="switch"><input type="checkbox" name="shield" value="1" {{ 'checked' if settings.shield }}><span></span></label>
+          <div class="opt-text"><strong>S'aparar (ailes sur la tête)</strong><small>bouton 2, flèche bas ou toucher l'alouette : pendant 0,8 s ce qui tombe rebondit, ni point ni pénalité ; puis 2 s de recharge</small></div></div>
         <p class="muted">Points : +10 par bon objet, −5 par mauvais, +5 si tous les bons objets d'un tour sont attrapés. Série : à partir de 3 bons d'affilée, +5 de plus par bon objet, jusqu'au premier mauvais.</p>
+        <p class="muted">À chaque nouveau mot, le jeu se fige 1,6 s : le mot s'affiche en grand au centre avec son dessin et il est dit ; les objets de l'ancien mot disparaissent. Un mauvais objet ne tombe jamais collé à un bon objet qui arrive en même temps.</p>
         <p class="muted">Seuls les objets avec un dessin validé (fond transparent) et « Utiliser dans Calandreta golut » coché tombent.</p>
         {%- else %}
         <div class="opt-row"><label class="switch"><input type="checkbox" name="hint" value="1" {{ 'checked' if settings.hint }}><span></span></label>

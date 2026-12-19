@@ -106,6 +106,8 @@ def test_souris(web):
     assert party.state == "menu"
     css = c.get("/web-static/kiosk-web.css").get_data(as_text=True)
     assert "html body { cursor: default; }" in css and "#menu-tiles > .tile" in css
+    souris = c.get("/web-static/kiosk-web-souris.js").get_data(as_text=True)
+    assert "golutShield()" in souris and "roleta per s'aparar" in souris  # v1.95 golut : roulette = s'aparar
 
 def test_websocket_par_partie(web):
     app, socketio = web

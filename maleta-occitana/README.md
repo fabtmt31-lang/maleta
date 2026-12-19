@@ -300,7 +300,7 @@ accès réseau dès le démarrage (utile sur un stand sans wifi/4G fiable) :
   d'un CDN externe. `kiosk.js` reste par ailleurs robuste à une absence de ce
   fichier : même sans lui, l'écran d'accueil et les deux accès admin
   fonctionnent (seules les mises à jour en direct manqueraient).
-- **QR codes** (v1.95, « Anar mai luènh ») — `static/js/qrcode.js`
+- **QR codes** (v1.96, « Anar mai luènh ») — `static/js/qrcode.js`
   (qrcode-generator 1.4.4 de Kazuhiko Arase, licence MIT), fabriqués dans
   le navigateur de la borne, sans appel réseau.
 - **Polices d'écran** — le kiosque n'appelle jamais Google Fonts

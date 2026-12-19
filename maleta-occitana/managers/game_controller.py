@@ -200,7 +200,7 @@ STATE_ESCOTA = "escota"
 STATE_ESCOTA_PLAY = "escota_play"
 ESCOTA_PAUSE_IDLE_SECONDS = 180   # en pause, retour au menu apres 3 min
 ESCOTA_SEEK_SECONDS = 10
-# v1.95 : « Anar mai luènh » -- liste des ressources (filtre par theme) puis fiche
+# v1.96 : « Anar mai luènh » -- liste des ressources (filtre par theme) puis fiche
 STATE_ANAR = "anar"
 STATE_ANAR_DETAIL = "anar_detail"
 # v1.9 : Calandreta golut (l'alouette attrape les dessins qui tombent) et
@@ -211,6 +211,8 @@ STATE_QA = "que_ausisses"
 STATE_QA_FIN = "que_ausisses_fin"
 GOLUT_ROUND_SECONDS = 8
 GOLUT_MIN_DRAWINGS = 3
+GOLUT_SHIELD_ACTIONS = ("down", "quiz_b", "vertadier_no", "duel_p1_b")  # v1.95 : « 2 : s'aparar »
+GOLUT_CARD_SECONDS = 2  # v1.95 : le jeu se fige ~1,6 s a chaque nouveau mot (marge du filet de securite)
 GOLUT_FIN_DISPLAY_SECONDS = 9
 QA_CHOICES = 4
 QA_FEEDBACK_SECONDS = 1.8
@@ -495,7 +497,7 @@ class GameController:
         self.golut = None  # v1.9 : {id, rounds, items, duration, jump}
         self.carta = None  # v1.94 : Ont es ?
         self.qa = None     # v1.9 : {mode, words, index, choices, cursor, score, feedback, show_word}
-        self.anar = None  # v1.95 : {items, temas, tema_index, selected_index, detail}
+        self.anar = None  # v1.96 : {items, temas, tema_index, selected_index, detail}
         self.escota = None  # v1.8 : {items, rubrics, rubric_index, selected_index, playing, paused}
         self.quiz = None  # dict {questions, index, score, feedback} pendant une manche -- v0.8
         # v1.3 : jeu cache en cours (STATE_EXTERNE). `external` : infos
@@ -859,6 +861,9 @@ class GameController:
                 # appuis de la manette lui sont transmis.
                 self.socketio.emit("golut_input", {"action": "jump" if action in ("select", "up") else action},
                                    namespace="/kiosk")
+            elif action in GOLUT_SHIELD_ACTIONS:
+                # v1.95 « s'aparar » : bouton 2 (ou bas) = ailes sur la tete
+                self.socketio.emit("golut_input", {"action": "shield"}, namespace="/kiosk")
 
         elif state == STATE_QA:
             if action == "back":
@@ -973,10 +978,11 @@ class GameController:
             self.state = STATE_GOLUT
             self.golut = {"id": self._epoch, "rounds": rounds, "items": items, "duration": duration,
                           "round_seconds": GOLUT_ROUND_SECONDS,
-                          "jump": bool(self._game_setting("calandreta_golut", "jump", True)), "result": None}
+                          "jump": bool(self._game_setting("calandreta_golut", "jump", True)),
+                          "shield": bool(self._game_setting("calandreta_golut", "shield", True)), "result": None}
         self._broadcast_state()
         # Filet de securite : page de la borne fermee ou rechargee en pleine partie.
-        self._start_epoch_timer("_golut_end_timer", duration + 30, self.go_to_menu)
+        self._start_epoch_timer("_golut_end_timer", duration + 30 + GOLUT_CARD_SECONDS * n_rounds, self.go_to_menu)
 
     def golut_finished(self, game_id, result):
         """Score envoye par la page de la borne a la fin de la partie."""
@@ -1012,7 +1018,7 @@ class GameController:
             return {"state": STATE_MENU, "activities": MENU_ACTIVITIES, "selected_index": 0, "notice": None}
         if state == STATE_GOLUT_FIN:
             return {"state": state, **(golut["result"] or {"score": 0})}
-        return {"state": state, **{k: golut[k] for k in ("id", "rounds", "items", "duration", "round_seconds", "jump")}}
+        return {"state": state, **{k: golut[k] for k in ("id", "rounds", "items", "duration", "round_seconds", "jump", "shield")}}
 
     # --- v1.9 : Qué ausisses ? ------------------------------------------------------------
 
@@ -1493,7 +1499,7 @@ class GameController:
                     return
             self._escota_toggle_pause()
 
-    # --- v1.95 : Anar mai luènh -------------------------------------------------------
+    # --- v1.96 : Anar mai luènh -------------------------------------------------------
 
     def open_anar(self):
         with self.app.app_context():

@@ -134,7 +134,7 @@ def carta_select():
 
 @kiosk_bp.route("/anar/<what>", methods=["POST"])
 def anar_event(what):
-    """v1.95 : Anar mai luènh -- clic sur une carte (select), un theme (tema),
+    """v1.96 : Anar mai luènh -- clic sur une carte (select), un theme (tema),
     « Tornar a la lista » (back), lien « Dobrir lo site » ouvert (clic)."""
     controller = current_app.extensions["game_controller"]
     data = request.get_json(silent=True) or {}

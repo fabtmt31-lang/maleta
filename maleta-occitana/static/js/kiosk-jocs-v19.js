@@ -11,6 +11,16 @@
 const GOLUT = {
   POINTS_GOOD: 10, POINTS_BAD: -5, ROUND_BONUS: 5, SERIES_MIN: 3, SERIES_STEP: 5,
   BASE_FALL: 150, FALL_STEP: 0.13, BASE_SPAWN: 0.95, SPAWN_STEP: 0.08, TARGET_SHARE: 0.42,
+  // v1.95 : alouette plus petite (elle attrape avec la tete et le bec), ailes
+  // sur la tete (« s'aparar »), apparitions equitables, nouveau mot au centre.
+  BIRD: 0.68,              // taille de l'alouette (1.05 avant la v1.95)
+  ITEM: 88,                // taille des objets qui tombent (scene 1280x720)
+  SHIELD_TIME: 0.8,        // ailes sur la tete (s)
+  SHIELD_WAIT: 2.0,        // recharge apres (s)
+  FAIR_GAP: 210,           // jamais un intrus a moins de ca d'un bon objet qui arrive en meme temps
+  FAIR_TIME: 0.9,          // « en meme temps » : arrivees au sol a moins de 0,9 s d'ecart
+  WORD_PAUSE: 1.6,         // nouveau mot : jeu fige, carte au centre (s)
+  WORD_FLASH: 2.0,         // puis le bandeau clignote (s)
 };
 let golut = null;
 
@@ -42,14 +52,18 @@ function startGolut(payload) {
   });
   golut = {
     id: payload.id, rounds: payload.rounds, items: payload.items, images, duration: payload.duration,
-    roundSeconds: payload.round_seconds, jumpAllowed: payload.jump, canvas, ctx: canvas.getContext("2d"),
-    started: null, last: null, round: -1, score: 0, good: 0, bad: 0, streak: 0, bestStreak: 0, roundsFull: 0,
+    roundSeconds: payload.round_seconds, jumpAllowed: payload.jump, shieldAllowed: payload.shield !== false,
+    canvas, ctx: canvas.getContext("2d"), started: null, last: null, round: -1, pausedMs: 0, pauseUntil: 0,
+    pauseStart: 0, shieldUntil: 0, shieldReady: 0, puffs: [], score: 0, good: 0, bad: 0, streak: 0, bestStreak: 0, roundsFull: 0,
     falling: [], popups: [], sparks: [], spawnIn: 0.4, roundTargets: 0, roundMissed: 0, countdown: null,
     bird: { x: 0.5, y: 0, vy: 0, vx: 0, face: 1, pose: "rest", poseUntil: 0 },
     held: { left: false, right: false, padLeft: false, padRight: false }, impulse: { dir: 0, until: 0 },
     pointerX: null, ended: false, raf: null, keys: golutHeldKeys(), audio: new Audio(),
   };
   document.getElementById("golut-jump-hint").classList.toggle("hidden", !payload.jump);
+  document.getElementById("golut-shield-hint").classList.toggle("hidden", payload.shield === false);
+  document.getElementById("golut-newword").classList.add("hidden");
+  document.getElementById("golut-word-pic").removeAttribute("src");
   document.getElementById("golut-score").textContent = "0";
   golutResize();
   golut.raf = requestAnimationFrame(golutFrame);
@@ -59,6 +73,8 @@ function stopGolut() {
   if (!golut) return;
   cancelAnimationFrame(golut.raf);
   try { golut.audio.pause(); } catch (e) { /* rien */ }
+  clearTimeout(golut.cardTimer);
+  document.getElementById("golut-newword").classList.add("hidden");
   golut = null;
 }
 
@@ -93,13 +109,65 @@ function golutNextRound(now) {
   g.roundMissed = 0;
   const r = g.rounds[g.round % g.rounds.length];
   g.target = r.id;
-  document.getElementById("golut-word").textContent = (r.name_oc || "").toUpperCase();
+  const item = g.items.find((i) => i.id === r.id);
+  const word = (r.name_oc || "").toUpperCase();
+  document.getElementById("golut-word").textContent = word;
   document.getElementById("golut-word-fr").textContent = r.name_fr || "";
   document.getElementById("golut-round").textContent = (g.round + 1) + " / " + g.rounds.length;
-  if (typeof fitText === "function") fitText(document.getElementById("golut-word"), 30);
+  if (typeof fitText === "function") fitText(document.getElementById("golut-word"), 22);
+  const pic = document.getElementById("golut-word-pic");
+  if (item) pic.src = item.drawing;
+  // Les objets de l'ancien mot partent en fumee : pas de piege juste apres le changement.
+  g.falling.forEach((f) => golutPuff(f.x, f.y + f.size / 2));
+  g.falling = [];
+  g.spawnIn = 0.5;
+  golutShowCard(r, item, now);
   if (r.audio) {
     g.audio.src = r.audio;
     g.audio.play().catch(() => {});
+  }
+}
+
+function golutShowCard(r, item, now) {
+  // v1.95 : le mot arrive en grand au centre, le jeu se fige, puis la carte
+  // « vole » vers le bandeau qui clignote.
+  const g = golut;
+  const card = document.getElementById("golut-newword");
+  document.getElementById("golut-nw-label").textContent = g.round === 0 ? "Atrapa…" : "Novèl mot ! Atrapa…";
+  document.getElementById("golut-nw-word").textContent = (r.name_oc || "").toUpperCase();
+  document.getElementById("golut-nw-fr").textContent = r.name_fr || "";
+  document.getElementById("golut-nw-round").textContent = (g.round + 1) + " / " + g.rounds.length;
+  const img = document.getElementById("golut-nw-pic");
+  if (item) img.src = item.drawing; else img.removeAttribute("src");
+  if (typeof fitText === "function") fitText(document.getElementById("golut-nw-word"), 34);
+  card.classList.remove("hidden", "fly", "pop");
+  void card.offsetWidth;
+  card.classList.add("pop");
+  g.pauseStart = now;
+  g.pauseUntil = now + GOLUT.WORD_PAUSE * 1000;
+  clearTimeout(g.cardTimer);
+  const game = g;
+  g.cardTimer = setTimeout(() => {
+    if (golut !== game) return;
+    card.classList.add("fly");
+    const hud = document.querySelector("#screen-golut .golut-word");
+    hud.classList.remove("flash");
+    void hud.offsetWidth;
+    hud.classList.add("flash");
+    game.cardTimer = setTimeout(() => {
+      if (golut === game) card.classList.add("hidden");
+      hud.classList.remove("flash");
+    }, GOLUT.WORD_FLASH * 1000);
+  }, (GOLUT.WORD_PAUSE - 0.35) * 1000);
+}
+
+function golutPuff(x, y) {
+  const g = golut;
+  for (let i = 0; i < 7; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const v = (40 + Math.random() * 70) * g.unit;
+    g.puffs.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30 * g.unit, r: (14 + Math.random() * 14) * g.unit,
+                   t: 0, life: 0.7 + Math.random() * 0.3 });
   }
 }
 
@@ -108,11 +176,36 @@ function golutSpawn() {
   const others = g.items.filter((i) => i.id !== g.target);
   const isTarget = !others.length || Math.random() < GOLUT.TARGET_SHARE;
   const item = isTarget ? g.items.find((i) => i.id === g.target) : others[Math.floor(Math.random() * others.length)];
-  const size = 96 * g.unit;
+  const size = GOLUT.ITEM * g.unit;
   const speed = GOLUT.BASE_FALL * (1 + GOLUT.FALL_STEP * g.round) * g.unit * (0.85 + Math.random() * 0.3);
-  g.falling.push({ id: item.id, x: size / 2 + Math.random() * (g.w - size), y: g.h * 0.2 - size, size, speed,
+  const y = g.h * 0.2 - size;
+  g.falling.push({ id: item.id, x: golutFairX(isTarget, y, speed, size), y, size, speed,
                    spin: (Math.random() - 0.5) * 0.6, angle: 0, target: isTarget });
   if (isTarget) g.roundTargets += 1;
+}
+
+function golutFairX(isTarget, y, speed, size) {
+  // v1.95 : un intrus ne tombe jamais pres d'un bon objet qui arrive au sol
+  // presque en meme temps (sinon on ne peut pas prendre l'un sans l'autre).
+  const g = golut;
+  const arrive = (yy, sp) => (g.ground - yy) / sp;
+  const mine = arrive(y, speed);
+  const rivals = g.falling.filter((f) => f.target !== isTarget && !f.bounce &&
+    Math.abs(arrive(f.y, f.speed) - mine) < GOLUT.FAIR_TIME);
+  const gap = GOLUT.FAIR_GAP * g.unit;
+  const lo = size / 2, span = g.w - size;
+  let best = lo + Math.random() * span, bestDist = -1;
+  for (let i = 0; i < 16; i++) {
+    const x = lo + Math.random() * span;
+    const dist = rivals.reduce((m, f) => Math.min(m, Math.abs(f.x - x)), Infinity);
+    if (dist >= gap) return x;
+    if (dist > bestDist) { bestDist = dist; best = x; }
+  }
+  for (let x = lo; x <= lo + span; x += size / 3) {    // ecran charge : on cherche la plus grande place libre
+    const dist = rivals.reduce((m, f) => Math.min(m, Math.abs(f.x - x)), Infinity);
+    if (dist > bestDist) { bestDist = dist; best = x; }
+  }
+  return best;
 }
 
 function golutPopup(text, x, y, kind, life) {
@@ -137,17 +230,34 @@ function golutInput(data) {
   const h = golut.held;
   const holding = h.left || h.right || h.padLeft || h.padRight;
   if (data.action === "jump") golutJump();
+  else if (data.action === "shield") golutShield();
   else if (!holding && (data.action === "left" || data.action === "right")) {
     // Appui simple (manette lue par la borne) : petit elan dans la direction.
     golut.impulse = { dir: data.action === "left" ? -1 : 1, until: performance.now() + 260 };
   }
 }
 
+function golutPaused(now) {
+  return !golut || golut.started === null || (now || performance.now()) < golut.pauseUntil;
+}
+
 function golutJump() {
   const b = golut.bird;
-  if (!golut.jumpAllowed || b.y < -1) return;
-  b.vy = -1050 * golut.unit;
+  const now = performance.now();
+  if (!golut.jumpAllowed || b.y < -1 || golutPaused(now) || golut.shieldUntil > now) return;
+  b.vy = -950 * golut.unit;
   b.pose = "jump";
+}
+
+function golutShield() {
+  // v1.95 « s'aparar » : ailes sur la tete ~0,8 s, ce qui tombe dessus rebondit
+  // (ni point ni penalite) ; puis ~2 s de recharge (jauge sous l'alouette).
+  const g = golut;
+  const now = performance.now();
+  if (!g.shieldAllowed || g.ended || golutPaused(now) || now < g.shieldReady) return;
+  g.shieldUntil = now + GOLUT.SHIELD_TIME * 1000;
+  g.shieldReady = g.shieldUntil + GOLUT.SHIELD_WAIT * 1000;
+  g.bird.pose = "shield";
 }
 
 window.addEventListener("keydown", (event) => {
@@ -167,8 +277,14 @@ window.addEventListener("blur", () => { if (golut) golut.held.left = golut.held.
   if (event.target.closest && !event.target.closest("#screen-golut")) return;
   const rect = golut.canvas.getBoundingClientRect();
   const k = golut.w / (rect.width || golut.w);
-  golut.pointerX = (event.clientX - rect.left) * k;
-  if (type === "pointerdown" && (event.clientY - rect.top) * k < golut.ground - 220 * golut.unit) golutJump();
+  const px = (event.clientX - rect.left) * k, py = (event.clientY - rect.top) * k;
+  if (type === "pointerdown") {
+    const s = golut.unit * GOLUT.BIRD;
+    const onBird = Math.abs(px - golut.bird.x * golut.w) < 80 * s && py > golut.ground - 200 * s && py < golut.ground + 30 * s;
+    if (onBird) { golutShield(); return; }              // toucher l'alouette : ailes sur la tete
+    if (py < golut.ground - 220 * golut.unit) golutJump();
+  }
+  golut.pointerX = px;
 }));
 document.addEventListener("pointerup", () => { if (golut) golut.pointerX = null; });
 
@@ -194,8 +310,8 @@ function golutFrame(now) {
     if (c >= 3) {
       g.started = now;
       g.last = now;
+      el.classList.add("hidden");
       golutNextRound(now);
-      setTimeout(() => el.classList.add("hidden"), 700);
     } else {
       g.last = now;
       golutDraw(now);
@@ -204,15 +320,22 @@ function golutFrame(now) {
     }
   }
   const dt = Math.min(0.05, (now - g.last) / 1000);
+  const paused = now < g.pauseUntil;
+  if (paused || g.last < g.pauseUntil) {             // le temps de jeu s'arrete pendant la carte
+    g.pausedMs += Math.max(0, Math.min(now, g.pauseUntil) - Math.max(g.last, g.pauseStart));
+  }
   g.last = now;
-  const elapsed = (now - g.started) / 1000;
+  const elapsed = (now - g.started - g.pausedMs) / 1000;
   if (!g.ended && elapsed >= g.duration) {
     golutEnd();
   }
-  if (!g.ended && Math.floor(elapsed / g.roundSeconds) > g.round && g.round + 1 < g.rounds.length) golutNextRound(now);
+  if (!g.ended && !paused && Math.floor(elapsed / g.roundSeconds) > g.round && g.round + 1 < g.rounds.length) {
+    golutNextRound(now);
+  }
 
   golutPadState();
-  golutUpdate(dt, now);
+  if (now < g.pauseUntil) golutEffects(dt);
+  else golutUpdate(dt, now);
   golutDraw(now);
 
   const left = Math.max(0, g.duration - elapsed);
@@ -237,7 +360,8 @@ function golutUpdate(dt, now) {
   }
   const speed = 0.85;                                   // largeurs d'ecran par seconde
   b.vx += ((dir * speed) - b.vx) * Math.min(1, dt * 14);
-  const margin = 150 * g.unit / g.w;                   // l'alouette reste entiere a l'ecran
+  const s = g.unit * GOLUT.BIRD;
+  const margin = 120 * s / g.w;                        // l'alouette reste entiere a l'ecran
   b.x = Math.max(margin, Math.min(1 - margin, b.x + b.vx * dt));
   if (dir) b.face = dir;
   // Saut
@@ -246,7 +370,10 @@ function golutUpdate(dt, now) {
     b.y = Math.min(0, b.y + b.vy * dt);
     if (b.y === 0) { b.vy = 0; if (b.pose === "jump") b.pose = "rest"; }
   }
-  if (b.pose !== "jump" && b.poseUntil < now) b.pose = "rest";
+  const shielded = g.shieldUntil > now;
+  if (shielded) b.pose = "shield";
+  else if (b.pose === "shield") b.pose = "rest";
+  if (b.pose !== "jump" && b.pose !== "shield" && b.poseUntil < now) b.pose = "rest";
 
   // Chute et prises
   if (!g.ended) {
@@ -258,13 +385,26 @@ function golutUpdate(dt, now) {
   }
   const bx = b.x * g.w;
   const by = g.ground + b.y;
-  const catchW = 120 * g.unit;
-  const headY = by - 150 * g.unit;
+  // v1.95 : elle attrape avec la tete et le bec (plus avec tout le corps)
+  const mouthX = bx + b.face * 50 * s;
+  const mouthW = 56 * s;
+  const topY = by - 185 * s;
   g.falling = g.falling.filter((f) => {
+    if (f.bounce) {                                    // rebond sur les ailes : s'envole hors de l'ecran
+      f.vy += 1400 * g.unit * dt;
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      f.angle += f.spin * 4 * dt;
+      return f.y < g.h + f.size && f.x > -f.size && f.x < g.w + f.size;
+    }
     f.y += f.speed * dt;
     f.angle += f.spin * dt;
     const cy = f.y + f.size / 2;
-    if (!g.ended && Math.abs(f.x - bx) < catchW / 2 + f.size * 0.3 && cy > headY - f.size * 0.2 && cy < by - 20 * g.unit) {
+    if (!g.ended && shielded && Math.abs(f.x - bx) < 110 * s + f.size * 0.35 && cy > topY - f.size * 0.5 && cy < by - 20 * s) {
+      golutBounce(f, bx);
+      return true;
+    }
+    if (!g.ended && Math.abs(f.x - mouthX) < mouthW + f.size * 0.3 && cy > topY - f.size * 0.2 && cy < by - 50 * s) {
       golutCatch(f, now);
       return false;
     }
@@ -274,8 +414,25 @@ function golutUpdate(dt, now) {
     }
     return true;
   });
+  golutEffects(dt);
+}
+
+function golutEffects(dt) {
+  const g = golut;
   g.popups = g.popups.filter((p) => (p.t += dt) < p.life);
   g.sparks = g.sparks.filter((p) => (p.t += dt) < p.life);
+  g.puffs = g.puffs.filter((p) => (p.t += dt) < p.life);
+}
+
+function golutBounce(f, bx) {
+  // Ni point ni penalite. Un bon objet renvoye ne compte pas comme rate.
+  const g = golut;
+  f.bounce = true;
+  if (f.target) g.roundTargets = Math.max(0, g.roundTargets - 1);
+  const side = f.x < bx ? -1 : 1;
+  f.vx = side * (220 + Math.random() * 120) * g.unit;
+  f.vy = -(520 + Math.random() * 160) * g.unit;
+  golutPopup("PAF !", f.x, f.y, "paf", 0.8);
 }
 
 function golutBuildTrack() {
@@ -325,7 +482,7 @@ function golutCatch(f, now) {
 function golutEnd() {
   const g = golut;
   g.ended = true;
-  if (g.roundTargets > 0 && g.roundMissed === 0 && g.falling.every((f) => !f.target)) {
+  if (g.roundTargets > 0 && g.roundMissed === 0 && g.falling.every((f) => !f.target || f.bounce)) {
     g.score += GOLUT.ROUND_BONUS;
     g.roundsFull += 1;
   }
@@ -465,7 +622,31 @@ function golutDraw(now) {
   const b = g.bird;
   const moving = Math.abs(b.vx) > 0.08 && b.y === 0;
   const blink = b.pose === "rest" && (now % 3200) < 130;
-  drawLark(ctx, b.x * g.w, g.ground + b.y, g.unit * 1.05, b.pose, b.face, now, moving, blink);
+  const s = g.unit * GOLUT.BIRD;
+  drawLark(ctx, b.x * g.w, g.ground + b.y, s, b.pose, b.face, now, moving, blink);
+  // Jauge de recharge des ailes (sous l'alouette)
+  if (g.shieldAllowed && g.shieldReady > now && g.started !== null) {
+    const total = (GOLUT.SHIELD_TIME + GOLUT.SHIELD_WAIT) * 1000;
+    const k = 1 - (g.shieldReady - now) / total;
+    const w = 110 * s, h = 12 * s, x0 = b.x * g.w - w / 2, y0 = g.ground + 34 * s;
+    ctx.fillStyle = "#FFF8E8"; ctx.strokeStyle = GOLUT_INK; ctx.lineWidth = 3 * s;
+    golutRound(ctx, x0, y0, w, h, h / 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#F5C518";
+    golutRound(ctx, x0 + 2 * s, y0 + 2 * s, Math.max(0, (w - 4 * s) * k), h - 4 * s, (h - 4 * s) / 2); ctx.fill();
+  }
+
+  // Fumee (objets de l'ancien mot)
+  g.puffs.forEach((p) => {
+    const a = 1 - p.t / p.life;
+    ctx.globalAlpha = Math.max(0, a * 0.9);
+    ctx.fillStyle = "#FFF8E8";
+    ctx.strokeStyle = "rgba(28,18,16,.35)";
+    ctx.lineWidth = 2 * g.unit;
+    ctx.beginPath();
+    ctx.arc(p.x + p.vx * p.t, p.y + p.vy * p.t, p.r * (0.6 + 0.6 * p.t / p.life), 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    ctx.globalAlpha = 1;
+  });
 
   // Etoiles de prise
   g.sparks.forEach((p) => {
@@ -485,12 +666,22 @@ function golutDraw(now) {
     ctx.lineJoin = "round";
     ctx.lineWidth = 9 * g.unit;
     ctx.strokeStyle = "#FFF8E8";
-    ctx.fillStyle = p.kind === "bad" ? "#B3141C" : "#1d7a2f";
+    ctx.fillStyle = p.kind === "bad" ? "#B3141C" : p.kind === "paf" ? GOLUT_INK : "#1d7a2f";
     const y = p.y - p.t * 80 * g.unit;
     ctx.strokeText(p.text, p.x, y);
     ctx.fillText(p.text, p.x, y);
     ctx.globalAlpha = 1;
   });
+}
+
+function golutRound(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
 }
 
 function golutStar(ctx, x, y, r, rot) {
@@ -539,6 +730,9 @@ const LARK = (() => {
     ruffle: P("M-40 -96 l-10 -20 M-10 -104 l-4 -22 M-66 -70 l-20 -10 M20 -168 l-6 -16"),
     eyeX: P("M48 -134 L64 -118 M64 -134 L48 -118"),
     eyeShut: P("M46 -126 Q56 -118 66 -126"),
+    // v1.95 : ailes croisees au-dessus de la tete, en parapluie
+    wingShield: P("M-96 30 Q-90 -40 0 -58 Q30 -60 52 -50 Q20 -30 6 -2 Q-40 -4 -96 30 Z"),
+    wingShieldLines: P("M-70 12 Q-60 -26 -10 -42 M-44 4 Q-36 -16 0 -28"),
   };
 })();
 
@@ -594,7 +788,7 @@ function drawLark(ctx, x, y, s, pose, face, now, moving, blink) {
   ctx.beginPath(); ctx.arc(26, -104, 9, 0, Math.PI * 2); ctx.fill();
   // oeil
   if (pose === "oops") ctx.stroke(L.eyeX);
-  else if (blink) ctx.stroke(L.eyeShut);
+  else if (blink || pose === "shield") ctx.stroke(L.eyeShut);
   else {
     ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(56, -126, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = GOLUT_INK; ctx.beginPath(); ctx.arc(60, -125, 7, 0, Math.PI * 2); ctx.fill();
@@ -606,6 +800,17 @@ function drawLark(ctx, x, y, s, pose, face, now, moving, blink) {
   else fill(L.beak, "#F0902A");
   if (pose === "oops") {
     ctx.save(); ctx.strokeStyle = "#6E4D2C"; ctx.lineWidth = 4; ctx.stroke(L.ruffle); ctx.restore();
+  }
+  if (pose === "shield") {
+    [1, -1].forEach((dir) => {
+      ctx.save();
+      ctx.translate(30, -150);
+      ctx.scale(dir, 1);
+      ctx.lineWidth = 5;
+      fill(L.wingShield, "#9C7146");
+      ctx.strokeStyle = "#6E4D2C"; ctx.lineWidth = 4; ctx.stroke(L.wingShieldLines);
+      ctx.restore();
+    });
   }
   ctx.restore();
 }

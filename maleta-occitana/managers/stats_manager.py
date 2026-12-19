@@ -200,7 +200,7 @@ class StatsRecorder:
             obj = snap.get("current_object") or {}
             return "descoberta", ("descoberta", obj.get("id"), epoch), obj.get("name_oc") or obj.get("name_fr")
         if state in ("anar", "anar_detail"):
-            # v1.95 : une visite = de l'ouverture de la liste au retour au menu
+            # v1.96 : une visite = de l'ouverture de la liste au retour au menu
             return "anar_mai_luenh", ("anar_mai_luenh", snap.get("anar_visit")), None
         if state == "escota_play":
             # v1.8 : une ecoute = un element lance (son ou video)

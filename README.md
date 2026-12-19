@@ -49,6 +49,23 @@ une des deux mauvaises, tirée au hasard. Les questions propres au Duèl des
 anciens exports sont ignorées à l'import, sans erreur. Les boutons de la
 manette restent propres à chaque jeu.
 
+## Calandreta golut revu (v1.95)
+
+- **Alouette plus petite** (environ 2/3 de sa taille d'avant) : elle attrape
+  avec la tête et le bec, plus avec tout le corps. Il y a plus de place pour
+  éviter les objets.
+- **S'aparar** : bouton 2 (le B du Quiz), flèche bas, ou toucher l'alouette.
+  Elle met ses ailes sur la tête pendant 0,8 s. Ce qui tombe dessus rebondit
+  (« PAF ! »), sans point ni pénalité. Ensuite il faut attendre 2 s (jauge
+  sous l'alouette). Réglage on/off dans *Configuracion > Jòcs > Calandreta
+  golut*.
+- **Apparitions équitables** : un mauvais objet ne tombe jamais collé à un bon
+  objet qui touche le sol au même moment.
+- **Nouveau mot au centre** : le jeu se fige 1,6 s (le chrono aussi). Le mot
+  arrive en grand avec son dessin et il est dit, puis la carte file vers le
+  bandeau, qui clignote. Le bandeau garde le dessin du mot pour les petits qui
+  ne lisent pas encore. Les objets de l'ancien mot partent en fumée.
+
 ## Ont es ? : le jeu de la carte du village (v1.94)
 
 Nouvelle tuile **Ont es ?** : la carte de Senta Gabèla (tirée d'OpenStreetMap)

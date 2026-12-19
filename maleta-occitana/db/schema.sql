@@ -261,7 +261,7 @@ CREATE TABLE IF NOT EXISTS escota_items (
     FOREIGN KEY (rubric_id) REFERENCES escota_rubrics(id) ON DELETE SET NULL
 );
 
--- v1.95 : « Anar mai luènh » -- ressources pour continuer l'occitan a la maison
+-- v1.96 : « Anar mai luènh » -- ressources pour continuer l'occitan a la maison
 -- (sites, medias, jeux...), classees par theme. Sur la borne (hors ligne) : un
 -- QR code ; sur le site et la demo : le lien. vistas / clics : compteurs.
 CREATE TABLE IF NOT EXISTS ressorsa_temas (

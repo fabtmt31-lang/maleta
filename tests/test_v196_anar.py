@@ -1,5 +1,5 @@
 import re
-"""v1.95 : « Anar mai luènh » -- ressources pour aller plus loin (admin, borne
+"""v1.96 : « Anar mai luènh » -- ressources pour aller plus loin (admin, borne
 avec QR code, compteurs, statistiques, export / import)."""
 
 import io

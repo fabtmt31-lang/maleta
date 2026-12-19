@@ -366,9 +366,10 @@ ACTIVITY_CONTROL_SECTIONS = [
     {
         "id": "calandreta_golut", "icon": "calandreta_golut",
         "title": "Calandreta golut",
-        "note": "Pas de bouton à part : contrôles généraux. Garder ◀ ▶ appuyé (clavier ou manette du PC) fait courir l'alouette.",
+        "note": "Boutons généraux + bouton B du Quiz (ailes sur la tête). Garder ◀ ▶ appuyé (clavier ou manette du PC) fait courir l'alouette.",
         "actions": [],
         "uses": [("left", "aller à gauche"), ("right", "aller à droite"), ("select", "sauter"),
+                 ("quiz_b", "ailes sur la tête (s'aparar)"), ("down", "ailes sur la tête"),
                  ("back", "abandonner")],
     },
     {
@@ -1146,7 +1147,7 @@ def _game_defaults():
         "escota_occitan": {},
         "anar_mai_luenh": {},
         # v1.9
-        "calandreta_golut": {"duration": 60, "labels": [], "jump": True},
+        "calandreta_golut": {"duration": 60, "labels": [], "jump": True, "shield": True},
         "que_ausisses": {"count": 10, "mode": "images", "labels": [], "word_seconds": 20, "hint": True,
                          "double": True, "blanks": False},
         # v1.94 : Ont es ?
@@ -1230,8 +1231,9 @@ def get_game_settings(game_id=None):
             game["labels"] = [int(x) for x in labels if str(x).isdigit()] if isinstance(labels, list) else []
         if gid == "calandreta_golut":
             game["duration"] = saved.get("duration") if saved.get("duration") in GOLUT_DURATION_CHOICES else 60
-            if "jump" in saved:
-                game["jump"] = bool(saved["jump"])
+            for key in ("jump", "shield"):
+                if key in saved:
+                    game[key] = bool(saved[key])
         if gid == "que_ausisses":
             game["count"] = saved.get("count") if saved.get("count") in QA_COUNT_CHOICES else 10
             game["mode"] = "nfc" if saved.get("mode") == "nfc" else "images"
