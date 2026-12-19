@@ -611,6 +611,7 @@
           <button type="button" class="golut-speaker" id="golut-speaker" aria-label="Tornar escotar">{{ m.icon('speaker', sw=2.2) }}</button>
           <div class="golut-word-text"><span class="golut-atrapa">Atrapa</span>
             <span class="golut-word-line"><span class="golut-word-oc" id="golut-word"></span><span class="golut-word-fr" id="golut-word-fr"></span></span></div>
+          <span class="golut-word-pic"><img id="golut-word-pic" alt=""></span>
         </div>
         <div class="golut-boxes">
           <div class="golut-box golut-series hidden" id="golut-series-box"><small>Sèria</small><b id="golut-series"></b><em id="golut-series-next"></em></div>
@@ -622,9 +623,20 @@
           <span class="golut-bar-bird" id="golut-bar-bird">{{ m.icon('calandreta_golut', sw=2.2) }}</span></div>
       </header>
       <div class="golut-count hidden" id="golut-count"></div>
+      <!-- v1.95 : nouveau mot en grand au centre (le jeu se fige un instant) -->
+      <div class="golut-newword hidden" id="golut-newword">
+        <div class="golut-nw-card">
+          <span class="golut-nw-round" id="golut-nw-round"></span>
+          <span class="golut-nw-label">{{ m.icon('speaker', sw=2.4) }}<span id="golut-nw-label">Atrapa…</span></span>
+          <img class="golut-nw-pic" id="golut-nw-pic" alt="">
+          <b class="golut-nw-word" id="golut-nw-word"></b>
+          <span class="golut-nw-fr" id="golut-nw-fr"></span>
+        </div>
+      </div>
       <footer class="golut-foot hints">
         <span class="hint">{{ m.key('◀▶') }}<span>bolegar</span></span>
         <span class="hint" id="golut-jump-hint">{{ m.key(action_labels.select) }}<span>saut</span></span>
+        <span class="hint" id="golut-shield-hint">{{ m.key(action_labels.quiz_b or '2') }}<span>s'aparar</span></span>
         <span class="hint">{{ m.key(action_labels.back) }}<span>quitar</span></span>
       </footer>
     </div>

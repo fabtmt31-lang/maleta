@@ -1256,6 +1256,7 @@ def config_joc(game_id):
             settings_manager.set_game_settings("duel_occitan", duel)
         if game_id == "calandreta_golut":
             values = {"duration": request.form.get("duration"), "jump": bool(request.form.get("jump")),
+                      "shield": bool(request.form.get("shield")),
                       "labels": _form_label_ids() if request.form.get("objects_mode") == "labels" else []}
         if game_id == "que_ausisses":
             values = {"count": request.form.get("count"), "mode": request.form.get("mode") or "images",

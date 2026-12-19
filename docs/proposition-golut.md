@@ -1,4 +1,4 @@
-# Calandreta golut — propositions (maquettes, pas encore développé)
+# Calandreta golut — propositions (développées en v1.95)
 
 Maquettes dans `docs/maquettes/golut/`, dessinées avec le vrai code du jeu.
 
@@ -10,4 +10,4 @@ Maquettes dans `docs/maquettes/golut/`, dessinées avec le vrai code du jeu.
 | 3 | Le changement de mot passe inaperçu | Pause ~1,5 s, écran assombri, grande carte centrale « Novèl mot ! » avec dessin, mot, français et n° du tour ; le mot est dit. La carte « vole » vers le bandeau. |
 | 4 | idem (non-lecteurs) | Le bandeau garde le dessin du mot et clignote 2 s ; les objets de l'ancien mot partent en fumée ; courte pause d'apparition après le changement. |
 
-À décider : taille de l'oiseau, durée/recharge du bouclier, bouton utilisé, durée de la pause, règle d'équité.
+Retenu en v1.95 : oiseau ×0,68 (prise tête + bec), ailes 0,8 s + recharge 2 s sur le bouton 2 / bas / toucher l'oiseau (réglable on/off), pause de 1,6 s au nouveau mot (chrono arrêté), règle d'équité active.
