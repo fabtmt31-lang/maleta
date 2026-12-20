@@ -63,7 +63,6 @@ function startGolut(payload) {
   document.getElementById("golut-jump-hint").classList.toggle("hidden", !payload.jump);
   document.getElementById("golut-shield-hint").classList.toggle("hidden", payload.shield === false);
   document.getElementById("golut-newword").classList.add("hidden");
-  document.getElementById("golut-word-pic").removeAttribute("src");
   document.getElementById("golut-score").textContent = "0";
   golutResize();
   golut.raf = requestAnimationFrame(golutFrame);
@@ -109,27 +108,24 @@ function golutNextRound(now) {
   g.roundMissed = 0;
   const r = g.rounds[g.round % g.rounds.length];
   g.target = r.id;
-  const item = g.items.find((i) => i.id === r.id);
   const word = (r.name_oc || "").toUpperCase();
   document.getElementById("golut-word").textContent = word;
   document.getElementById("golut-word-fr").textContent = r.name_fr || "";
   document.getElementById("golut-round").textContent = (g.round + 1) + " / " + g.rounds.length;
   if (typeof fitText === "function") fitText(document.getElementById("golut-word"), 22);
-  const pic = document.getElementById("golut-word-pic");
-  if (item) pic.src = item.drawing;
   // Les objets de l'ancien mot partent en fumee : pas de piege juste apres le changement.
   g.falling.forEach((f) => golutPuff(f.x, f.y + f.size / 2));
   g.falling = [];
   g.spawnIn = 0.5;
-  golutShowCard(r, item, now);
+  golutShowCard(r, now);
   if (r.audio) {
     g.audio.src = r.audio;
     g.audio.play().catch(() => {});
   }
 }
 
-function golutShowCard(r, item, now) {
-  // v1.95 : le mot arrive en grand au centre, le jeu se fige, puis la carte
+function golutShowCard(r, now) {
+  // v1.95 : le mot (seul, sans son dessin : c'est le jeu) arrive en grand au centre, le jeu se fige, puis la carte
   // « vole » vers le bandeau qui clignote.
   const g = golut;
   const card = document.getElementById("golut-newword");
@@ -137,8 +133,6 @@ function golutShowCard(r, item, now) {
   document.getElementById("golut-nw-word").textContent = (r.name_oc || "").toUpperCase();
   document.getElementById("golut-nw-fr").textContent = r.name_fr || "";
   document.getElementById("golut-nw-round").textContent = (g.round + 1) + " / " + g.rounds.length;
-  const img = document.getElementById("golut-nw-pic");
-  if (item) img.src = item.drawing; else img.removeAttribute("src");
   if (typeof fitText === "function") fitText(document.getElementById("golut-nw-word"), 34);
   card.classList.remove("hidden", "fly", "pop");
   void card.offsetWidth;
