@@ -110,7 +110,6 @@ function golutNextRound(now) {
   g.target = r.id;
   const word = (r.name_oc || "").toUpperCase();
   document.getElementById("golut-word").textContent = word;
-  document.getElementById("golut-word-fr").textContent = r.name_fr || "";
   document.getElementById("golut-round").textContent = (g.round + 1) + " / " + g.rounds.length;
   if (typeof fitText === "function") fitText(document.getElementById("golut-word"), 22);
   // Les objets de l'ancien mot partent en fumee : pas de piege juste apres le changement.
@@ -125,13 +124,12 @@ function golutNextRound(now) {
 }
 
 function golutShowCard(r, now) {
-  // v1.95 : le mot (seul, sans son dessin : c'est le jeu) arrive en grand au centre, le jeu se fige, puis la carte
+  // v1.95 : le mot occitan (seul : ni dessin ni francais, c'est le jeu) arrive en grand au centre, le jeu se fige, puis la carte
   // « vole » vers le bandeau qui clignote.
   const g = golut;
   const card = document.getElementById("golut-newword");
   document.getElementById("golut-nw-label").textContent = g.round === 0 ? "Atrapa…" : "Novèl mot ! Atrapa…";
   document.getElementById("golut-nw-word").textContent = (r.name_oc || "").toUpperCase();
-  document.getElementById("golut-nw-fr").textContent = r.name_fr || "";
   document.getElementById("golut-nw-round").textContent = (g.round + 1) + " / " + g.rounds.length;
   if (typeof fitText === "function") fitText(document.getElementById("golut-nw-word"), 34);
   card.classList.remove("hidden", "fly", "pop");

@@ -948,7 +948,8 @@ class GameController:
                 if rounds and order[0]["id"] == rounds[-1]["id"] and len(order) > 1:
                     order.append(order.pop(0))
             obj = order.pop(0)
-            rounds.append({"id": obj["id"], "name_oc": obj["name_oc"], "name_fr": obj["name_fr"],
+            # v1.97 : que le mot occitan (ni dessin ni francais : ce serait la reponse)
+            rounds.append({"id": obj["id"], "name_oc": obj["name_oc"],
                            "audio": "/media/objects/audio/" + obj["audio_filename"] if obj.get("audio_filename") else None})
         items = [{"id": o["id"], "drawing": "/media/objects/drawings/" + o["drawing_filename"]} for o in objects]
         self._cancel_all_timers()

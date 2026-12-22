@@ -49,7 +49,7 @@ une des deux mauvaises, tirée au hasard. Les questions propres au Duèl des
 anciens exports sont ignorées à l'import, sans erreur. Les boutons de la
 manette restent propres à chaque jeu.
 
-## Calandreta golut revu (v1.95, v1.96)
+## Calandreta golut revu (v1.95 à v1.97)
 
 - **Alouette plus petite** (environ 2/3 de sa taille d'avant) : elle attrape
   avec la tête et le bec, plus avec tout le corps. Il y a plus de place pour
@@ -63,8 +63,8 @@ manette restent propres à chaque jeu.
   objet qui touche le sol au même moment.
 - **Nouveau mot au centre** : le jeu se fige 1,6 s (le chrono aussi). Le mot
   arrive en grand et il est dit, puis la carte file vers le bandeau, qui
-  clignote. Seul le mot est montré, jamais son dessin (ce serait donner la
-  réponse ; v1.96). Les objets de l'ancien mot partent en fumée.
+  clignote. Seul le mot occitan est montré, ni son dessin (v1.96) ni sa
+  traduction française (v1.97) : ce serait donner la réponse. Les objets de l'ancien mot partent en fumée.
 
 ## Ont es ? : le jeu de la carte du village (v1.94)
 

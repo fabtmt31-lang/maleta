@@ -535,8 +535,7 @@ img { display: block; }
 .golut-word-text { min-width: 0; flex: 1 1 auto; overflow: hidden; }
 .golut-atrapa { display: block; font-weight: 800; text-transform: uppercase; letter-spacing: .14em; font-size: 13px; color: #6B5A4E; }
 .golut-word-line { display: flex; align-items: baseline; gap: 10px; }
-.golut-word-oc { font-family: var(--display); font-size: 44px; line-height: 1; color: #B3141C; white-space: nowrap; max-width: 420px; }
-.golut-word-fr { font-size: 17px; color: #5A4A40; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.golut-word-oc { font-family: var(--display); font-size: 44px; line-height: 1; color: #B3141C; white-space: nowrap; max-width: 480px; }
 .golut-boxes { display: flex; gap: 12px; margin-left: auto; align-items: flex-start; }
 .golut-box {
   min-width: 104px; padding: 7px 14px; text-align: center; background: #FFF8E8; color: #1C1210;
@@ -587,8 +586,7 @@ img { display: block; }
   letter-spacing: .14em; font-size: 20px; color: #B3141C;
 }
 .golut-nw-label .icon { width: 26px; height: 26px; }
-.golut-nw-word { font-family: var(--display); font-size: 84px; line-height: 1.05; white-space: nowrap; max-width: 100%; margin-top: 10px; }
-.golut-nw-fr { font-size: 26px; color: #5A4A40; }
+.golut-nw-word { font-family: var(--display); font-size: 92px; line-height: 1.05; white-space: nowrap; max-width: 100%; margin: 14px 0 6px; }
 .golut-nw-round {
   position: absolute; top: -26px; right: -26px; padding: 6px 18px; border-radius: 999px; background: #F5C518;
   border: 5px solid #1C1210; font-family: var(--display); font-size: 30px; transform: rotate(6deg);
