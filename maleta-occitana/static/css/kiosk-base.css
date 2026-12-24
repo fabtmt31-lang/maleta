@@ -523,7 +523,7 @@ img { display: block; }
   padding: 18px 24px 0; font-family: var(--body); color: #1C1210;
 }
 .golut-word {
-  display: flex; align-items: center; gap: 16px; min-width: 0; max-width: 690px;
+  display: flex; align-items: center; gap: 16px; min-width: 0; max-width: 620px;
   background: #FFF8E8; border: 4px solid #1C1210; border-radius: 22px; padding: 10px 22px 10px 12px;
   box-shadow: 5px 5px 0 #1C1210;
 }
@@ -535,8 +535,7 @@ img { display: block; }
 .golut-word-text { min-width: 0; flex: 1 1 auto; overflow: hidden; }
 .golut-atrapa { display: block; font-weight: 800; text-transform: uppercase; letter-spacing: .14em; font-size: 13px; color: #6B5A4E; }
 .golut-word-line { display: flex; align-items: baseline; gap: 10px; }
-.golut-word-oc { font-family: var(--display); font-size: 44px; line-height: 1; color: #B3141C; white-space: nowrap; max-width: 420px; }
-.golut-word-fr { font-size: 17px; color: #5A4A40; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.golut-word-oc { font-family: var(--display); font-size: 44px; line-height: 1; color: #B3141C; white-space: nowrap; max-width: 480px; }
 .golut-boxes { display: flex; gap: 12px; margin-left: auto; align-items: flex-start; }
 .golut-box {
   min-width: 104px; padding: 7px 14px; text-align: center; background: #FFF8E8; color: #1C1210;
@@ -564,13 +563,7 @@ img { display: block; }
 }
 .golut-count.pop { animation: golut-pop .9s ease-out both; }
 @keyframes golut-pop { 0% { transform: scale(.4); opacity: 0; } 25% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); opacity: .9; } }
-/* v1.95 : dessin du mot dans le bandeau (pour les petits qui ne lisent pas) + clignotement */
-.golut-word-pic {
-  width: 66px; height: 66px; flex: none; border-radius: 16px; background: #fff; border: 3px solid #1C1210;
-  display: flex; align-items: center; justify-content: center; padding: 5px;
-}
-.golut-word-pic img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.golut-word-pic img:not([src]) { visibility: hidden; }
+/* v1.95 : le bandeau clignote au nouveau mot (que le mot : pas de dessin, ce serait la reponse) */
 .golut-word.flash { animation: golut-flash .5s ease-in-out 4; }
 @keyframes golut-flash { 50% { background: #F5C518; box-shadow: 5px 5px 0 #1C1210, 0 0 0 8px rgba(245, 197, 24, .55); } }
 /* v1.95 : nouveau mot au centre */
@@ -593,10 +586,7 @@ img { display: block; }
   letter-spacing: .14em; font-size: 20px; color: #B3141C;
 }
 .golut-nw-label .icon { width: 26px; height: 26px; }
-.golut-nw-pic { width: 150px; height: 150px; object-fit: contain; margin: 6px 0 2px; }
-.golut-nw-pic:not([src]) { display: none; }
-.golut-nw-word { font-family: var(--display); font-size: 78px; line-height: 1.05; white-space: nowrap; max-width: 100%; }
-.golut-nw-fr { font-size: 26px; color: #5A4A40; }
+.golut-nw-word { font-family: var(--display); font-size: 92px; line-height: 1.05; white-space: nowrap; max-width: 100%; margin: 14px 0 6px; }
 .golut-nw-round {
   position: absolute; top: -26px; right: -26px; padding: 6px 18px; border-radius: 999px; background: #F5C518;
   border: 5px solid #1C1210; font-family: var(--display); font-size: 30px; transform: rotate(6deg);
@@ -822,7 +812,7 @@ body.ev-on .stage { height: calc(var(--stage-h, 720px) - var(--eb-h)); }
 .dslide-partner strong { font-size: 22px; }
 .dslide-partner small { font-size: 16px; opacity: .7; }
 
-/* ===================== v1.96 : Anar mai luènh (ressources) ===================== */
+/* ===================== v1.98 : Anar mai luènh (ressources) ===================== */
 .aml-stage {
   --a-ink: #1C1210; --a-card: #FFF4DC; --a-soft: #5A4A40; --a-accent: #B3141C; --a-sel: #B3141C; --a-chip: rgba(255, 255, 255, .35);
   --a-shadow: 5px 5px 0 var(--a-ink); --a-radius: 20px;

@@ -32,7 +32,7 @@ from maleta_web.parties import COOKIE, PartiesFull, PartyRouter
 
 logger = logging.getLogger(__name__)
 
-WEB_VERSION = "0.3.1"  # archive maleta-web-v<WEB_VERSION>.tar.gz
+WEB_VERSION = "0.3.2"  # archive maleta-web-v<WEB_VERSION>.tar.gz
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 bp = Blueprint("maleta_web", __name__, static_folder="static", static_url_path="/web-static",

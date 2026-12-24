@@ -55,9 +55,11 @@ def test_shield_setting(tmp_path):
 def test_kiosk_page_elements(tmp_path):
     app, client, gc = setup(tmp_path)
     page = client.get("/").get_data(as_text=True)
-    for element in ('id="golut-newword"', 'id="golut-nw-word"', 'id="golut-nw-pic"', 'id="golut-word-pic"',
-                    'id="golut-shield-hint"', "s&#39;aparar"):
+    for element in ('id="golut-newword"', 'id="golut-nw-word"', 'id="golut-shield-hint"', "s&#39;aparar"):
         assert element in page or element.replace("&#39;", "'") in page, element
+    # Que le mot occitan : ni le dessin ni le francais (ce serait la reponse).
+    for hint in ("golut-nw-pic", "golut-word-pic", "golut-nw-fr", "golut-word-fr"):
+        assert hint not in page, hint
 
 
 def test_game_rules_in_script():
@@ -66,3 +68,11 @@ def test_game_rules_in_script():
                  "function golutFairX", "function golutShield", "function golutShowCard", "function golutPuff",
                  'pose === "shield"', "pausedMs"):
         assert rule in js, rule
+    assert "word-pic" not in js and "nw-pic" not in js and "name_fr" not in js.split("// ===================== Qué ausisses")[0]
+
+
+def test_rounds_without_french(tmp_path):
+    app, client, gc = start(tmp_path)
+    rounds = gc.get_state_payload()["rounds"]
+    assert rounds and all(r["name_oc"] and "name_fr" not in r for r in rounds)
+    gc._cancel_all_timers()

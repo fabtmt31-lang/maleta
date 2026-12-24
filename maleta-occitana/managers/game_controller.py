@@ -200,7 +200,7 @@ STATE_ESCOTA = "escota"
 STATE_ESCOTA_PLAY = "escota_play"
 ESCOTA_PAUSE_IDLE_SECONDS = 180   # en pause, retour au menu apres 3 min
 ESCOTA_SEEK_SECONDS = 10
-# v1.96 : « Anar mai luènh » -- liste des ressources (filtre par theme) puis fiche
+# v1.98 : « Anar mai luènh » -- liste des ressources (filtre par theme) puis fiche
 STATE_ANAR = "anar"
 STATE_ANAR_DETAIL = "anar_detail"
 # v1.9 : Calandreta golut (l'alouette attrape les dessins qui tombent) et
@@ -497,7 +497,7 @@ class GameController:
         self.golut = None  # v1.9 : {id, rounds, items, duration, jump}
         self.carta = None  # v1.94 : Ont es ?
         self.qa = None     # v1.9 : {mode, words, index, choices, cursor, score, feedback, show_word}
-        self.anar = None  # v1.96 : {items, temas, tema_index, selected_index, detail}
+        self.anar = None  # v1.98 : {items, temas, tema_index, selected_index, detail}
         self.escota = None  # v1.8 : {items, rubrics, rubric_index, selected_index, playing, paused}
         self.quiz = None  # dict {questions, index, score, feedback} pendant une manche -- v0.8
         # v1.3 : jeu cache en cours (STATE_EXTERNE). `external` : infos
@@ -969,7 +969,8 @@ class GameController:
                 if rounds and order[0]["id"] == rounds[-1]["id"] and len(order) > 1:
                     order.append(order.pop(0))
             obj = order.pop(0)
-            rounds.append({"id": obj["id"], "name_oc": obj["name_oc"], "name_fr": obj["name_fr"],
+            # v1.97 : que le mot occitan (ni dessin ni francais : ce serait la reponse)
+            rounds.append({"id": obj["id"], "name_oc": obj["name_oc"],
                            "audio": "/media/objects/audio/" + obj["audio_filename"] if obj.get("audio_filename") else None})
         items = [{"id": o["id"], "drawing": "/media/objects/drawings/" + o["drawing_filename"]} for o in objects]
         self._cancel_all_timers()
@@ -1499,7 +1500,7 @@ class GameController:
                     return
             self._escota_toggle_pause()
 
-    # --- v1.96 : Anar mai luènh -------------------------------------------------------
+    # --- v1.98 : Anar mai luènh -------------------------------------------------------
 
     def open_anar(self):
         with self.app.app_context():

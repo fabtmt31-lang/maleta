@@ -916,7 +916,7 @@ def _save_escota_form(item=None):
     return True
 
 
-# --- v1.96 : Anar mai luènh (ressources pour aller plus loin) ------------------------
+# --- v1.98 : Anar mai luènh (ressources pour aller plus loin) ------------------------
 
 @admin_bp.route("/ressorsas")
 @login_required
@@ -2085,7 +2085,7 @@ def transfer_import():
     if request.form.get("section_carta"):
         sections.append("carta")  # v1.94
     if request.form.get("section_ressorsas"):
-        sections.append("ressorsas")  # v1.96
+        sections.append("ressorsas")  # v1.98
     if not sections and not request.form.get("settings"):
         flash("Coche au moins une section à importer.")
         return redirect(url_for("admin.transfer"))

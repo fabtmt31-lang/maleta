@@ -91,7 +91,7 @@ visiteur doit avoir **sa propre partie**.
   (repris de la démo : `kiosk-demo.js` et la route `/demo/pointer`, **gardée**
   et renommée `/pointer`, sans le panneau « Pausar un objècte »). Clic sur un
   écran de fin = continuer. Clic droit = retour au menu.
-  Calandreta golut (borne v1.95, site 0.3.1) : l'alouette suit la souris, clic = saut,
+  Calandreta golut (borne v1.95 à v1.97, site 0.3.1 et 0.3.2 : que le mot occitan) : l'alouette suit la souris, clic = saut,
   roulette vers le bas (ou ↓ / 2) = « s'aparar » ; sur téléphone, toucher l'alouette
   = s'aparar, toucher ailleurs = saut.
 - **Clavier, touches fixes** (pas de réglage dans l'admin). Ce sont celles de
