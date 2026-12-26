@@ -377,3 +377,36 @@ def test_anar_mai_luenh(web):
         from managers import ressorsas_manager
         row = ressorsas_manager.get_item(first)
     assert (row["vistas"], row["clics"]) == (1, 1)
+
+
+def test_tableau_de_bord_du_site(web):
+    """v1.98 : « Santat » sans ce qui n'existe pas en ligne (NFC, PIN, veille, maj de la borne)."""
+    app, _ = web
+    c = app.test_client()
+    login(c)
+    page = c.get("/gestion/").get_data(as_text=True)
+    assert "Santat del site" in page and "Los jòcs sul site" in page and "Anar mai luènh" in page
+    for absent in ("Lector NFC", "Còdi", "Code admin", "Tròba l&#39;objècte", "stand", "Cadre fotó", "/gestion/maj"):
+        assert absent not in page, absent
+    for url in set(re.findall(r'class="dash-game[^"]*" href="([^"]+)"', page)):
+        assert c.get(url).status_code == 200, url
+    assert c.post("/gestion/sauvegarda").status_code in (400, 403)
+    done = c.post("/gestion/sauvegarda", data={"csrf_token": csrf_of(page)}, follow_redirects=True)
+    assert "Contenu sauvegardé" in done.get_data(as_text=True)
+
+
+def test_golut_vrai_score_garde(web):
+    """Une longue serie depasse l'ancienne limite : elle entre aux recòrds, pas un score impossible."""
+    app, _ = web
+    c = app.test_client()
+    c.get("/jeu")
+    party = app.extensions["game_controller"]._all()[0]
+    seen = []
+    party._prepare_record = lambda *a, **k: seen.append(party._golut_no_record)
+    for result in ({"score": 1650, "good": 24}, {"score": 1650, "good": 10}, {"score": 50000, "good": 150}):
+        party.state = "golut"
+        party.golut = {"id": 1, "rounds": [{}] * 8, "items": [], "duration": 60, "result": None}
+        party._golut_started = -10 ** 6
+        assert party.golut_finished(1, result)
+        party._cancel_all_timers()
+    assert seen == [False, True, True]

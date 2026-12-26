@@ -87,6 +87,11 @@ visiteur doit avoir **sa propre partie**.
   ressources sur l'occitan (sites, médias, jeux...) classées par thème, fiche
   en occitan et en français, bouton « Dobrir lo site » + QR code ; vues et
   liens ouverts comptés. Gérées dans /gestion › Anar mai luènh.
+- **Reprise de la borne v1.98 (0.3.3)** : tableau de bord « Santat del site »
+  (sans lecteur NFC, code PIN, diaporama ni mise à jour de la borne) avec bouton
+  de sauvegarde ; golut : un score n'est refusé aux recòrds que s'il est
+  impossible au vu du nombre de bons objets ; Escota : pas de limite de 10 s au
+  chargement (connexions lentes).
 - **Souris** : clic sur une tuile, une carte, une réponse, un picto = la choisir
   (repris de la démo : `kiosk-demo.js` et la route `/demo/pointer`, **gardée**
   et renommée `/pointer`, sans le panneau « Pausar un objècte »). Clic sur un

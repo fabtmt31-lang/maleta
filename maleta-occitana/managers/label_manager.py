@@ -10,6 +10,7 @@ Les etiquettes servent aussi de themes a la Memòria (toutes celles qui ont
 au moins 6 objets actifs avec image) et de filtre aux jeux.
 """
 
+import json
 import re
 import unicodedata
 
@@ -133,12 +134,97 @@ def merge_labels(source_id, target_id):
                "SELECT object_id, ? FROM object_labels WHERE label_id = ?", (target_id, source_id))
     db.execute("DELETE FROM labels WHERE id = ?", (source_id,))
     db.commit()
+    remap_references({source_id: target_id})
 
 
 def delete_label(label_id):
+    """Renvoie les jeux qui ne proposaient que certaines etiquettes, dont celle-ci."""
     db = get_db()
     db.execute("DELETE FROM labels WHERE id = ?", (label_id,))
     db.commit()
+    return remap_references({label_id: None})
+
+
+# --- v1.98 : etiquettes choisies dans les reglages des jeux et les evenements ---
+# Elles y sont gardees par numero : une etiquette supprimee, fusionnee ou
+# recreee par un import doit y etre suivie, sinon le jeu ne trouve plus rien.
+
+def existing_ids(label_ids):
+    if not label_ids:
+        return []
+    known = {row["id"] for row in get_db().execute("SELECT id FROM labels")}
+    return [i for i in label_ids if i in known]
+
+
+def names_by_id():
+    """Photo des etiquettes avant un import (voir repair_references)."""
+    return {row["id"]: row["name_oc"] for row in get_db().execute("SELECT id, name_oc FROM labels")}
+
+
+def repair_references(before):
+    """Apres un import : retrouve par leur nom les etiquettes de `before`."""
+    mapping = {}
+    for label_id, name in before.items():
+        label = find_by_name(name)
+        new_id = label["id"] if label is not None else None
+        if new_id != label_id:
+            mapping[label_id] = new_id
+    return remap_references(mapping)
+
+
+def remap_references(mapping):
+    """{ancien numero: nouveau numero ou None (supprimee)} applique aux
+    reglages des jeux et aux evenements. Renvoie les jeux concernes."""
+    from managers import settings_manager
+    if not mapping:
+        return []
+
+    def ids(values):
+        return list(dict.fromkeys(n for n in (mapping.get(v, v) for v in values) if n is not None))
+
+    touched = []
+    for game_id, game in settings_manager.get_game_settings().items():
+        labels = game.get("labels") or []
+        if labels and ids(labels) != labels:
+            settings_manager.set_game_settings(game_id, {"labels": ids(labels)})
+            touched.append(game_id)
+
+    db = get_db()
+    for row in db.execute("SELECT id, options FROM events").fetchall():
+        try:
+            options = json.loads(row["options"] or "{}")
+            overrides = options.get("overrides") or {}
+        except (ValueError, AttributeError):
+            continue
+        changed = False
+        for values in overrides.values():
+            if not isinstance(values, dict):
+                continue
+            for key in ("labels", "themes"):
+                old = values.get(key)
+                if not isinstance(old, list) or not old:
+                    continue
+                if key == "labels":
+                    new = ids(old)
+                else:  # Memòria : "all", "vilatges", "label:<numero>"
+                    new = []
+                    for theme in old:
+                        prefix, _, number = str(theme).partition(":")
+                        if prefix == "label" and number.isdigit():
+                            target = mapping.get(int(number), int(number))
+                            theme = f"label:{target}" if target is not None else None
+                        if theme is not None and theme not in new:
+                            new.append(theme)
+                if new != old:
+                    changed = True
+                    if new:
+                        values[key] = new
+                    else:
+                        del values[key]
+        if changed:
+            db.execute("UPDATE events SET options = ? WHERE id = ?", (json.dumps(options, ensure_ascii=False), row["id"]))
+    db.commit()
+    return touched
 
 
 # --- Objets <-> etiquettes ---------------------------------------------------

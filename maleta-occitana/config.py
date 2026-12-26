@@ -21,7 +21,7 @@ import os
 # navigateur en cache, mauvais dossier déployé...). A METTRE A JOUR à chaque
 # nouvelle archive livrée, en même temps que le numéro de version en tête du
 # README.md -- les deux doivent toujours rester synchronisés.
-APP_VERSION = "1.98"
+APP_VERSION = "1.99"
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -65,7 +65,7 @@ ESCOTA_DIR = os.path.join(MEDIA_ROOT, "escota")
 ESCOTA_THUMBS_DIR = os.path.join(ESCOTA_DIR, "vignetas")
 ALLOWED_ESCOTA_AUDIO_EXTENSIONS = {"mp3", "ogg", "wav", "m4a"}
 ALLOWED_ESCOTA_VIDEO_EXTENSIONS = {"mp4", "webm"}
-# v1.98 : « Anar mai luènh » -- vignettes des ressources (sites, medias...)
+# v1.99 : « Anar mai luènh » -- vignettes des ressources (sites, medias...)
 RESSORSAS_DIR = os.path.join(MEDIA_ROOT, "ressorsas")
 # v1.94 : « Ont es ? » (jeu de la carte) -- sons des phrases et des lieux,
 # logos et photos des commerces, fond de carte envoye depuis l'admin.
@@ -175,6 +175,8 @@ IDLE_TIMEOUT_SECONDS = int(os.environ.get("MALETA_IDLE_TIMEOUT", "20"))
 # double-declenchement (synchronise en quelques millisecondes cote manette,
 # quelques dizaines de ms cote clavier/reseau).
 ACTION_LOCKOUT_SECONDS = float(os.environ.get("MALETA_ACTION_LOCKOUT", "0.35"))
+# v1.98 : au debut d'un ecran de fin de partie (sans effet si le verrou ci-dessus est a 0)
+FIN_LOCKOUT_SECONDS = float(os.environ.get("MALETA_FIN_LOCKOUT", "1.0"))
 
 # v1.03 (revue de code) : duree maximale pendant laquelle le lecteur NFC reste
 # "en ecoute" apres un clic sur "Associer un nouveau tag" dans l'admin. Passe

@@ -15,9 +15,15 @@ import json
 import os
 import re
 import subprocess
+import time
 import urllib.error
 import urllib.request
 from decimal import Decimal, InvalidOperation
+
+try:
+    import fcntl
+except ImportError:  # Windows (demo) : pas de mise a jour de la borne
+    fcntl = None
 
 import config
 
@@ -26,6 +32,7 @@ ETIQUETTE = "demo-latest"
 PROGRAMME = "/usr/local/sbin/maleta-maj"
 FICHIER_ETAT = "/var/lib/maleta-maj/etat.json"
 JOURNAL = "/var/log/maleta-maj.log"
+DELAI_LANCEMENT = 120  # s : entre « lancee » et la prise du verrou par maleta-maj
 ARCHIVE_RE = re.compile(r"^maleta-occitana-v(\d+(?:\.\d+)*)\.zip$")
 EN_COURS = ("lancee", "recherche", "telechargement", "verification", "installation", "retour")
 TIMEOUT = 15
@@ -93,7 +100,36 @@ def read_state():
     except (OSError, ValueError):
         return None
     state["running"] = state.get("etat") in EN_COURS
+    if state["running"] and not _really_running(state):
+        # v1.98 : borne eteinte ou coupure de courant pendant la mise a jour --
+        # l'etat reste « en cours » mais plus rien ne tourne.
+        state.update(running=False, etat="interrompue", interrupted=True,
+                     message="La mise à jour a été interrompue (coupure de courant ?). La relancer avec le bouton "
+                             "« Installer » ou « Réinstaller ».")
     return state
+
+
+def _really_running(state):
+    """maleta-maj garde le fichier « verrou » verrouille tant qu'il travaille."""
+    lock = os.path.join(os.path.dirname(FICHIER_ETAT), "verrou")
+    if fcntl is not None:
+        try:
+            with open(lock, encoding="utf-8") as f:
+                try:
+                    fcntl.flock(f, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                except OSError:
+                    return True
+                fcntl.flock(f, fcntl.LOCK_UN)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            return True  # verrou illisible : dans le doute, ne pas en lancer une deuxieme
+    if state.get("etat") != "lancee":
+        return False
+    try:
+        return abs(time.time() - os.path.getmtime(FICHIER_ETAT)) < DELAI_LANCEMENT
+    except OSError:
+        return False
 
 
 def read_log(lines=40):
@@ -113,7 +149,7 @@ def launch(run=subprocess.run):
     if state and state["running"]:
         raise UpdateError("une mise à jour est déjà en cours")
     from managers.content_transfer import create_backup
-    backup = create_backup()
+    backup = create_backup(include_media=False)  # v1.98 : la mise a jour ne touche jamais aux medias
     try:
         result = run(["sudo", "-n", PROGRAMME, "lancer"], capture_output=True, text=True, timeout=30)
     except (OSError, subprocess.TimeoutExpired) as exc:

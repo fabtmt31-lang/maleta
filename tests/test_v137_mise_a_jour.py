@@ -1,5 +1,6 @@
 """Mise a jour depuis GitHub (v1.37) : page admin, appli, programme root."""
 
+import fcntl
 import importlib.util
 import io
 import json
@@ -74,10 +75,26 @@ def test_launch(tmp_path, monkeypatch):
     assert any(n.startswith("maleta-sauvegarde-") for n in os.listdir(tmp_path / "pc" / "sauvegardes"))
 
     # Etat "en cours" : pas de second lancement ; la page suit l'avancement
+    # (v1.98 : maleta-maj tient son verrou tant qu'il travaille)
+    lock = open(tmp_path / "verrou", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
     (tmp_path / "etat.json").write_text(json.dumps({"etat": "installation", "message": "Installation…"}))
     page = client.post("/admin/maj/installar", follow_redirects=True).get_data(as_text=True)
     assert "déjà en cours" in page and len(calls) == 1 and "Redémarrage de l'appli" in page
     assert client.get("/admin/maj/estat").get_json()["state"]["running"] is True
+
+    # v1.98 : coupure de courant pendant l'installation (verrou libre) : relance possible
+    lock.close()
+    state = client.get("/admin/maj/estat").get_json()["state"]
+    assert state["running"] is False and state["etat"] == "interrompue"
+    assert "a été interrompue" in client.get("/admin/maj").get_data(as_text=True)
+    page = client.post("/admin/maj/installar", follow_redirects=True).get_data(as_text=True)
+    assert "Mise à jour lancée" in page and len(calls) == 2
+    # Tout juste lancee, verrou pas encore pris : bien « en cours »
+    (tmp_path / "etat.json").write_text(json.dumps({"etat": "lancee", "message": "Lancée…"}))
+    assert um.read_state()["running"] is True
+    os.utime(tmp_path / "etat.json", (1, 1))
+    assert um.read_state()["running"] is False
 
     # sudo refuse (regle absente) : message clair
     (tmp_path / "etat.json").write_text(json.dumps({"etat": "termine", "message": "ok"}))

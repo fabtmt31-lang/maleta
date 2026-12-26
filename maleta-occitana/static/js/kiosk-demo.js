@@ -131,7 +131,15 @@
     "screen-duel-fin": "select",
     "screen-memoria-fin": "select",
     "screen-quiz-fin": "select",
+    // v1.98 : jeux ajoutes depuis la v1.8, et le tableau des recòrds
+    "screen-golut-fin": "select",
+    "screen-qa-fin": "select",
+    "screen-carta-fin": "select",
+    "screen-records": "select",
   };
+  // Site : les onglets des recòrds se cliquent (kiosk-web-souris.js) et l'ecran
+  // a son bouton « Tornar al menú ».
+  if (!hasPanel) delete CLICK_ACTION["screen-records"];
 
   document.addEventListener("click", (event) => {
     if (event.button !== 0) return;

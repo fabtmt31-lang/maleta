@@ -568,6 +568,17 @@ def _audio_url(name):
     return "/media/carta/sons/" + name if name else None
 
 
+def _phrase_audio_url(name):
+    """v1.98 : None si l'enregistrement n'existe plus sur le disque -- la
+    phrase est alors traitee comme une phrase sans son (texte tout de suite)."""
+    return _audio_url(name) if name and os.path.isfile(os.path.join(config.CARTA_AUDIO_DIR, name)) else None
+
+
+def silent_phrases():
+    """Phrases des types jouables qui n'ont pas d'enregistrement."""
+    return [f for t in playable_types() for f in list_phrases(t["id"]) if not _phrase_audio_url(f["audio_filename"])]
+
+
 def _image_url(name):
     return "/media/carta/imatges/" + name if name else None
 
@@ -602,7 +613,7 @@ def kiosk_data():
         })
     rounds = []
     for t in types.values():
-        phrases = [{"text_oc": f["text_oc"], "text_fr": f["text_fr"] or "", "audio": _audio_url(f["audio_filename"])}
+        phrases = [{"text_oc": f["text_oc"], "text_fr": f["text_fr"] or "", "audio": _phrase_audio_url(f["audio_filename"])}
                    for f in list_phrases(t["id"])]
         rounds.append({"type_id": t["id"], "name_oc": t["name_oc"], "name_fr": t["name_fr"] or "",
                        "picto": t["picto"] or "📍", "audio": _audio_url(t["audio_filename"]),
@@ -691,6 +702,13 @@ _FILE_KINDS = {"audio_filename": "carta_audio", "picto_filename": "carta_image",
                "photo_filename": "carta_image", "name_audio_filename": "carta_audio"}
 
 
+_TYPE_COLS = ("key", "name_oc", "name_fr", "picto", "picto_filename", "audio_filename", "multi_text", "active",
+              "sort_order")
+_PHRASE_COLS = ("text_oc", "text_fr", "audio_filename", "sort_order")
+_POINT_COLS = ("label", "address", "x", "y", "door_x", "door_y", "placed", "logo_filename", "photo_filename",
+               "name_audio_filename", "partner", "partner_from", "partner_to", "osm_ref", "active", "sort_order")
+
+
 def import_rows_nocommit(data, replace=True, import_file=None):
     """Remplace le contenu du jeu par celui d'un export. import_file(kind,
     nom) copie un fichier de l'archive et renvoie son nom local (ou None)."""
@@ -714,11 +732,7 @@ def import_rows_nocommit(data, replace=True, import_file=None):
         db.execute("DELETE FROM carta_points")
         db.execute("DELETE FROM carta_phrases")
         db.execute("DELETE FROM carta_types")
-    type_cols = ("key", "name_oc", "name_fr", "picto", "picto_filename", "audio_filename", "multi_text", "active",
-                 "sort_order")
-    phrase_cols = ("text_oc", "text_fr", "audio_filename", "sort_order")
-    point_cols = ("label", "address", "x", "y", "door_x", "door_y", "placed", "logo_filename", "photo_filename",
-                  "name_audio_filename", "partner", "partner_from", "partner_to", "osm_ref", "active", "sort_order")
+    type_cols, phrase_cols, point_cols = _TYPE_COLS, _PHRASE_COLS, _POINT_COLS
     ids = {}
     for t in data.get("types") or []:
         if not t.get("name_oc"):
@@ -738,3 +752,120 @@ def import_rows_nocommit(data, replace=True, import_file=None):
         _set_setting(KEY_MAP, json.dumps(data["map"], ensure_ascii=False), commit=False)
     _set_setting(KEY_SEEDED, "1", commit=False)
     return len(ids)
+
+
+def merge_rows_nocommit(data, import_file=None):
+    """v1.98 : import « Ajouter » -- garde les types, phrases, lieux et la carte
+    de la borne ; ajoute ce qui manque et complete les cases vides (son, logo,
+    traduction...). Renvoie (ajoutes, deja_presents, completes, avertissements)."""
+    from managers.label_manager import normalize
+    db = get_db()
+    added = known = completed = 0
+    warnings = []
+
+    def value(row, col):
+        got = row.get(col)
+        if got and col in _FILE_KINDS and import_file is not None:
+            got = import_file(_FILE_KINDS[col], got)
+        return got if got != "" else None
+
+    def complete(table, current, row, cols):
+        """Remplit les seules cases vides. Renvoie 1 si quelque chose a change."""
+        fields = {}
+        for col in cols:
+            if current[col] in (None, "") and row.get(col):
+                got = value(row, col)
+                if got:
+                    fields[col] = got
+        if not fields:
+            return 0
+        db.execute(f"UPDATE {table} SET {', '.join(c + ' = ?' for c in fields)} WHERE id = ?",
+                   (*fields.values(), current["id"]))
+        return 1
+
+    def insert(table, row, cols, **extra):
+        fields = {c: value(row, c) for c in cols}
+        for c in ("active", "sort_order", "placed", "partner"):
+            if c in fields:
+                fields[c] = int(fields[c] or 0)
+        fields.update(extra)
+        return db.execute(f"INSERT INTO {table} ({', '.join(fields)}) VALUES ({', '.join('?' * len(fields))})",
+                          tuple(fields.values())).lastrowid
+
+    ids = {}
+    types = [dict(r) for r in db.execute("SELECT * FROM carta_types ORDER BY id")]
+    for t in data.get("types") or []:
+        if not t.get("name_oc"):
+            continue
+        current = next((c for c in types if (t.get("key") and c["key"] == t["key"])
+                        or normalize(c["name_oc"]) == normalize(t["name_oc"])), None)
+        if current is None:
+            ids[t.get("id")] = insert("carta_types", t, _TYPE_COLS)
+            added += 1
+        else:
+            ids[t.get("id")] = current["id"]
+            known += 1
+            completed += complete("carta_types", current, t, ("name_fr", "picto_filename", "audio_filename", "multi_text"))
+
+    phrases = [dict(r) for r in db.execute("SELECT * FROM carta_phrases ORDER BY id")]
+    for ph in data.get("phrases") or []:
+        type_id = ids.get(ph.get("type_id"))
+        if type_id is None or not ph.get("text_oc"):
+            continue
+        current = next((c for c in phrases if c["type_id"] == type_id
+                        and normalize(c["text_oc"]) == normalize(ph["text_oc"])), None)
+        if current is None:
+            insert("carta_phrases", ph, _PHRASE_COLS, type_id=type_id)
+            added += 1
+        else:
+            known += 1
+            completed += complete("carta_phrases", current, ph, ("text_fr", "audio_filename"))
+
+    # Les positions n'ont de sens que sur la meme carte.
+    try:
+        here = json.loads(_setting(KEY_MAP) or "{}")
+    except ValueError:
+        here = {}
+    same_map = (here.get("filename") or None) == ((data.get("map") or {}).get("filename") or None)
+    points = [dict(r) for r in db.execute("SELECT * FROM carta_points ORDER BY id")]
+    unplaced = 0
+
+    def is_same(c, p, type_id):
+        if c["type_id"] != type_id:
+            return False
+        if c["osm_ref"] and p.get("osm_ref"):
+            return c["osm_ref"] == p["osm_ref"]
+        if c["label"] and p.get("label"):
+            return normalize(c["label"]) == normalize(p["label"])
+        if not c["placed"] or not p.get("placed"):
+            return True  # un des deux n'est pas encore place : le meme lieu a completer
+        return same_map and abs(c["x"] - p["x"]) < 0.02 and abs(c["y"] - p["y"]) < 0.02
+
+    for p in data.get("points") or []:
+        type_id = ids.get(p.get("type_id"))
+        if type_id is None:
+            continue
+        current = next((c for c in points if is_same(c, p, type_id)), None)
+        if current is None:
+            extra = {"type_id": type_id}
+            if not same_map and p.get("placed"):
+                extra["placed"] = 0
+                unplaced += 1
+            insert("carta_points", p, _POINT_COLS, **extra)
+            added += 1
+            continue
+        points.remove(current)  # un lieu de la borne ne correspond qu'a un seul lieu du fichier
+        known += 1
+        done = complete("carta_points", current, p, ("label", "address", "logo_filename", "photo_filename",
+                                                      "name_audio_filename", "osm_ref"))
+        if same_map and not current["placed"] and p.get("placed"):
+            db.execute("UPDATE carta_points SET x = ?, y = ?, door_x = ?, door_y = ?, placed = 1 WHERE id = ?",
+                       (p.get("x"), p.get("y"), p.get("door_x"), p.get("door_y"), current["id"]))
+            done = 1
+        completed += done
+    if completed:
+        warnings.append(f"Ont es ? : {completed} élément(s) déjà présents complétés (son, logo, position…)")
+    if unplaced:
+        warnings.append(f"Ont es ? : {unplaced} lieu(x) ajouté(s) à placer — le fichier utilise une autre carte que la borne")
+    _set_setting(KEY_SEEDED, "1", commit=False)
+    return added, known - completed if known > completed else 0, completed, warnings

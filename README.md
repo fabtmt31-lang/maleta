@@ -49,6 +49,37 @@ une des deux mauvaises, tirée au hasard. Les questions propres au Duèl des
 anciens exports sont ignorées à l'import, sans erreur. Les boutons de la
 manette restent propres à chaque jeu.
 
+## Corrections et « Santat de la borna » (v1.98)
+
+![Tableau de bord](docs/captures/v1.98/1-tableau-de-bord.png)
+
+- **Tableau de bord** : ce qu'il faut regarder avant d'ouvrir le stand (jeu au
+  menu mais pas jouable, phrases sans enregistrement, fichiers introuvables,
+  code admin d'origine, mise à jour interrompue, lecteur NFC, espace disque,
+  dernière sauvegarde avec un bouton pour en faire une), puis les 8 jeux.
+- **Ont es ?** : une phrase enregistrée s'écoute, et son texte n'apparaît qu'à
+  la moitié du temps. Une phrase sans enregistrement s'écrit tout de suite
+  (1 point, pas de points doublés). L'option « petits » garde le texte dès le début.
+- **Import d'Ont es ?** : « Ajouter » garde les lieux de la borne, ajoute ceux
+  qui manquent et complète les sons ou logos vides. « Remplacer » prend la
+  carte du fichier, après une sauvegarde.
+- **Jeux** : score de Calandreta golut plus jamais rogné ; indice de Tròba
+  effacé au mot suivant ; Tròba sans limite de temps revient au menu après
+  3 min sans objet posé ; un objet posé pendant l'écran de fin ne fait plus
+  perdre un recòrd ; appuis ignorés pendant la première seconde de cet écran ;
+  fichier illisible dans Escota occitan : retour à la liste avec un message.
+- **Événement avec un autre thème** : l'écran attend la fin de la partie.
+- **Étiquettes** supprimées, fusionnées ou réimportées : les réglages des jeux
+  et des événements suivent.
+- **Sauvegardes** (`sauvegardes/`) : écrites directement sur le disque, sans
+  les médias avant une mise à jour (« -textes- »). Les 10 plus récentes sont
+  gardées, moins si elles dépassent 2 Go ensemble (jamais moins de 2). Elles ne
+  contiennent pas les recòrds, les statistiques ni les réglages des jeux.
+- **Mise à jour** interrompue par une coupure de courant : elle peut être relancée.
+- **Affichage** : menu lisible avec 8 jeux et plus, onglets d'« Ont es ? » en
+  thème Nuèch, clic sur tous les écrans de fin (démo), logos d'événements
+  marqués « utilisés » dans la Mediatèca.
+
 ## Calandreta golut revu (v1.95 à v1.97)
 
 - **Alouette plus petite** (environ 2/3 de sa taille d'avant) : elle attrape

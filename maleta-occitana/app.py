@@ -238,7 +238,7 @@ def _finish_app(app, socketio, game_controller, admin_state):
 
     @app.route("/media/ressorsas/<path:filename>")
     def media_ressorsas(filename):
-        """v1.98 : vignettes d'« Anar mai luènh »."""
+        """v1.99 : vignettes d'« Anar mai luènh »."""
         return send_from_directory(config.RESSORSAS_DIR, filename)
 
     @app.route("/media/carta/<path:filename>")

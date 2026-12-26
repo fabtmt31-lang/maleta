@@ -134,7 +134,7 @@ def carta_select():
 
 @kiosk_bp.route("/anar/<what>", methods=["POST"])
 def anar_event(what):
-    """v1.98 : Anar mai luènh -- clic sur une carte (select), un theme (tema),
+    """v1.99 : Anar mai luènh -- clic sur une carte (select), un theme (tema),
     « Tornar a la lista » (back), lien « Dobrir lo site » ouvert (clic)."""
     controller = current_app.extensions["game_controller"]
     data = request.get_json(silent=True) or {}
@@ -165,6 +165,8 @@ def escota_event(what):
         controller.escota_set_paused(bool(data.get("paused")))
     elif what == "ended":
         controller.escota_ended(_int(data.get("id")))
+    elif what == "failed":  # v1.98 : fichier absent ou illisible
+        controller.escota_failed(_int(data.get("id")))
     elif what == "duration":
         item_id, seconds = _int(data.get("id")), data.get("seconds")
         if item_id:

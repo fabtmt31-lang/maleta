@@ -9,6 +9,7 @@
 //     classe « web-portrait » (mises en page portrait, kiosk-mobile.css).
 (function () {
   "use strict";
+  window.MALETA_WEB = true;  // lu par kiosk.js
   var root = document.documentElement;
   var touch = false;
   try {

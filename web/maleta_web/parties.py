@@ -31,6 +31,7 @@ _ID_RE = re.compile(r"^[A-Za-z0-9_-]{20,64}$")
 # Jeux et icones absents en ligne (docs/cahier-des-charges-web.md, §2).
 HIDDEN_GAMES = {"troba_objecte"}
 ALLOWED_EXTRAS = {"records"}
+GOLUT_GOOD_PER_SECOND = 1.3  # ~0,7 bon objet par seconde en moyenne, 1,2 au plus rapide
 
 
 class PartiesFull(Exception):
@@ -111,12 +112,17 @@ class WebGameController(GameController):
         golut = self.golut or {}
         elapsed = time.monotonic() - (self._golut_started or time.monotonic())
         duration = int(golut.get("duration") or 0)
-        try:
-            score = int((result or {}).get("score") or 0)
-        except (TypeError, ValueError):
-            score = 0
+        def num(key):
+            try:
+                return int((result or {}).get(key) or 0)
+            except (TypeError, ValueError):
+                return 0
+        score, good = num("score"), num("good")
         too_fast = duration and elapsed < duration * 0.8
-        too_high = score > 60 * len(golut.get("rounds") or []) + 400
+        # Les series rapportent gros : le score se juge d'apres le nombre de bons
+        # objets, lui-meme limite par ce qui peut tomber (GOLUT dans kiosk-jocs-v19.js).
+        too_high = (good > GOLUT_GOOD_PER_SECOND * duration
+                    or score > gc_module.golut_max_score(good, len(golut.get("rounds") or [])))
         self._golut_no_record = bool(too_fast or too_high)
         if self._golut_no_record:
             logger.warning("Golut : score %s refuse aux recòrds (partie de %.0f s sur %s s)", score, elapsed, duration)

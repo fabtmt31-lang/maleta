@@ -3,9 +3,8 @@
 // Deja cliquables sur la borne (ecran tactile) et donc pas repris ici :
 // images de Qué ausisses ?, pictos de Ont es ?, cartes et filtres d'Escota,
 // boutons « tornar escotar ». Deja geres par kiosk-demo.js : tuiles du menu,
-// cartes Memòria, reponses de Ven de l'occitan, du Quiz et du Duèl, clic
-// droit = retour. Ce fichier ajoute le reste :
-//   - fin de partie (golut, Qué ausisses, Ont es) : clic = continuer ;
+// cartes Memòria, reponses de Ven de l'occitan, du Quiz et du Duèl, ecrans
+// de fin (clic = continuer), clic droit = retour. Ce fichier ajoute le reste :
 //   - initiales d'un recòrd : clic sur une case, ▲ ▼, molette, boutons
 //     « Validar » et « Passar » (les lettres se tapent aussi au clavier) ;
 //   - tableau des recòrds : clic sur un onglet de jeu, bouton « Tornar » ;
@@ -68,16 +67,10 @@
   }
 
   // --- Clics --------------------------------------------------------------------
-  const FIN_SCREENS = ["screen-golut-fin", "screen-qa-fin", "screen-carta-fin"];
-
   document.addEventListener("click", (event) => {
     if (event.button !== 0) return;
     const t = event.target;
     if (!t.closest || t.closest("button, a, .web-overlay")) return;
-
-    // Fin de partie : continuer.
-    const screen = t.closest(".screen");
-    if (screen && FIN_SCREENS.indexOf(screen.id) !== -1) { action("select"); return; }
 
     // Initiales : case visee, puis lettre suivante / precedente.
     let el;

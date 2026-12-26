@@ -144,72 +144,35 @@ def logout():
 @admin_bp.route("/")
 @login_required
 def dashboard():
-    """v1.1 (maquettes « 3 directions ») : une carte par jeu de la borne, avec
-    le nombre de contenus actifs et un badge « Jogable » / « A completar »
-    calcule avec les MEMES seuils que ceux du kiosque (voir game_controller :
-    un jeu sous le seuil affiche un message au visiteur au lieu de se lancer)."""
-    objects = object_manager.list_objects()
-    media = media_manager.list_media()
-    vertadier_words = vertadier_manager.list_words()
-    villages = village_manager.list_villages()
-    quiz_questions = quiz_manager.list_questions()
-    disk = mediatheque_manager.disk_usage()
-
-    nb_objects_active = len([o for o in objects if o["active"]])
-    nb_objects_tagged = len(object_manager.list_objects_with_tag(only_active=True))
-    nb_media_active = len([m for m in media if m["active"]])
-    nb_vertadier_active = len([w for w in vertadier_words if w["active"]])
-    nb_villages_active = len([v for v in villages if v["active"]])
-    nb_quiz_active = len([q for q in quiz_questions if q["active"]])
-    memoria_min = config.MEMORIA_PAIR_COUNT_SMALL
-
-    def game(game_id, label, count, unit, playable, manage_endpoint, add_endpoint, need):
-        return {
-            "id": game_id, "label": label, "count": count, "unit": unit,
-            "playable": playable, "need": need,
-            "url": url_for(manage_endpoint if playable else add_endpoint),
-        }
-
-    games = [
-        game("troba_objecte", "Tròba l'objècte", nb_objects_tagged, "objèctes taguejats",
-             nb_objects_tagged >= 1, "admin.objects_list", "admin.objects_list",
-             "au moins 1 objet actif avec un tag NFC"),
-        game("vertadier", "Ven de l'occitan ?", nb_vertadier_active, "mots",
-             nb_vertadier_active >= 1, "admin.vertadier_list", "admin.vertadier_new",
-             "au moins 1 mot actif"),
-        # v1.41 : le Duèl utilise les questions du Quiz Calandreta.
-        game("duel_occitan", "Duèl Occitan", nb_quiz_active, "questions du Quiz",
-             nb_quiz_active >= 1, "admin.quiz_list", "admin.quiz_new",
-             "au moins 1 question active"),
-        game("memoria", "Memòria", nb_objects_active, "objèctes actius",
-             nb_objects_active >= memoria_min, "admin.objects_list", "admin.object_new",
-             f"au moins {memoria_min} objets actifs"),
-        game("memoria_vilatge", "Memòria vilatge", nb_villages_active, "vilatges",
-             nb_villages_active >= memoria_min, "admin.villages_list", "admin.village_new",
-             f"au moins {memoria_min} vilatges actifs"),
-        game("quiz_calandreta", "Quiz Calandreta", nb_quiz_active, "questions",
-             nb_quiz_active >= 1, "admin.quiz_list", "admin.quiz_new",
-             "au moins 1 question active"),
-    ]
-
+    """v1.98 : « Santat de la borna » (ce qu'il faut regarder), puis les 8 jeux
+    avec un badge « Jogable » / « A completar » calcule avec les MEMES seuils
+    que ceux du kiosque. Voir managers/health_manager.py."""
+    from managers import health_manager
+    games = health_manager.games(current_app.extensions["game_controller"])
+    health = health_manager.report(games, current_app.extensions["tag_reader"].status(), demo=config.DEMO_MODE)
     return render_template(
-        "admin/dashboard.html",
-        games=games,
-        nb_games_to_complete=len([g for g in games if not g["playable"]]),
-        nb_objects=len(objects),
-        nb_objects_active=nb_objects_active,
-        nb_media=len(media),
-        nb_media_active=nb_media_active,
-        memoria_min_pairs=memoria_min,
-        memoria_max_pairs=config.MEMORIA_PAIR_COUNT_LARGE,
-        disk=disk,
-        disk_free_label=mediatheque_manager.format_bytes(disk["free_bytes"]),
-        disk_total_label=mediatheque_manager.format_bytes(disk["total_bytes"]),
-        # v1.22 : etat du lecteur NFC (detecte / absent, recherche en continu)
-        nfc=current_app.extensions["tag_reader"].status(),
+        "admin/dashboard.html", games=games, health=health,
+        nb_warnings=len([i for i in health if i["level"] == "warn"]),
+        nb_media_active=len([m for m in media_manager.list_media() if m["active"]]),
         # v1.4 : encart « Aujourd'hui sur la borne »
         today_stats=stats_manager.today_summary(),
     )
+
+
+@admin_bp.route("/sauvegarda", methods=["POST"])
+@login_required
+def backup_now():
+    """v1.98 : sauvegarde complete du contenu, depuis le tableau de bord."""
+    import os
+    try:
+        name = os.path.basename(content_transfer.create_backup())
+    except OSError as exc:
+        flash(f"Sauvegarde impossible : {exc.strerror or exc}")
+    else:
+        light = "-textes-" in name
+        flash(f"Contenu sauvegardé : sauvegardes/{name}"
+              + (" (sans les images, sons et vidéos : plus assez de place sur le disque)" if light else ""))
+    return redirect(url_for("admin.dashboard"))
 
 
 # --- Objets ----------------------------------------------------------------
@@ -414,6 +377,7 @@ def labels_merge(label_id):
     source = label_manager.get_label(label_id)
     try:
         label_manager.merge_labels(label_id, int(target) if target.isdigit() else -1)
+        current_app.extensions["game_controller"].reload_settings()
         flash(f"« {source['name_oc']} » fusionnée dans « {label_manager.get_label(int(target))['name_oc']} ».")
     except label_manager.LabelError as exc:
         flash(str(exc))
@@ -425,8 +389,11 @@ def labels_merge(label_id):
 def labels_delete(label_id):
     label = label_manager.get_label(label_id)
     if label is not None:
-        label_manager.delete_label(label_id)
-        flash(f"Étiquette « {label['name_oc']} » supprimée (les objets restent).")
+        games = _game_labels()
+        touched = [games[g]["label_oc"] for g in label_manager.delete_label(label_id) if g in games]
+        current_app.extensions["game_controller"].reload_settings()
+        flash(f"Étiquette « {label['name_oc']} » supprimée (les objets restent)."
+              + (f" Elle était choisie dans les réglages de : {', '.join(touched)} — vérifier leurs objets." if touched else ""))
     return redirect(url_for("admin.labels_list"))
 
 
@@ -916,7 +883,7 @@ def _save_escota_form(item=None):
     return True
 
 
-# --- v1.98 : Anar mai luènh (ressources pour aller plus loin) ------------------------
+# --- v1.99 : Anar mai luènh (ressources pour aller plus loin) ------------------------
 
 @admin_bp.route("/ressorsas")
 @login_required
@@ -2048,14 +2015,21 @@ def transfer():
 @admin_bp.route("/transfer/export")
 @login_required
 def transfer_export():
-    filename, payload = content_transfer.build_export(
+    # v1.98 : prepare sur le disque (a cote de la base), pas en memoire ; le
+    # fichier temporaire disparait tout seul une fois envoye.
+    import os
+    import tempfile
+    export = tempfile.TemporaryFile(dir=os.path.dirname(os.path.abspath(config.DATABASE_PATH)))
+    filename = content_transfer.write_export(
+        export,
         include_media=request.args.get("media", "1") == "1",
         include_settings=request.args.get("settings", "1") == "1",
     )
-    return send_file(
-        io.BytesIO(payload), mimetype="application/zip",
-        as_attachment=True, download_name=filename,
-    )
+    size = export.tell()
+    export.seek(0)
+    response = send_file(export, mimetype="application/zip", as_attachment=True, download_name=filename)
+    response.content_length = size
+    return response
 
 
 @admin_bp.route("/transfer/templates")
@@ -2085,7 +2059,7 @@ def transfer_import():
     if request.form.get("section_carta"):
         sections.append("carta")  # v1.94
     if request.form.get("section_ressorsas"):
-        sections.append("ressorsas")  # v1.98
+        sections.append("ressorsas")  # v1.99
     if not sections and not request.form.get("settings"):
         flash("Coche au moins une section à importer.")
         return redirect(url_for("admin.transfer"))
@@ -2115,6 +2089,7 @@ def transfer_import():
         import_settings=bool(request.form.get("settings")),
         import_tags=bool(request.form.get("tags")),
     )
+    current_app.extensions["game_controller"].reload_settings()  # etiquettes des jeux, evenements, textes
     report["warnings"][:0] = errors
     bundle_info = None
     for _, data, _ in bundles:
