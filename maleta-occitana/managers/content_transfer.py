@@ -31,6 +31,7 @@ import io
 import json
 import os
 import re
+import shutil
 import unicodedata
 import zipfile
 
@@ -264,6 +265,18 @@ class ImportError_(ValueError):
 
 def build_export(include_media=True, include_settings=True):
     """Renvoie (nom_de_fichier, octets_du_zip)."""
+    buf = io.BytesIO()
+    filename = write_export(buf, include_media, include_settings)
+    return filename, buf.getvalue()
+
+
+# Deja compresses : ranges tels quels dans le .zip (bien plus rapide).
+STORED_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "gif", "mp3", "ogg", "m4a", "mp4", "webm"}
+
+
+def write_export(target, include_media=True, include_settings=True):
+    """v1.98 : ecrit l'export dans `target` (fichier ouvert en binaire) au fur
+    et a mesure, sans garder les videos en memoire. Renvoie le nom conseille."""
     db = get_db()
     data = {
         "format": FORMAT_NAME,
@@ -325,15 +338,16 @@ def build_export(include_media=True, include_settings=True):
                     files.add((SETTINGS_FILES[key], row["value"]))
         data["settings"] = settings
 
-    buf = io.BytesIO()
     missing = []
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as zf:
         if include_media:
             for kind, filename in sorted(files):
                 archive_dir, get_dir, _ = MEDIA_KINDS[kind]
                 path = os.path.join(get_dir(), os.path.basename(filename))
                 if os.path.isfile(path):
-                    zf.write(path, f"{archive_dir}/{os.path.basename(filename)}")
+                    stored = path.rsplit(".", 1)[-1].lower() in STORED_EXTENSIONS
+                    zf.write(path, f"{archive_dir}/{os.path.basename(filename)}",
+                             zipfile.ZIP_STORED if stored else zipfile.ZIP_DEFLATED)
                 else:
                     missing.append(f"{archive_dir}/{filename}")
         data["media_included"] = bool(include_media)
@@ -345,7 +359,7 @@ def build_export(include_media=True, include_settings=True):
 
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M")
     prefix = "maleta-demo-contenu" if _demo_mode() else "maleta-contenu"
-    return f"{prefix}-{stamp}.zip", buf.getvalue()
+    return f"{prefix}-{stamp}.zip"
 
 
 def _to_csv(section, items):
@@ -645,12 +659,16 @@ def import_bundles(bundles, sections, mode="merge", import_settings=False, impor
         raise ImportError_("Mode d'import inconnu.")
     db = get_db()
     report = {"sections": {}, "files": 0, "warnings": [], "backup": None}
+    from managers import label_manager
+    labels_before = label_manager.names_by_id()
+    # v1.98 : Ont es ? suit le mode choisi (« Ajouter » n'efface plus la carte)
+    replace_carta = mode == "replace" and "carta" in sections and any(_has_carta(data) for _, data, _ in bundles)
     if mode == "replace":
         to_clear = [
             name for name in sections
             if name in SECTIONS_BY_NAME and any(name in data for _, data, _ in bundles)
         ]
-        if to_clear:
+        if to_clear or replace_carta:
             report["backup"] = create_backup()
             for name in to_clear:
                 section = SECTIONS_BY_NAME[name]
@@ -661,12 +679,19 @@ def import_bundles(bundles, sections, mode="merge", import_settings=False, impor
     for _, data, archive in bundles:
         # Apparence/textes : seulement depuis un export complet, jamais un CSV.
         with_settings = import_settings and data.get("source") != "csv"
-        merge_reports(report, _import_one(data, archive, sections, with_settings, import_tags))
+        first_carta = replace_carta and _has_carta(data)
+        merge_reports(report, _import_one(data, archive, sections, with_settings, import_tags, first_carta))
+        replace_carta = replace_carta and not first_carta  # les fichiers suivants s'ajoutent
+    label_manager.repair_references(labels_before)
     report["warnings"] = list(dict.fromkeys(report["warnings"]))  # meme avertissement une seule fois
     return report
 
 
-def _import_one(data, archive, sections, import_settings, import_tags):
+def _has_carta(data):
+    return isinstance(data.get("carta"), dict) and bool(data["carta"].get("types"))
+
+
+def _import_one(data, archive, sections, import_settings, import_tags, replace_carta=False):
     """Ajoute le contenu d'un fichier (jamais d'effacement ici)."""
     db = get_db()
     report = {"sections": {}, "files": 0, "warnings": []}
@@ -784,12 +809,21 @@ def _import_one(data, archive, sections, import_settings, import_tags):
         report["sections"]["events"] = {"label": "Eveniments", "added": added, "skipped": skipped}
 
     carta = data.get("carta")
-    if "carta" in sections and isinstance(carta, dict) and carta.get("types"):
-        # v1.94 : Ont es ? -- un ensemble coherent (types, phrases, lieux,
-        # carte) : il remplace celui de la borne.
+    if "carta" in sections and _has_carta(data):
+        # v1.94 : Ont es ? (types, phrases, lieux, carte)
         from managers import carta_manager
-        n = carta_manager.import_rows_nocommit(carta, import_file=import_file)
-        report["sections"]["carta"] = {"label": "Ont es ?", "added": n, "skipped": 0}
+        carta_manager.ensure_seeded()
+        if replace_carta:
+            old = carta_manager.export_rows()
+            deleted = sum(len(old[k]) for k in ("types", "phrases", "points"))
+            carta_manager.import_rows_nocommit(carta, import_file=import_file)
+            new = carta_manager.export_rows()
+            report["sections"]["carta"] = {"label": "Ont es ?", "skipped": 0, "deleted": deleted,
+                                           "added": sum(len(new[k]) for k in ("types", "phrases", "points"))}
+        else:
+            added, skipped, _, notes = carta_manager.merge_rows_nocommit(carta, import_file=import_file)
+            report["sections"]["carta"] = {"label": "Ont es ?", "added": added, "skipped": skipped}
+            report["warnings"].extend(notes)
 
     if import_settings:
         settings = data.get("settings") or {}
@@ -816,26 +850,76 @@ def _import_one(data, archive, sections, import_settings, import_tags):
 
 
 BACKUP_DIR_NAME = "sauvegardes"
-BACKUP_KEEP = 10
+BACKUP_KEEP = 10            # de chaque sorte (completes / sans les medias)
+BACKUP_KEEP_MIN = 2         # jamais moins, meme si elles depassent la taille ci-dessous
+BACKUP_MAX_BYTES = 2 * 1024 ** 3      # toutes les sauvegardes completes ensemble
+BACKUP_DISK_MARGIN = 500 * 1024 ** 2  # place a laisser libre sur le disque
+BACKUP_RE = re.compile(r"^maleta-sauvegarde-(textes-)?(\d{8}-\d{6})\.zip$")
 
 
-def create_backup():
-    """v1.22 : export complet (medias compris) enregistre a cote de la base,
-    avant un import qui efface du contenu (mode "Remplacer"). Garde les
-    BACKUP_KEEP plus recents. Renvoie le chemin du fichier cree."""
-    backup_dir = os.path.join(os.path.dirname(os.path.abspath(config.DATABASE_PATH)), BACKUP_DIR_NAME)
-    os.makedirs(backup_dir, exist_ok=True)
-    _, payload = build_export(include_media=True, include_settings=True)
+def backup_dir():
+    return os.path.join(os.path.dirname(os.path.abspath(config.DATABASE_PATH)), BACKUP_DIR_NAME)
+
+
+def list_backups(with_media=None):
+    """v1.98 : sauvegardes du contenu, la plus recente d'abord :
+    [{name, path, media, size, date}]. with_media : filtre par sorte."""
+    folder, out = backup_dir(), []
+    for name in os.listdir(folder) if os.path.isdir(folder) else []:
+        match = BACKUP_RE.match(name)
+        if not match or (with_media is not None and with_media == bool(match.group(1))):
+            continue
+        path = os.path.join(folder, name)
+        try:
+            out.append({"name": name, "path": path, "media": not match.group(1), "size": os.path.getsize(path),
+                        "date": datetime.datetime.strptime(match.group(2), "%Y%m%d-%H%M%S")})
+        except (OSError, ValueError):
+            continue
+    return sorted(out, key=lambda b: b["date"], reverse=True)
+
+
+def _media_bytes():
+    total = 0
+    for folder in {get_dir() for _, get_dir, _ in MEDIA_KINDS.values()}:
+        if os.path.isdir(folder):
+            total += sum(e.stat().st_size for e in os.scandir(folder) if e.is_file())
+    return total
+
+
+def create_backup(include_media=True):
+    """v1.22 : export complet enregistre a cote de la base, avant une
+    suppression groupee ou un import « Remplacer ». Renvoie le chemin.
+
+    v1.98 : ecrit directement sur le disque (plus rien en memoire). Garde les
+    BACKUP_KEEP plus recentes, et moins si elles depassent BACKUP_MAX_BYTES.
+    Sans les medias (« -textes- ») avant une mise a jour, qui n'y touche pas,
+    ou si le disque n'a plus la place pour une sauvegarde complete."""
+    folder = backup_dir()
+    os.makedirs(folder, exist_ok=True)
+    if include_media:
+        needed = _media_bytes() + BACKUP_DISK_MARGIN
+        old = list_backups(with_media=True)[1:]  # la plus recente n'est jamais sacrifiee
+        free = shutil.disk_usage(folder).free
+        include_media = free + sum(b["size"] for b in old) >= needed
+        while include_media and old and free < needed:
+            os.remove(old.pop()["path"])
+            free = shutil.disk_usage(folder).free
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-    path = os.path.join(backup_dir, f"maleta-sauvegarde-{stamp}.zip")
-    with open(path, "wb") as f:
-        f.write(payload)
-    backups = sorted(
-        name for name in os.listdir(backup_dir)
-        if name.startswith("maleta-sauvegarde-") and name.endswith(".zip")
-    )
-    for name in backups[:-BACKUP_KEEP]:
-        os.remove(os.path.join(backup_dir, name))
+    path = os.path.join(folder, f"maleta-sauvegarde-{'' if include_media else 'textes-'}{stamp}.zip")
+    partial = path + ".part"  # une coupure ne laisse jamais une sauvegarde tronquee sous son vrai nom
+    try:
+        with open(partial, "wb") as f:
+            write_export(f, include_media=include_media, include_settings=True)
+        os.replace(partial, path)
+    finally:
+        if os.path.exists(partial):
+            os.remove(partial)
+    kept = total = 0
+    for backup in list_backups(with_media=include_media):
+        total += backup["size"]
+        kept += 1
+        if kept > BACKUP_KEEP or (kept > BACKUP_KEEP_MIN and total > BACKUP_MAX_BYTES):
+            os.remove(backup["path"])
     return path
 
 

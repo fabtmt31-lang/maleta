@@ -121,6 +121,7 @@ function showCarta(payload) {
   const phrase = $("carta-phrase");
   const sub = $("carta-sub");
   const question = $("carta-question");
+  document.getElementById("screen-carta").classList.toggle("is-silent", !!payload.silent);
   question.classList.toggle("is-correct", payload.feedback === "correct");
   question.classList.toggle("is-wrong", payload.feedback === "wrong" || payload.feedback === "timeout");
   phrase.classList.toggle("is-dots", !payload.text_oc);
@@ -133,7 +134,8 @@ function showCarta(payload) {
     small.textContent = payload.feedback === "timeout" ? "Temps acabat…" : "Pas aquí…";
     sub.textContent = payload.text_fr || "";
   } else if (payload.text_oc) {
-    small.textContent = payload.petits ? "Escota e tròba lo lòc !" : "Indici";
+    // v1.98 : phrase sans enregistrement -> a lire, des le debut
+    small.textContent = payload.silent ? "Legís e tròba lo lòc !" : payload.petits ? "Escota e tròba lo lòc !" : "Indici";
     const pts = payload.max_score > payload.total ? " · +" + payload.points_now + " ara" : "";
     sub.textContent = (payload.text_fr || "") + pts;
   } else {

@@ -45,6 +45,9 @@ def scan_media():
         "SELECT value FROM settings WHERE key IN ('logo_filename', 'crotz_filename')"
     ).fetchall()
     used_branding = {row["value"] for row in branding_rows if row["value"]}
+    # v1.98 : logos des evenements (Admin > Eveniments), meme dossier
+    used_branding |= {row["logo_filename"] for row in db.execute(
+        "SELECT logo_filename FROM events WHERE logo_filename IS NOT NULL")}
 
     categories = [
         ("object_image", "Image d'objet", config.OBJECT_IMAGES_DIR, used_object_images),

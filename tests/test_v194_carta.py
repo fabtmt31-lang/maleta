@@ -44,8 +44,19 @@ def test_navigation_next_point():
     assert carta_next_point(pts, 2, "right") == 2      # rien plus a droite : on reste
 
 
+def record_all_phrases(app):
+    """Un enregistrement pour chaque phrase (par defaut, aucune n'en a)."""
+    cm = manager(app)
+    with app.app_context():
+        cm.ensure_seeded()
+        for t in cm.list_types():
+            for f in cm.list_phrases(t["id"]):
+                cm.save_phrase(t["id"], f["id"], f["text_oc"], f["text_fr"], audio=_fs(b"ID3x", "frasa.mp3"))
+
+
 def test_play_round(tmp_path):
     app, client, gc = setup(tmp_path)
+    record_all_phrases(app)
     client.post("/admin/config/jocs/carta", data={"count": "5", "round_seconds": "20", "hint": "1", "double": "1",
                                                   "partners": "1"})
     gc.start_carta()
@@ -95,7 +106,7 @@ def test_several_points_same_type_and_partner(tmp_path):
         cm.save_point(None, perr, {"label": "Second salon", "x": .2, "y": .3, "active": True})
     gc.start_carta()
     gc._cancel_all_timers()
-    gc.carta["rounds"][0] = next(r for r in [dict(t, phrase=t["phrases"][0]) for t in
+    gc.carta["rounds"][0] = next(r for r in [dict(t, phrase=t["phrases"][0], silent=True) for t in
                                              _kiosk_types(app)] if r["type_id"] == perr)
     gc.carta["index"] = -1
     gc._next_carta_round()

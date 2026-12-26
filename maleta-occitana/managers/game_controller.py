@@ -211,6 +211,9 @@ GOLUT_MIN_DRAWINGS = 3
 GOLUT_SHIELD_ACTIONS = ("down", "quiz_b", "vertadier_no", "duel_p1_b")  # v1.95 : « 2 : s'aparar »
 GOLUT_CARD_SECONDS = 2  # v1.95 : le jeu se fige ~1,6 s a chaque nouveau mot (marge du filet de securite)
 GOLUT_FIN_DISPLAY_SECONDS = 9
+# v1.98 : memes valeurs que GOLUT dans static/js/kiosk-jocs-v19.js
+GOLUT_POINTS_GOOD, GOLUT_SERIES_STEP, GOLUT_ROUND_BONUS = 10, 5, 5
+GOLUT_MAX_CATCH_PER_SECOND = 3
 QA_CHOICES = 4
 QA_FEEDBACK_SECONDS = 1.8
 QA_IDLE_SECONDS = 90
@@ -225,6 +228,8 @@ CARTA_FEEDBACK_SECONDS = 3.2
 CARTA_PARTNER_EXTRA_SECONDS = 2.5
 CARTA_IDLE_SECONDS = 90
 CARTA_FIN_DISPLAY_SECONDS = 9
+# v1.98 : Tròba « sans limite de temps » abandonnee -> retour au menu
+TROBA_IDLE_SECONDS = 180
 # v1.8 : arcade epinglee -- avertissement une minute avant la fin du temps
 ARCADE_WARNING_SECONDS = 60
 INITIALS_SKIP_ACTIONS = ("vertadier_no", "quiz_b", "duel_p1_b", "back")  # « 2 : passar »
@@ -250,6 +255,12 @@ GAME_IN_PROGRESS_STATES = (
     STATE_GOLUT,
     STATE_QA,
     STATE_CARTA,
+)
+
+# v1.98 : ecrans de fin -- un objet pose n'y fait pas perdre un recòrd en attente
+FIN_STATES = (
+    STATE_TROBA_FIN, STATE_VERTADIER_FIN, STATE_DUEL_FIN, STATE_MEMORIA_FIN, STATE_MEMORIA_VILATGE_FIN,
+    STATE_QUIZ_FIN, STATE_GOLUT_FIN, STATE_QA_FIN, STATE_CARTA_FIN,
 )
 
 # Activites du menu "Tria un jòc" -- UNIQUEMENT des jeux (v0.8 : "Cadre fotó"
@@ -464,6 +475,11 @@ def duel_question_from_quiz(question, rng=random):
     }
 
 
+def golut_max_score(good, rounds):
+    """Score le plus haut possible avec `good` bons objets (une seule serie)."""
+    return GOLUT_POINTS_GOOD * good + GOLUT_SERIES_STEP * good * (good + 1) // 2 + GOLUT_ROUND_BONUS * rounds
+
+
 class GameController:
     def __init__(self, socketio, app):
         self.socketio = socketio
@@ -556,6 +572,7 @@ class GameController:
         # v1.92 : evenement en cours (event_manager), relu par reload_settings
         self.event = None
         self._event_signature = None
+        self._reload_pending = False  # v1.98 : theme change en pleine partie
         self._veille_timer = None
         self._veille_token = 0
         self._veille_reason_idle = None  # secondes d'inactivite ayant declenche la veille (statistiques)
@@ -611,6 +628,12 @@ class GameController:
             # ecrans de choix et de fin) restent ouverts a la decouverte.
             if state in GAME_IN_PROGRESS_STATES:
                 logger.info("Tag %s ignore : partie en cours (%s)", uid, state)
+                return
+            with self._lock:
+                record_waiting = state in FIN_STATES and self.pending_record is not None
+            if record_waiting:
+                # v1.98 : les initiales seront demandees juste apres cet ecran
+                logger.info("Tag %s ignore : recòrd en attente (%s)", uid, state)
                 return
 
             self._cancel_all_timers()
@@ -919,7 +942,8 @@ class GameController:
     # --- v1.9 : Calandreta golut ------------------------------------------------------
 
     def _objects_for_labels(self, objects, game_id):
-        label_ids = self._game_setting(game_id, "labels", [])
+        # v1.98 : une etiquette supprimee depuis ne filtre plus rien
+        label_ids = label_manager.existing_ids(self._game_setting(game_id, "labels", []))
         if not label_ids:
             return objects
         allowed = label_manager.object_ids_with_labels(label_ids) or set()
@@ -977,9 +1001,11 @@ class GameController:
                     return max(0, min(maximum, int(result.get(key) or 0)))
                 except (TypeError, ValueError):
                     return 0
-            # Bornes larges : rien d'impossible n'entre dans les recòrds.
-            cap = 60 * len(golut["rounds"]) + 400
-            res = {"score": num("score", cap), "good": num("good", 500), "bad": num("bad", 500),
+            # Rien d'impossible n'entre dans les recòrds, mais un vrai score
+            # n'est jamais rogne (v1.98) : le maximum est celui d'une serie
+            # sans faute avec ce nombre de bons objets (voir golut_max_score).
+            good = num("good", GOLUT_MAX_CATCH_PER_SECOND * golut["duration"])
+            res = {"score": num("score", golut_max_score(good, len(golut["rounds"]))), "good": good, "bad": num("bad", 500),
                    "best_streak": num("best_streak", 500), "rounds_full": num("rounds_full", len(golut["rounds"]))}
             self._cancel_all_timers()
             with self._lock:
@@ -988,7 +1014,7 @@ class GameController:
                 golut["result"] = res
             self._prepare_record("calandreta_golut", res["score"], 0, f"{res['score']} ponches")
             self._broadcast_state()
-            self._start_epoch_timer("_golut_fin_timer", GOLUT_FIN_DISPLAY_SECONDS, self._after_fin)
+            self._start_fin_timer("_golut_fin_timer", GOLUT_FIN_DISPLAY_SECONDS)
             return True
 
     def _golut_payload(self, state):
@@ -1060,7 +1086,7 @@ class GameController:
             self._cancel_all_timers()
             self._prepare_record("que_ausisses", qa["score"], qa["total_ms"], f"{qa['score']} ponches")
             self._broadcast_state()
-            self._start_epoch_timer("_qa_fin_timer", QA_FIN_DISPLAY_SECONDS, self._after_fin)
+            self._start_fin_timer("_qa_fin_timer", QA_FIN_DISPLAY_SECONDS)
             return
         self._broadcast_state()
         if rules["hint"]:
@@ -1194,7 +1220,12 @@ class GameController:
             return
         count = int(self._game_setting("carta", "count", 8) or 0)
         chosen = random.sample(types, len(types) if count <= 0 else min(count, len(types)))
-        rounds = [dict(t, phrase=random.choice(t["phrases"])) for t in chosen]
+        # v1.98 : une phrase sans enregistrement s'ecrit des le debut ("silent") ;
+        # avec un enregistrement, le texte attend la moitie du temps.
+        rounds = []
+        for t in chosen:
+            phrase = random.choice(t["phrases"])
+            rounds.append(dict(t, phrase=phrase, silent=not phrase["audio"]))
         points = data["points"]
         start = min(points, key=lambda p: (p["x"] - 0.5) ** 2 + (p["y"] - 0.5) ** 2)
         self._cancel_all_timers()
@@ -1216,17 +1247,18 @@ class GameController:
             if finished:
                 self.state = STATE_CARTA_FIN
             else:
-                carta.update(feedback=None, answered=None, show_text=carta["rules"]["start_text"],
+                silent = carta["rounds"][carta["index"]]["silent"]
+                carta.update(feedback=None, answered=None, show_text=carta["rules"]["start_text"] or silent,
                              q_started=time.monotonic(), replay=0, gain=0)
-            rules = carta["rules"]
+            rules, show_text = carta["rules"], carta.get("show_text")
         if finished:
             self._cancel_all_timers()
             self._prepare_record("carta", carta["score"], carta["total_ms"], f"{carta['score']} ponches")
             self._broadcast_state()
-            self._start_epoch_timer("_carta_fin_timer", CARTA_FIN_DISPLAY_SECONDS, self._after_fin)
+            self._start_fin_timer("_carta_fin_timer", CARTA_FIN_DISPLAY_SECONDS)
             return
         self._broadcast_state()
-        if rules["hint"]:
+        if rules["hint"] and not show_text:
             self._start_epoch_timer("_carta_hint_timer", rules["seconds"] / 2, self._carta_show_text)
         self._start_epoch_timer("_carta_timeout_timer", rules["seconds"], self._carta_timeout)
         self._reset_idle_timer(CARTA_IDLE_SECONDS)
@@ -1312,7 +1344,8 @@ class GameController:
             return {"state": STATE_MENU, "activities": MENU_ACTIVITIES, "selected_index": 0, "notice": None}
         total = len(carta["rounds"])
         rules = carta["rules"]
-        max_score = total * (2 if rules["double"] else 1)
+        # Points doubles « avant l'indice » : seulement si la phrase s'ecoute.
+        max_score = sum(2 if rules["double"] and not r["silent"] else 1 for r in carta["rounds"])
         if state == STATE_CARTA_FIN:
             return {"state": state, "score": carta["score"], "total": total, "max_score": max_score,
                     "found": carta["found"]}
@@ -1324,7 +1357,7 @@ class GameController:
             "state": state, "id": carta["id"], "map": carta["map"], "points": carta["points"],
             "index": carta["index"], "total": total, "score": carta["score"], "max_score": max_score,
             "cursor": carta["cursor"], "feedback": carta["feedback"], "round_key": f"{carta['id']}-{carta['index']}",
-            "audio": phrase["audio"], "replay": carta["replay"], "petits": rules["petits"],
+            "audio": phrase["audio"], "silent": target["silent"], "replay": carta["replay"], "petits": rules["petits"],
             "elapsed_ms": carta.get("total_ms", 0) + spent, "round_ms": rules["seconds"] * 1000, "spent_ms": spent,
             "hint": rules["hint"], "points_now": 2 if rules["double"] and not carta["show_text"] else 1,
         }
@@ -1468,6 +1501,20 @@ class GameController:
                 if item_id is not None and playing["id"] != item_id:
                     return
             self._escota_back_to_list()
+
+    def escota_failed(self, item_id=None):
+        """v1.98 : fichier absent ou illisible (signale par l'ecran) -- retour
+        a la liste avec un message, au lieu d'un lecteur bloque."""
+        with self._dispatch_lock:
+            with self._lock:
+                playing = (self.escota or {}).get("playing")
+                if self.state != STATE_ESCOTA_PLAY or playing is None:
+                    return
+                if item_id is not None and playing["id"] != item_id:
+                    return
+            logger.warning("Escota occitan : lecture impossible (%s)", playing.get("url"))
+            self._escota_back_to_list()
+            self.socketio.emit("sound_notice", {"text": f"« {playing['title']} » se pòt pas legir."}, namespace="/kiosk")
 
     def escota_set_paused(self, paused):
         """Pause / lecture depuis l'ecran (clic sur le lecteur)."""
@@ -1699,6 +1746,7 @@ class GameController:
             self.memoria_choice = None
             self.quiz = None
         self._broadcast_state()
+        self._flush_reload()
 
     def go_to_menu(self, notice=None):
         self._cancel_all_timers()
@@ -1724,6 +1772,7 @@ class GameController:
             self.qa = None
             self.carta = None
         self._broadcast_state()
+        self._flush_reload()
         # Pas de minuteur d'inactivite ici : le menu EST l'ecran d'accueil,
         # rien ne doit en faire sortir tout seul (voir docstring).
 
@@ -2041,7 +2090,9 @@ class GameController:
         old_theme = (self.event or {}).get("theme") or ""
         self.reload_settings(broadcast=False)
         if ((event or {}).get("theme") or "") != old_theme:
-            self.socketio.emit("reload_page", {}, namespace="/kiosk")
+            # v1.98 : jamais en pleine partie (elle repartirait de zero) --
+            # le nouveau theme attend le retour au menu ou a la veille.
+            self._reload_pending = True
         with self._lock:
             state = self.state
         if state in (STATE_MENU, STATE_VEILLE, STATE_RECORDS):
@@ -2049,6 +2100,14 @@ class GameController:
                 self.go_to_menu()
             else:
                 self._broadcast_state()
+                self._flush_reload()
+
+    def _flush_reload(self):
+        """Recharge l'ecran de la borne si le theme a change entre-temps."""
+        with self._lock:
+            pending, self._reload_pending = self._reload_pending, False
+        if pending:
+            self.socketio.emit("reload_page", {}, namespace="/kiosk")
 
     def _start_event_watch(self):
         if getattr(config, "EVENT_WATCH_SECONDS", 20) <= 0:
@@ -2079,11 +2138,8 @@ class GameController:
         self._cancel_all_timers()
         with self.app.app_context():
             eligible = [dict(o) for o in object_manager.list_objects_with_tag(only_active=True)]
-            label_ids = self._game_setting("troba_objecte", "labels", [])
-            if label_ids:
-                # v1.8 : seulement les objets de certaines etiquettes
-                allowed = label_manager.object_ids_with_labels(label_ids) or set()
-                eligible = [o for o in eligible if o["id"] in allowed]
+            # v1.8 : seulement les objets de certaines etiquettes
+            eligible = self._objects_for_labels(eligible, "troba_objecte")
 
         if not eligible:
             # Pas d'objet tague : rien a demander. On le signale via
@@ -2109,15 +2165,19 @@ class GameController:
         self._cancel_troba_word_timer()
         seconds = self._troba_seconds()
         with self._lock:
-            if self.troba is not None:
-                self.troba["hint"] = False
+            # v1.98 : l'indice deja donne reste (meme mot, nouvel essai) ; il
+            # s'efface au mot suivant, voir _advance_troba.
+            hint_given = bool((self.troba or {}).get("hint"))
             if seconds:
                 _arm_deadline_locked(self.troba, seconds)
             elif self.troba is not None:
                 self.troba["q_started"] = time.monotonic()
         if seconds:
             self._start_epoch_timer("_troba_word_timer", seconds, self._on_troba_timeout)
-        if self._game_setting("troba_objecte", "hint", False):
+        else:
+            # v1.98 : sans limite de temps, une partie abandonnee revient au menu
+            self._reset_idle_timer(TROBA_IDLE_SECONDS)
+        if self._game_setting("troba_objecte", "hint", False) and not hint_given:
             # v1.8 : indice (1re lettre du mot francais) a la moitie du temps ;
             # sans limite de temps, au bout de 30 s.
             self._start_epoch_timer("_troba_hint_timer", seconds / 2 if seconds else 30, self._on_troba_hint)
@@ -2205,17 +2265,19 @@ class GameController:
                 return
             self.troba["index"] += 1
             self.troba["feedback"] = None
+            self.troba["hint"] = False
             finished = self.troba["index"] >= len(self.troba["words"])
             if finished:
                 self.state = STATE_TROBA_FIN
 
         if finished:
+            self._cancel_idle_timer()
             with self._lock:
                 t = self.troba
             self._prepare_record("troba_objecte", t["score"], t.get("total_ms", 0), f"{t['score']}/{len(t['words'])}")
             self._broadcast_state()
             # Retour a l'accueil (menu), pas a la veille -- voir docstring.
-            self._start_epoch_timer("_troba_fin_timer", config.TROBA_FIN_DISPLAY_SECONDS, self._after_fin)
+            self._start_fin_timer("_troba_fin_timer", config.TROBA_FIN_DISPLAY_SECONDS)
         else:
             self._broadcast_state()
             self._start_troba_word_timer()
@@ -2306,9 +2368,7 @@ class GameController:
             self._broadcast_state()
             # Retour a l'accueil (menu), pas a la veille -- meme choix que
             # Tròba l'objècte (voir docstring en tete de fichier).
-            self._start_epoch_timer(
-                "_vertadier_fin_timer", config.VERTADIER_FIN_DISPLAY_SECONDS, self._after_fin
-            )
+            self._start_fin_timer("_vertadier_fin_timer", config.VERTADIER_FIN_DISPLAY_SECONDS)
         else:
             self._broadcast_state()
             self._start_vertadier_word_timer()
@@ -2439,7 +2499,7 @@ class GameController:
             self._broadcast_state()
             # Retour a l'accueil (menu), pas a la veille -- meme choix que
             # Tròba l'objècte et Vertadièr (voir docstring en tete de fichier).
-            self._start_epoch_timer("_duel_fin_timer", config.DUEL_FIN_DISPLAY_SECONDS, self._after_fin)
+            self._start_fin_timer("_duel_fin_timer", config.DUEL_FIN_DISPLAY_SECONDS)
         else:
             self._broadcast_state()
             self._start_duel_question_timer()
@@ -2787,7 +2847,7 @@ class GameController:
             self._broadcast_state()
             # Retour a l'accueil (menu), pas a la veille -- meme choix que les
             # autres jeux (voir docstring en tete de fichier).
-            self._start_epoch_timer("_memoria_fin_timer", config.MEMORIA_FIN_DISPLAY_SECONDS, self._after_fin)
+            self._start_fin_timer("_memoria_fin_timer", config.MEMORIA_FIN_DISPLAY_SECONDS)
         else:
             self._broadcast_state()
 
@@ -2867,7 +2927,7 @@ class GameController:
             self._prepare_record("quiz_calandreta", q["score"], q.get("total_ms", 0),
                                  f"{q['score']}/{len(q['questions'])}")
             self._broadcast_state()
-            self._start_epoch_timer("_quiz_fin_timer", config.QUIZ_FIN_DISPLAY_SECONDS, self._after_fin)
+            self._start_fin_timer("_quiz_fin_timer", config.QUIZ_FIN_DISPLAY_SECONDS)
         else:
             self._broadcast_state()
             self._start_quiz_word_timer()
@@ -2922,6 +2982,15 @@ class GameController:
         timer.daemon = True
         setattr(self, attr_name, timer)
         timer.start()
+
+    def _start_fin_timer(self, attr_name, seconds):
+        """v1.98 : ecran de fin -- les appuis de la premiere seconde sont
+        ignores (l'enfant appuie encore au moment ou la partie se termine et
+        ne verrait pas son score), puis suite automatique (_after_fin)."""
+        with self._lock:
+            self._input_lockout_until = time.monotonic() + (
+                config.FIN_LOCKOUT_SECONDS if config.ACTION_LOCKOUT_SECONDS else 0)
+        self._start_epoch_timer(attr_name, seconds, self._after_fin)
 
     # --- minuteur d'inactivite -----------------------------------------------
 

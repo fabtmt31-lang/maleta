@@ -268,7 +268,7 @@ body[data-template="mercat"] .section-title { font-family: var(--font-body); fon
   cursor: pointer;
   transition: transform .1s, background .15s;
 }
-body[data-template="mercat"] .button.button-primary, body[data-template="mercat"] .page-header .button { background: #55612A; }
+body[data-template="mercat"] .button.button-primary, body[data-template="mercat"] .page-header .button:not(.btn-secondary) { background: #55612A; }
 .button:hover, .btn:hover, .login-box button:hover { background: var(--accent-hover); }
 body[data-template="senhal"] .button:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #1C1210; }
 .button .icon { width: 16px; height: 16px; }
@@ -424,109 +424,27 @@ body[data-template="nuech"] .login-box .crotz-svg { color: #E8B54A; }
 .stat-card { flex: 1; min-width: 160px; padding: 18px 22px; border: var(--card-border); border-radius: var(--card-radius); background: var(--card); box-shadow: var(--card-shadow); }
 .stat-value { font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: 34px; line-height: 1.1; }
 .stat-label { font-size: 13px; color: var(--ink-soft); }
-/* les 3 compteurs de synthese n'existent que dans la maquette Nuèch */
-.dash-stats { display: none; }
-body[data-template="nuech"] .dash-stats { display: flex; }
-body[data-template="nuech"] .dash-stats .stat-label { order: -1; margin-bottom: 8px; }
-body[data-template="nuech"] .dash-stats .stat-card { display: flex; flex-direction: column; }
-
-.games { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-bottom: 24px; }
-.game-card {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-areas: "icon title title" "count count pill" "link link link";
-  align-items: center;
-  gap: 14px 14px;
-  padding: 20px 22px 18px;
-  border: var(--card-border);
-  border-radius: var(--card-radius);
-  background: var(--card);
-  box-shadow: var(--card-shadow);
-}
-.game-icon { grid-area: icon; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 10px; background: var(--ink); color: var(--highlight); }
-.game-icon .icon { width: 22px; height: 22px; }
-.game-title { grid-area: title; font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: 17px; line-height: 1.2; }
-.game-count { grid-area: count; display: flex; flex-direction: column; }
-.game-count-value { font-family: var(--font-heading); font-weight: 900; font-size: 38px; line-height: 1; }
-.game-count-unit { margin-top: 4px; font-size: 14px; color: var(--ink-soft); }
-.game-card .pill { grid-area: pill; justify-self: end; }
-.game-link { grid-area: link; justify-self: start; color: var(--ink); font-size: 14px; font-weight: 800; }
-.game-need { display: block; font-size: 12px; color: var(--ink-soft); }
-
-/* Mercat : cartes horizontales sur 2 colonnes, icone en arche */
-body[data-template="mercat"] .games { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-body[data-template="mercat"] .game-card {
-  grid-template-columns: 64px 1fr auto;
-  grid-template-areas: "icon title link" "icon count link" "icon pill link";
-  justify-items: start;
-  gap: 4px 18px;
-  padding: 20px 20px 0;
-}
-body[data-template="mercat"] .game-icon { align-self: end; width: 64px; height: 74px; border-radius: 999px 999px 0 0; background: #FBE7B5; color: #8A5A00; }
-body[data-template="mercat"] .game-troba_objecte .game-icon,
-body[data-template="mercat"] .game-memoria .game-icon { background: #E4E7CC; color: #55612A; }
-body[data-template="mercat"] .game-title { font-family: var(--font-body); font-weight: 700; font-size: 17px; }
-body[data-template="mercat"] .game-count { flex-direction: row; gap: 6px; }
-body[data-template="mercat"] .game-count-value,
-body[data-template="mercat"] .game-count-unit { margin: 0; font-family: var(--font-body); font-weight: 400; font-size: 14px; color: var(--ink-soft); }
-body[data-template="mercat"] .game-card .pill { justify-self: start; margin-bottom: 18px; padding: 3px 12px; font-size: 13px; }
-body[data-template="mercat"] .game-link {
-  align-self: center;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  margin-bottom: 18px;
-  border-radius: 50%;
-  background: #F4EADB;
-  font-size: 0;
-  text-decoration: none;
-}
-body[data-template="mercat"] .game-link::after { content: "›"; font-size: 24px; line-height: 1; color: var(--ink); }
-body[data-template="mercat"] .game-need { display: none; }
-
-/* Nuèch : une liste dans un grand panneau */
-body[data-template="nuech"] .games {
-  grid-template-columns: 1fr;
-  gap: 0;
-  padding: 10px 24px;
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  background: #fff;
-}
-body[data-template="nuech"] .game-card {
-  grid-template-columns: 44px 1fr auto 130px;
-  grid-template-areas: "icon title pill link" "icon count pill link";
-  gap: 0 18px;
-  padding: 14px 4px;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
-}
-body[data-template="nuech"] .game-card:last-child { border-bottom: 0; }
-body[data-template="nuech"] .game-icon { width: 44px; height: 44px; border: 1px solid #D8C9A3; border-radius: 50%; background: transparent; color: #8A6416; }
-body[data-template="nuech"] .game-icon .icon { width: 18px; height: 18px; }
-body[data-template="nuech"] .game-title { font-size: 19px; }
-body[data-template="nuech"] .game-count { flex-direction: row; gap: 5px; }
-body[data-template="nuech"] .game-count-value,
-body[data-template="nuech"] .game-count-unit { margin: 0; font-family: var(--font-body); font-weight: 400; font-size: 13px; color: var(--ink-soft); }
-body[data-template="nuech"] .game-link { justify-self: end; }
-body[data-template="nuech"] .game-need { display: none; }
-
-.dash-extra { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
-.dash-frame { display: flex; align-items: center; gap: 18px; padding: 20px 24px; border: var(--card-border); border-radius: var(--card-radius); background: var(--card); box-shadow: var(--card-shadow); }
-.dash-frame-icon { display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border: var(--card-border); border-radius: 12px; background: var(--highlight); color: var(--ink); flex: none; }
-body[data-template="mercat"] .dash-frame-icon { border-radius: 50%; background: #FBE7B5; }
-body[data-template="nuech"] .dash-frame-icon { border: 1px solid #D8C9A3; border-radius: 50%; background: transparent; color: #8A6416; }
-.dash-frame-icon .icon { width: 24px; height: 24px; }
-.dash-frame-title { font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: 18px; }
-.dash-frame-sub { font-size: 14px; color: var(--ink-soft); }
-.dash-frame a { margin-left: auto; color: var(--ink); font-weight: 800; font-size: 14px; }
-body[data-template="mercat"] .dash-frame a { color: #B4472A; }
+/* --- Tableau de bord (v1.98) : sante de la borne, puis les 8 jeux ------------------------- */
+.health { margin-bottom: 22px; }
+.health-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.health-list li { display: grid; grid-template-columns: 28px minmax(150px, 220px) 1fr auto; align-items: center; gap: 0 14px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.health-list li:first-child { border-top: 0; }
+.health-mark { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; font-weight: 900; font-size: 14px; }
+.health-warn .health-mark { background: #B3141C; color: #fff; }
+.health-ok .health-mark { background: #e3f1e3; color: #1d5f1d; }
+.health-ok .health-text { color: var(--ink-soft); }
+.health-list a, .health-list .link-button { color: var(--ink); font-weight: 700; white-space: nowrap; }
+.health-list form { margin: 0; }
+.dash-games { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px; margin-bottom: 22px; }
+.dash-game { display: grid; grid-template-columns: 40px 1fr; grid-template-rows: auto 1fr auto; gap: 8px 12px; align-items: center; padding: 16px; border: var(--card-border); border-radius: var(--card-radius); background: var(--card); box-shadow: var(--card-shadow); color: var(--ink); text-decoration: none; }
+.dash-game:hover { background: var(--accent-soft); }
+.dash-game-icon { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; background: var(--ink); color: var(--highlight); }
+.dash-game-icon .icon { width: 21px; height: 21px; }
+.dash-game strong { font-size: 16px; line-height: 1.2; }
+.dash-game small { grid-column: 1 / -1; align-self: start; font-size: 14px; line-height: 1.35; color: var(--ink-soft); }
+.dash-game .pill { grid-column: 1 / -1; justify-self: start; }
+.dash-game.is-off { opacity: .6; }
+.pill-off { background: var(--line); color: var(--ink); }
 .dash-notes { margin-top: 26px; font-size: 14px; line-height: 1.55; }
 
 .flash { margin-bottom: 18px; padding: 12px 18px; border: 2px solid var(--highlight); border-radius: 12px; background: #FFF3CD; font-weight: 600; }
@@ -534,7 +452,6 @@ body[data-template="mercat"] .dash-frame a { color: #B4472A; }
 
 /* --- Espace disque (tableau de bord + mediatheque) ---------------------------------------- */
 .disk-card { padding: 20px 24px; margin-bottom: 20px; border: var(--card-border); border-radius: var(--card-radius); background: var(--card); box-shadow: var(--card-shadow); }
-.dash-extra .disk-card { margin-bottom: 0; }
 .disk-card-label { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: 18px; }
 .disk-bar { height: 16px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; overflow: hidden; }
 body[data-template="mercat"] .disk-bar, body[data-template="nuech"] .disk-bar { height: 12px; border: 0; background: var(--line); }
@@ -578,15 +495,15 @@ body[data-template="mercat"] .disk-bar-used { background: #55612A; }
 #gamepad-listening { margin-top: 16px; padding: 14px; border-radius: var(--radius-sm); background: var(--accent-soft); }
 
 @media (max-width: 1100px) {
-  .games { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .theme-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 900px) {
   .admin-shell-with-sidebar { grid-template-columns: 1fr; }
   .sidebar { position: static; height: auto; }
-  .cards-grid, .dash-extra, .games { grid-template-columns: 1fr; }
-  body[data-template="mercat"] .games { grid-template-columns: 1fr; }
+  .cards-grid { grid-template-columns: 1fr; }
+  .health-list li { grid-template-columns: 28px 1fr; gap: 4px 14px; }
+  .health-list li > :nth-child(n+3) { grid-column: 2; }
   .card-span-2 { grid-column: span 1; }
 }
 
@@ -892,12 +809,14 @@ mark { background: #F5C518; color: inherit; border-radius: 3px; }
   border: 2px solid var(--ink); border-radius: 12px; padding: 7px 14px; font-weight: 800; font-size: 14px;
   background: var(--surface); color: var(--ink); text-decoration: none;
 }
-.carta-tabs a.on { background: var(--ink); color: var(--surface); }
+/* !important : sinon la couleur des liens du modele Nuèch l'emporte (texte noir sur noir) */
+.carta-tabs a.on { background: var(--ink); color: var(--surface) !important; }
 .carta-tabs a span { font-weight: 600; opacity: .7; margin-left: 4px; }
 .carta-tabs a span.warn { background: var(--accent); color: var(--accent-ink); opacity: 1; border-radius: 999px; padding: 1px 8px; }
 .carta-alert { background: var(--accent-soft); border-radius: 12px; padding: 10px 14px; }
 .carta-toolbar { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
 .carta-toolbar p { margin: 0; max-width: 820px; }
+.carta-toolbar .button { flex: none; white-space: nowrap; }
 .carta-emoji { font-size: 22px; text-align: center; }
 .carta-pic { width: 34px; height: 34px; object-fit: contain; vertical-align: middle; }
 .carta-thumb { display: block; max-width: 120px; max-height: 80px; object-fit: contain; margin: 4px 0; border-radius: 8px; }

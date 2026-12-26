@@ -646,6 +646,7 @@ function showMenu(payload) {
   const tiles = $("menu-tiles");
   tiles.innerHTML = "";
   tiles.style.setProperty("--tile-count", payload.activities.length);
+  tiles.classList.remove("is-dense");
   payload.activities.forEach((activity, index) => {
     const selected = index === payload.selected_index;
     const tile = buildTile(
@@ -693,6 +694,12 @@ function showMenu(payload) {
   const forced = ui.columns && ui.columns !== "auto" ? parseInt(ui.columns, 10) : 0;
   tiles.style.gridTemplateColumns = forced ? `repeat(${forced}, minmax(0, 1fr))` : "";
   tiles.classList.toggle("no-numbers", ui.show_numbers === false);
+  // v1.98 : tuiles trop basses pour leur texte (8 jeux et plus) -> icone a gauche.
+  const cramped = Array.from(tiles.children).some((tile) => tile.scrollHeight > tile.clientHeight + 1);
+  if (cramped) {
+    tiles.classList.add("is-dense");
+    tiles.querySelectorAll(".tile-label-oc").forEach((el) => fitText(el, 14));
+  }
   const banner = document.querySelector("#screen-menu .nfc-banner");
   if (banner) banner.classList.toggle("hidden", ui.show_pose_banner === false);
   requestAnimationFrame(reportMenuColumns);
@@ -1508,6 +1515,7 @@ if (typeof io === "function") {
 // Liste : cartes (vignette, ou couleur + icone selon la rubrique), filtre par
 // rubrique. Lecture : la borne pilote pause / -10 s / +10 s par l'evenement
 // "escota_control" ; la fin de lecture est signalee au serveur (retour a la liste).
+var escotaWatchdog = null;
 var escotaItemId = null; // var : lu par renderState avant cette ligne (etat initial)
 
 function escotaPost(what, data) {
@@ -1616,6 +1624,12 @@ function showEscotaPlay(payload) {
       $("escota-bar").style.width = el.duration ? (100 * el.currentTime / el.duration) + "%" : "0%";
     };
     el.onended = () => escotaPost("ended", { id: item.id });
+    // v1.98 : fichier absent, illisible, ou rien au bout de 10 s : le serveur
+    // revient a la liste avec un message (avant : lecteur bloque).
+    const failed = () => { if (escotaItemId === item.id) escotaPost("failed", { id: item.id }); };
+    el.onerror = failed;
+    clearTimeout(escotaWatchdog);
+    escotaWatchdog = setTimeout(() => { if (el.readyState === 0) failed(); }, 10000);
     $("escota-time").textContent = "0:00";
     $("escota-total").textContent = item.duration_text || "";
     $("escota-bar").style.width = "0%";
@@ -1648,9 +1662,10 @@ function escotaControl(data) {
 function stopEscota() {
   if (escotaItemId === null) return;
   escotaItemId = null;
+  clearTimeout(escotaWatchdog);
   ["escota-audio", "escota-video"].forEach((id) => {
     const el = $(id);
-    el.onended = el.ontimeupdate = el.onloadedmetadata = null;
+    el.onended = el.onerror = el.ontimeupdate = el.onloadedmetadata = null;
     el.pause();
     el.removeAttribute("src");
     el.load();

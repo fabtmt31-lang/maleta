@@ -128,6 +128,11 @@
     "screen-duel-fin": "select",
     "screen-memoria-fin": "select",
     "screen-quiz-fin": "select",
+    // v1.98 : jeux ajoutes depuis la v1.8, et le tableau des recòrds
+    "screen-golut-fin": "select",
+    "screen-qa-fin": "select",
+    "screen-carta-fin": "select",
+    "screen-records": "select",
   };
 
   document.addEventListener("click", (event) => {

@@ -696,6 +696,7 @@
             <svg viewBox="0 0 62 62" aria-hidden="true"><circle class="carta-ring-bg" cx="31" cy="31" r="25"/>
               <circle class="carta-ring-arc" id="carta-ring-arc" cx="31" cy="31" r="25" transform="rotate(-90 31 31)"/></svg>
             <button type="button" class="carta-speaker" id="carta-speaker" aria-label="Tornar escotar">{{ m.icon('speaker', sw=2) }}</button>
+            <span class="carta-read" aria-hidden="true">📖</span>
           </div>
           <div class="carta-qtext">
             <div class="carta-small" id="carta-small">Escota e tròba lo lòc !</div>
@@ -721,7 +722,7 @@
       <footer class="carta-foot hints">
         <span class="hint">{{ m.key(m.icon('dpad', sw=0), cls='key-dpad') }}<span>se desplaçar</span></span>
         <span class="hint">{{ m.key(action_labels.select, cls='key-accent') }}<span>aquí !</span></span>
-        <span class="hint">{{ m.key(action_labels.quiz_b) }}<span>tornar escotar</span></span>
+        <span class="hint carta-hint-replay">{{ m.key(action_labels.quiz_b) }}<span>tornar escotar</span></span>
         <span class="hint">{{ m.key(action_labels.back) }}<span>quitar</span></span>
       </footer>
     </div>

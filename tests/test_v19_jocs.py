@@ -63,7 +63,7 @@ def test_golut_play_and_record(tmp_path):
     client.post("/golut/end", json={"id": payload["id"], "score": 999999, "good": 9, "bad": 2,
                                     "best_streak": 5, "rounds_full": 2})
     fin = gc.get_state_payload()
-    assert fin["state"] == "golut_fin" and fin["score"] == 60 * 4 + 400   # borne
+    assert fin["state"] == "golut_fin" and fin["score"] == 10 * 9 + 5 * 45 + 5 * 4   # maximum possible avec 9 bons objets
     assert fin["good"] == 9 and fin["best_streak"] == 5 and fin["record"]["all_rank"] == 1
     gc._cancel_all_timers()
     gc.on_action("select")
