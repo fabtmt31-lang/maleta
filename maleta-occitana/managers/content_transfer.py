@@ -73,7 +73,7 @@ MEDIA_KINDS = {
                {"mp3", "ogg", "wav", "m4a", "mp4", "webm"}),
     "escota_thumb": ("media/escota/vignetas", lambda: getattr(config, "ESCOTA_THUMBS_DIR", config.MEDIA_LIBRARY_DIR),
                      config.ALLOWED_IMAGE_EXTENSIONS),
-    # v1.99 : vignettes d'Anar mai luènh
+    # vignettes d'Anar mai luènh
     "ressorsas": ("media/ressorsas", lambda: getattr(config, "RESSORSAS_DIR", config.MEDIA_LIBRARY_DIR),
                   config.ALLOWED_IMAGE_EXTENSIONS),
     # v1.94 : Ont es ? (sons, images, fond de carte)
@@ -331,7 +331,7 @@ def write_export(target, include_media=True, include_settings=True):
     for kind, filename in carta_manager.export_file_kinds():
         files.add((kind, filename))
 
-    # v1.99 : Anar mai luènh (themes et ressources, sans les compteurs)
+    # Anar mai luènh (themes et ressources, sans les compteurs)
     from managers import ressorsas_manager
     data["ressorsas"] = ressorsas_manager.export_rows()
     for item in data["ressorsas"]["items"]:
@@ -444,7 +444,7 @@ def _csv_readme():
 def _readme(data):
     counts = "\n".join(f"  - {s['label']} : {len(data[s['name']])}" for s in SECTIONS)
     counts += f"\n  - Eveniments : {len(data.get('events') or [])} (sans leurs scores)"
-    counts += f"\n  - Ont es ? : {len((data.get('carta') or {}).get('points') or [])} lieu(x)"
+    counts += f"\n  - Ont es ? : {len((data.get('carta') or {}).get('places') or [])} lieu(x), {len((data.get('carta') or {}).get('questions') or [])} phrase(s)"
     return (
         "La Maleta Occitana - export du contenu\n"
         f"Version de l'appli : {data['app_version']} ({data['source']})\n"
@@ -698,7 +698,8 @@ def import_bundles(bundles, sections, mode="merge", import_settings=False, impor
 
 
 def _has_carta(data):
-    return isinstance(data.get("carta"), dict) and bool(data["carta"].get("types"))
+    return isinstance(data.get("carta"), dict) and bool(
+        data["carta"].get("types") or data["carta"].get("places") or data["carta"].get("questions"))
 
 
 def _import_one(data, archive, sections, import_settings, import_tags, replace_carta=False):
@@ -820,16 +821,16 @@ def _import_one(data, archive, sections, import_settings, import_tags, replace_c
 
     carta = data.get("carta")
     if "carta" in sections and _has_carta(data):
-        # v1.94 : Ont es ? (types, phrases, lieux, carte)
+        # v1.94 : Ont es ? (phrases, lieux, carte) ; v1.99 : les anciens exports sont convertis
         from managers import carta_manager
         carta_manager.ensure_seeded()
         if replace_carta:
             old = carta_manager.export_rows()
-            deleted = sum(len(old[k]) for k in ("types", "phrases", "points"))
+            deleted = sum(len(old[k]) for k in ("places", "questions"))
             carta_manager.import_rows_nocommit(carta, import_file=import_file)
             new = carta_manager.export_rows()
             report["sections"]["carta"] = {"label": "Ont es ?", "skipped": 0, "deleted": deleted,
-                                           "added": sum(len(new[k]) for k in ("types", "phrases", "points"))}
+                                           "added": sum(len(new[k]) for k in ("places", "questions"))}
         else:
             added, skipped, _, notes = carta_manager.merge_rows_nocommit(carta, import_file=import_file)
             report["sections"]["carta"] = {"label": "Ont es ?", "added": added, "skipped": skipped}
@@ -837,7 +838,7 @@ def _import_one(data, archive, sections, import_settings, import_tags, replace_c
 
     ressorsas = data.get("ressorsas")
     if "ressorsas" in sections and isinstance(ressorsas, dict) and ressorsas.get("items"):
-        # v1.99 : Anar mai luènh -- ajoute ce qui manque (une ressource = son adresse)
+        # Anar mai luènh -- ajoute ce qui manque (une ressource = son adresse)
         from managers import ressorsas_manager
         added, skipped = ressorsas_manager.import_rows_nocommit(ressorsas, import_file=import_file)
         report["sections"]["ressorsas"] = {"label": "Anar mai luènh", "added": added, "skipped": skipped}

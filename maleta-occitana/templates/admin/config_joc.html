@@ -30,7 +30,7 @@
       <div>
         <div class="field-block"><span class="field-label">Lieux par partie</span>
           <div class="chips">{% for n in carta_counts %}<label class="chip-radio"><input type="radio" name="count" value="{{ n }}" {{ 'checked' if settings.count == n }}><span>{{ n or 'tous' }}</span></label>{% endfor %}</div>
-          <small class="muted">Un type de lieu par question (« la boulangerie »), jamais deux fois. S'il y a moins de types jouables, la partie les prend tous.</small>
+          <small class="muted">Une phrase par question, jamais deux phrases avec les mêmes bonnes réponses. S'il y en a moins, la partie les prend toutes.</small>
         </div>
         <div class="field-block"><span class="field-label">Temps par lieu</span>
           <div class="chips">{% for sec in carta_seconds %}<label class="chip-radio"><input type="radio" name="round_seconds" value="{{ sec }}" {{ 'checked' if settings.round_seconds == sec }}><span>{{ seconds_label(sec) }}</span></label>{% endfor %}</div>
@@ -43,7 +43,7 @@
         <div class="opt-row"><label class="switch"><input type="checkbox" name="double" value="1" {{ 'checked' if settings.double }}><span></span></label>
           <div class="opt-text"><strong>Points doublés avant l'indice</strong><small>+2 avant la phrase écrite, +1 après</small></div></div>
         <div class="opt-row"><label class="switch"><input type="checkbox" name="petits" value="1" {{ 'checked' if settings.petits }}><span></span></label>
-          <div class="opt-text"><strong>Mode petits</strong><small>phrase écrite dès le début et nom du lieu sous le viseur (pas d'indice, +1 par lieu)</small></div></div>
+          <div class="opt-text"><strong>Mode petits</strong><small>phrase écrite dès le début, avec les noms en français (pas d'indice, +1 par lieu)</small></div></div>
         <div class="opt-row"><label class="switch"><input type="checkbox" name="partners" value="1" {{ 'checked' if settings.partners }}><span></span></label>
           <div class="opt-text"><strong>Bandeau des partenaires</strong><small>quand on trouve un commerce partenaire : son logo, son nom et son adresse</small></div></div>
         <div class="opt-row"><label class="switch"><input type="checkbox" name="partners_diapo" value="1" {{ 'checked' if settings.partners_diapo }}><span></span></label>

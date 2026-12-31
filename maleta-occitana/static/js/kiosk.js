@@ -1351,7 +1351,7 @@ window.addEventListener("keydown", (event) => {
   fetch("/externe/quitter", { method: "POST" });
 }, true);
 
-// v1.99 : Anar mai luènh -- sur le site / la demo, Entree (ou Espace) sur la
+// Anar mai luènh -- sur le site / la demo, Entree (ou Espace) sur la
 // fiche ouvre le lien (le navigateur ne l'accepte que pendant l'appui).
 window.addEventListener("keydown", (event) => {
   if (event.key !== "Enter" && event.key !== " ") return;
@@ -1690,7 +1690,7 @@ function stopEscota() {
 }
 
 
-// --- v1.99 : Anar mai luènh -----------------------------------------------------
+// --- Anar mai luènh -----------------------------------------------------
 //
 // Liste des ressources (filtre par theme) et fiche : grande vignette,
 // description occitan + francais, QR code (genere ici, static/js/qrcode.js,

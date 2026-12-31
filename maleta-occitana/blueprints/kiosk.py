@@ -126,15 +126,17 @@ def qa_select():
 
 @kiosk_bp.route("/carta/select", methods=["POST"])
 def carta_select():
-    """v1.94 : Ont es ? -- toucher / clic sur un picto de la carte."""
+    """v1.94 : Ont es ? -- toucher / clic sur un picto (1er : son nom,
+    2e : valider) ou sur « Aquí ! » (confirm)."""
     data = request.get_json(silent=True) or {}
-    ok = current_app.extensions["game_controller"].select_carta(_int(data.get("point_id"), -1))
+    ok = current_app.extensions["game_controller"].select_carta(_int(data.get("point_id"), -1),
+                                                                 confirm=bool(data.get("confirm")))
     return jsonify({"ok": bool(ok)})
 
 
 @kiosk_bp.route("/anar/<what>", methods=["POST"])
 def anar_event(what):
-    """v1.99 : Anar mai luènh -- clic sur une carte (select), un theme (tema),
+    """Anar mai luènh -- clic sur une carte (select), un theme (tema),
     « Tornar a la lista » (back), lien « Dobrir lo site » ouvert (clic)."""
     controller = current_app.extensions["game_controller"]
     data = request.get_json(silent=True) or {}

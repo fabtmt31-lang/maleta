@@ -1,4 +1,4 @@
-"""« Anar mai luènh » (v1.99) : ressources pour continuer l'occitan a la maison.
+"""« Anar mai luènh » : ressources pour continuer l'occitan a la maison.
 
 Une tuile du menu : liste des ressources (sites, medias, jeux...) classees par
 theme, puis une fiche (vignette, description occitan + francais, lien). Sur la

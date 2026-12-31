@@ -52,6 +52,10 @@
 .web-tactile .q-head { padding-left: max(56px, var(--mob-b)); }
 .web-tactile .golut-hud { padding-left: var(--mob-b); }
 .web-tactile .carta-hud { left: var(--mob-b); }
+/* Ont es ? : pictos un peu plus grands que sur la borne, bouton « Aquí ! » pour le doigt */
+.web-tactile .carta-pin:not(.is-near):not(.is-good):not(.is-bad) { width: 33px; height: 33px; font-size: 18px; }
+.web-tactile .carta-ok { min-height: 50px; padding: 4px 18px; font-size: 19px; }
+.web-tactile .carta-ok .key { display: none; }
 .web-tactile .choice .topbar,
 .web-tactile .esc-head, .web-tactile .esc-play > .rec-eyebrow,
 .web-tactile .qa-head > div:first-child,

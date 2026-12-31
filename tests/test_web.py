@@ -171,7 +171,7 @@ def test_admin_pages_ouvertes_et_fermees(web):
     c = app.test_client()
     login(c)
     for path in ("/gestion/", "/gestion/objects", "/gestion/vertadier", "/gestion/villages", "/gestion/quiz",
-                 "/gestion/escota", "/gestion/escota/new", "/gestion/carta", "/gestion/mediatheque",
+                 "/gestion/escota", "/gestion/escota/new", "/gestion/carta", "/gestion/carta/frasa/new", "/gestion/carta/locs", "/gestion/carta/mapa", "/gestion/mediatheque",
                  "/gestion/config", "/gestion/config/jocs", "/gestion/records", "/gestion/transfer",
                  "/gestion/estadisticas", "/gestion/pages", "/gestion/objects/etiquetas",
                  "/gestion/ressorsas", "/gestion/ressorsas/new"):
@@ -410,3 +410,27 @@ def test_golut_vrai_score_garde(web):
         assert party.golut_finished(1, result)
         party._cancel_all_timers()
     assert seen == [False, True, True]
+
+
+def test_ont_es_nom_puis_validation(web):
+    """Borne v1.99 : 1er clic = nom du lieu, « Aquí ! » = valider ; chacun sa partie."""
+    app, _ = web
+    a, b = app.test_client(), app.test_client()
+    a.get("/jeu")
+    b.get("/jeu")
+    router = app.extensions["game_controller"]
+    parties = {p.party_id: p for p in router._all()}
+    pa, pb = (parties[c.get_cookie("maleta_partida").value] for c in (a, b))
+    for p in (pa, pb):
+        p.start_carta()
+        assert p.state == "carta"
+    good = pa.carta["rounds"][0]["places"][0]
+    other = next(p["id"] for p in pa.carta["points"] if p["id"] not in (good, pa.carta["cursor"]))
+    a.post("/carta/select", json={"point_id": other})
+    assert pa.carta["cursor"] == other and pa.carta["feedback"] is None
+    a.post("/carta/select", json={"point_id": good})
+    pa.carta["aimed_at"] = 0.0
+    a.post("/carta/select", json={"point_id": good, "confirm": True})
+    assert pa.carta["feedback"] == "correct" and pb.carta["feedback"] is None
+    for p in (pa, pb):
+        p._cancel_all_timers()

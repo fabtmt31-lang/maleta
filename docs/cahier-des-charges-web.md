@@ -92,6 +92,8 @@ visiteur doit avoir **sa propre partie**.
   de sauvegarde ; golut : un score n'est refusé aux recòrds que s'il est
   impossible au vu du nombre de bons objets ; Escota : pas de limite de 10 s au
   chargement (connexions lentes).
+- **Ont es ? (borne v1.99, site 0.3.4)** : 1er clic ou toucher = nom du lieu,
+  2e (ou « Aquí ! ») = valider ; sur téléphone, pictos et bouton plus grands.
 - **Souris** : clic sur une tuile, une carte, une réponse, un picto = la choisir
   (repris de la démo : `kiosk-demo.js` et la route `/demo/pointer`, **gardée**
   et renommée `/pointer`, sans le panneau « Pausar un objècte »). Clic sur un

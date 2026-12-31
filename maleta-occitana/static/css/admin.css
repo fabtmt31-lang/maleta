@@ -836,7 +836,7 @@ mark { background: #F5C518; color: inherit; border-radius: 3px; }
 .carta-field small { font-weight: 500; }
 .carta-dates { display: flex; gap: 12px; flex-wrap: wrap; }
 .carta-dates .carta-field { flex: 1; min-width: 140px; }
-.carta-files { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+.carta-files { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 10px; }
 .carta-sound { margin: 12px 0; display: flex; flex-direction: column; gap: 6px; }
 .carta-sound audio { max-width: 100%; height: 34px; }
 .carta-rec { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -847,9 +847,6 @@ mark { background: #F5C518; color: inherit; border-radius: 3px; }
 .carta-picker button { font-size: 20px; padding: 4px 0; border: 2px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; }
 .carta-picker button.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .carta-picto-input { width: 90px; font-size: 20px; }
-.carta-phrase-row { border-bottom: 1px solid var(--line); padding: 8px 0; }
-.carta-phrase-row summary { cursor: pointer; }
-.carta-new-phrase { margin-top: 12px; }
 .carta-todo { list-style: none; padding: 0; margin: 0 0 8px; display: flex; flex-direction: column; gap: 6px; }
 .chip-btn { border: 2px dashed var(--ink); border-radius: 10px; padding: 5px 10px; background: #fff; cursor: pointer; font: inherit; font-weight: 700; text-align: left; width: 100%; }
 .carta-status { font-weight: 700; min-height: 1.2em; }
@@ -857,7 +854,51 @@ mark { background: #F5C518; color: inherit; border-radius: 3px; }
 /* Editeur de carte */
 .carta-editor { position: relative; border: 3px solid var(--ink); border-radius: 14px; overflow: hidden; background: #F3EAD2; user-select: none; touch-action: none; }
 .carta-editor > img { display: block; width: 100%; height: auto; pointer-events: none; }
-.carta-editor.is-placing { cursor: crosshair; outline: 4px solid var(--accent); }
+.carta-editor.is-placing { cursor: crosshair; }
+/* v1.99 : carte agrandissable -- la fenetre (.cz-view) porte le cadre */
+.cz-view { position: relative; overflow: hidden; border: 3px solid var(--ink); border-radius: 14px; background: #F3EAD2; touch-action: none; width: 100%; }
+.cz-view:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.cz-view:has(.is-placing) { outline: 4px solid var(--accent); }
+.cz-view.is-zoomed { cursor: grab; }
+.cz-view .carta-editor { position: absolute; border: 0; border-radius: 0; overflow: visible; }
+.cz-view .carta-editor > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cz-tools { position: absolute; right: 10px; bottom: 10px; z-index: 9; display: flex; gap: 5px; }
+.cz-tools button, .cz-tools output {
+  width: 40px; height: 40px; box-sizing: border-box; border: 2px solid #1C1210; border-radius: 12px; background: #FFF8E8; color: #1C1210;
+  display: flex; align-items: center; justify-content: center; font: inherit; font-weight: 800; font-size: 20px; line-height: 1; padding: 0; cursor: pointer;
+}
+.cz-tools output { width: auto; min-width: 46px; padding: 0 6px; font-size: 14px; background: #F5C518; cursor: default; }
+.cz-tools button:disabled { opacity: .45; cursor: default; }
+.cz-mini { position: absolute; left: 10px; bottom: 10px; z-index: 9; width: 22%; max-width: 170px; border: 2px solid #1C1210; border-radius: 10px; overflow: hidden; line-height: 0; cursor: pointer; background: #F3EAD2; }
+.cz-mini.hidden { display: none; }
+.cz-mini img { width: 100%; }
+.cz-mini i { position: absolute; box-sizing: border-box; border: 2.5px solid #B3141C; background: rgba(179, 20, 28, .12); }
+.carta-help { font-size: 14px; margin: 8px 0 0; }
+.ce-pin.is-pick { cursor: pointer; }
+.ce-pin.is-answer { background: #3FA34D; box-shadow: 0 0 0 5px rgba(63, 163, 77, .4); z-index: 3; }
+/* v1.99 : phrases et leurs bonnes reponses */
+.carta-question-grid { grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); }
+@media (max-width: 1100px) { .carta-question-grid { grid-template-columns: 1fr; } }
+.carta-files input[type=file] { max-width: 100%; }
+.carta-questions td:nth-child(2) { min-width: 235px; }
+.carta-sub-fr { display: block; font-size: 13px; opacity: .7; margin-top: 2px; }
+.carta-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.carta-chip { border: 2px solid var(--line); border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 14px; background: #fff; color: #1C1210 !important; text-decoration: none; white-space: nowrap; }
+.carta-chip small { font-weight: 500; opacity: .7; }
+.carta-chip.is-off { opacity: .55; border-style: dashed; }
+.carta-chip.is-add { border-style: dashed; background: none; color: inherit !important; opacity: .75; }
+.carta-pic-mini { width: 18px; height: 18px; object-fit: contain; vertical-align: -3px; }
+.carta-play { display: inline-block; border: 2px solid var(--ink); border-radius: 999px; padding: 3px 10px; font: inherit; font-weight: 800; font-size: 13px; white-space: nowrap; background: #fff; color: #1C1210; text-decoration: none; cursor: pointer; }
+.carta-play.is-missing { border-color: #B3141C; color: #B3141C; }
+.carta-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px 12px; margin-top: 12px; }
+.carta-pick.is-wide { grid-template-columns: 1fr; max-height: 330px; overflow: auto; }
+.carta-pick label { display: flex; gap: 8px; align-items: center; font-weight: 600; font-size: 14px; padding: 5px 8px; border-radius: 8px; cursor: pointer; }
+.carta-pick label:has(input:checked) { background: #DFF3DA; color: #1C1210; }
+.carta-pick small { display: block; font-weight: 500; opacity: .75; }
+.carta-pick small.is-warn { color: #B3141C; opacity: 1; }
+.carta-picto-box { margin: 12px 0; }
+.carta-picto-box summary { cursor: pointer; font-weight: 700; font-size: 14px; }
+.carta-picto-box summary b { font-size: 24px; vertical-align: -3px; }
 .ce-stalks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .ce-stalks line { stroke: #1C1210; stroke-width: 2; }
 .ce-stalks line.ce-dim { opacity: .3; }
@@ -876,7 +917,7 @@ mark { background: #F5C518; color: inherit; border-radius: 3px; }
   border: 2px solid #1C1210; cursor: grab; z-index: 1;
 }
 
-/* v1.99 : Anar mai luènh (ressources) */
+/* Anar mai luènh (ressources) */
 .aml-order form { display: flex; flex-direction: column; gap: 2px; }
 .link-btn { border: 0; background: none; padding: 2px 6px; cursor: pointer; color: inherit; font-size: 13px; opacity: .7; }
 .link-btn:hover { opacity: 1; }

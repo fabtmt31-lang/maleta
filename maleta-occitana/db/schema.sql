@@ -261,7 +261,7 @@ CREATE TABLE IF NOT EXISTS escota_items (
     FOREIGN KEY (rubric_id) REFERENCES escota_rubrics(id) ON DELETE SET NULL
 );
 
--- v1.99 : « Anar mai luènh » -- ressources pour continuer l'occitan a la maison
+-- « Anar mai luènh » -- ressources pour continuer l'occitan a la maison
 -- (sites, medias, jeux...), classees par theme. Sur la borne (hors ligne) : un
 -- QR code ; sur le site et la demo : le lien. vistas / clics : compteurs.
 CREATE TABLE IF NOT EXISTS ressorsa_temas (
@@ -354,3 +354,55 @@ CREATE TABLE IF NOT EXISTS carta_points (
     created_at           TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (type_id) REFERENCES carta_types(id) ON DELETE CASCADE
 );
+
+-- v1.99 : Ont es ? -- une PHRASE a un ou plusieurs LIEUX pour bonnes reponses.
+-- Le lieu porte lui-meme son picto et son nom (plus de « types de lieux »).
+-- carta_types / carta_phrases / carta_points ne servent plus : leur contenu
+-- est repris une seule fois (carta_manager.ensure_seeded), puis elles restent
+-- telles quelles, pour un retour eventuel a la version d'avant.
+CREATE TABLE IF NOT EXISTS carta_places (
+    id                   INTEGER PRIMARY KEY AUTOINCREMENT,
+    key                  TEXT,               -- modele (« bolangier »), pour l'import OpenStreetMap
+    name_oc              TEXT NOT NULL,
+    name_fr              TEXT,
+    picto                TEXT,
+    picto_filename       TEXT,
+    audio_filename       TEXT,               -- nom occitan dit
+    label                TEXT,               -- nom du commerce
+    address              TEXT,
+    x                    REAL NOT NULL DEFAULT 0.5,
+    y                    REAL NOT NULL DEFAULT 0.5,
+    door_x               REAL,
+    door_y               REAL,
+    placed               INTEGER NOT NULL DEFAULT 1,
+    logo_filename        TEXT,
+    photo_filename       TEXT,
+    name_audio_filename  TEXT,               -- nom du commerce dit
+    partner              INTEGER NOT NULL DEFAULT 0,
+    partner_from         TEXT,
+    partner_to           TEXT,
+    osm_ref              TEXT,
+    active               INTEGER NOT NULL DEFAULT 1,
+    sort_order           INTEGER NOT NULL DEFAULT 0,
+    created_at           TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS carta_questions (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    text_oc         TEXT NOT NULL,
+    text_fr         TEXT,
+    audio_filename  TEXT,
+    multi_text      TEXT,
+    active          INTEGER NOT NULL DEFAULT 1,
+    sort_order      INTEGER NOT NULL DEFAULT 0,
+    created_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS carta_answers (
+    question_id  INTEGER NOT NULL,
+    place_id     INTEGER NOT NULL,
+    PRIMARY KEY (question_id, place_id),
+    FOREIGN KEY (question_id) REFERENCES carta_questions(id) ON DELETE CASCADE,
+    FOREIGN KEY (place_id) REFERENCES carta_places(id) ON DELETE CASCADE
+);
+

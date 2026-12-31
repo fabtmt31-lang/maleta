@@ -9,11 +9,11 @@
   </div>
 </div>
 <nav class="carta-tabs">
+  <a class="{{ 'on' if tab == 'frasas' }}" href="{{ url_for('admin.carta_questions') }}">Frasas <span>{{ summary.questions }}</span></a>
   <a class="{{ 'on' if tab == 'locs' }}" href="{{ url_for('admin.carta_points') }}">Lòcs <span>{{ summary.points }}</span></a>
   <a class="{{ 'on' if tab == 'carta' }}" href="{{ url_for('admin.carta_map') }}">Carta{% if summary.to_place %} <span class="warn">{{ summary.to_place }} à placer</span>{% endif %}</a>
-  <a class="{{ 'on' if tab == 'tipes' }}" href="{{ url_for('admin.carta_types') }}">Tipes de lòcs <span>{{ summary.types_active }}</span></a>
   <a class="{{ 'on' if tab == 'partenaris' }}" href="{{ url_for('admin.carta_partners') }}">Partenaris <span>{{ summary.partners }}</span></a>
 </nav>
-{%- if summary.playable < 3 %}
-<p class="carta-alert">Il faut au moins <strong>3 types de lieux jouables</strong> (actifs, avec une phrase et un lieu placé) pour lancer le jeu : {{ summary.playable }} pour l'instant.</p>
+{%- if summary.playable < 3 or summary.live < 3 %}
+<p class="carta-alert">Il faut au moins <strong>3 phrases jouables</strong> (actives, avec un lieu placé sur la carte) et 3 lieux pour lancer le jeu : {{ summary.playable }} phrase(s) et {{ summary.live }} lieu(x) pour l'instant.</p>
 {%- endif %}

@@ -1,7 +1,7 @@
 """v1.94 : administration du jeu « Ont es ? » (carte du village).
 
-Onglets : Lòcs (liste des lieux), Carta (placer les pictos, fond de carte,
-import OpenStreetMap), Tipes (types de lieux, phrases et sons), Partenaris
+Onglets : Frasas (les phrases et leurs bonnes reponses), Lòcs (les lieux),
+Carta (placer les pictos, fond de carte, import OpenStreetMap), Partenaris
 (commerces partenaires) ; les reglages du jeu restent dans Configuracion >
 Jòcs > Ont es ?. Les routes s'ajoutent au blueprint de l'admin.
 """
@@ -27,7 +27,7 @@ def _common():
 
 def _points_json(points):
     return json.dumps([{k: p[k] for k in ("id", "x", "y", "door_x", "door_y", "placed", "active", "picto", "label",
-                                          "type_name_oc", "partner")} for p in points],
+                                          "name_oc", "partner")} for p in points],
                       ensure_ascii=False).replace("</", "<\\/")
 
 
@@ -45,27 +45,115 @@ def _int(value, default=None):
         return default
 
 
-# --- Lòcs ---------------------------------------------------------------------------
+def _recorded(field):
+    """Son enregistre dans le navigateur (MediaRecorder), envoye comme fichier."""
+    upload = request.files.get(field)
+    return upload if upload and upload.filename else None
+
+
+def _ids(field):
+    return [int(v) for v in request.form.getlist(field) if v.isdigit()]
+
+
+# --- Frasas -------------------------------------------------------------------------
 
 @admin_bp.route("/carta")
 @login_required
-def carta_points():
+def carta_questions():
     ctx = _common()
-    return render_template("admin/carta_points.html", tab="locs", points=carta_manager.list_points(),
-                           types=carta_manager.list_types(), today=carta_manager._now_date(),
-                           partner_now=carta_manager.partner_now, **ctx)
+    questions = carta_manager.list_questions()
+    counts = {"nosound": sum(1 for q in questions if not q["audio"]),
+              "noplace": sum(1 for q in questions if not q["live"]),
+              "many": sum(1 for q in questions if len(q["places"]) > 1)}
+    return render_template("admin/carta_questions.html", tab="frasas", questions=questions, counts=counts,
+                           places={p["id"]: p for p in carta_manager.list_places()}, **ctx)
 
 
-def _point_form(point_id):
+def _question_form(question_id):
     ctx = _common()
-    point = carta_manager.get_point(point_id) if point_id else None
-    if point_id and point is None:
+    q = carta_manager.get_question(question_id) if question_id else None
+    if question_id and q is None:
         abort(404)
-    types = carta_manager.list_types()
     if request.method == "POST":
         form = request.form
-        type_id = _int(form.get("type_id"))
-        values = {key: form.get(key) for key in ("label", "address", "partner_from", "partner_to")}
+        try:
+            carta_manager.save_question(
+                question_id, form.get("text_oc"), form.get("text_fr"), form.get("multi_text"),
+                bool(form.get("active")), place_ids=_ids("places"),
+                audio=_recorded("audio_rec") or request.files.get("audio"), clear_audio=bool(form.get("clear_audio")))
+        except ValueError as exc:
+            flash(str(exc))
+            return redirect(request.url)
+        _reload()
+        flash("Phrase enregistrée." if _ids("places") else
+              "Phrase enregistrée. Choisis au moins un lieu pour qu'elle soit jouée.")
+        return redirect(url_for("admin.carta_questions"))
+    places = carta_manager.list_places()
+    chosen = set(q["places"]) if q else set(_int(v) for v in request.args.getlist("place"))
+    return render_template("admin/carta_question_form.html", tab="frasas", q=q, places=places, chosen=chosen,
+                           points_json=_points_json(places), **ctx)
+
+
+@admin_bp.route("/carta/frasa/new", methods=["GET", "POST"])
+@login_required
+def carta_question_new():
+    return _question_form(None)
+
+
+@admin_bp.route("/carta/frasa/<int:question_id>", methods=["GET", "POST"])
+@login_required
+def carta_question_edit(question_id):
+    return _question_form(question_id)
+
+
+@admin_bp.route("/carta/frasa/<int:question_id>/<action>", methods=["POST"])
+@login_required
+def carta_question_action(question_id, action):
+    q = carta_manager.get_question(question_id)
+    if q is None:
+        abort(404)
+    if action == "delete":
+        carta_manager.delete_question(question_id)
+        flash("Phrase supprimée. Ses lieux restent sur la carte.")
+    elif action == "toggle":
+        woken = carta_manager.set_question_active(question_id, not q["active"])
+        if woken:
+            flash("Phrase activée, avec son lieu : " + ", ".join(woken) + ".")
+    else:
+        abort(404)
+    _reload()
+    return redirect(url_for("admin.carta_questions"))
+
+
+@admin_bp.route("/carta/tipes")
+@admin_bp.route("/carta/tipes/<path:old>")
+@login_required
+def carta_old_types(old=None):
+    """Anciennes adresses (jusqu'a la v1.98) : les types sont dans les lieux."""
+    return redirect(url_for("admin.carta_questions"))
+
+
+# --- Lòcs ---------------------------------------------------------------------------
+
+@admin_bp.route("/carta/locs")
+@login_required
+def carta_points():
+    ctx = _common()
+    return render_template("admin/carta_points.html", tab="locs", points=carta_manager.list_places(),
+                           today=carta_manager._now_date(), partner_now=carta_manager.partner_now, **ctx)
+
+
+def _place_form(place_id):
+    ctx = _common()
+    place = carta_manager.get_place(place_id) if place_id else None
+    if place_id and place is None:
+        abort(404)
+    if request.method == "POST":
+        form = request.form
+        values = {key: form.get(key) for key in ("name_oc", "name_fr", "picto", "label", "address", "partner_from",
+                                                 "partner_to")}
+        if form.get("key") is not None:
+            values["key"] = form.get("key")
         values["partner"] = bool(form.get("partner"))
         values["active"] = bool(form.get("active"))
         for key in ("x", "y", "door_x", "door_y"):
@@ -73,56 +161,60 @@ def _point_form(point_id):
                 values[key] = form.get(key)
         if form.get("placed") is not None:
             values["placed"] = form.get("placed") == "1"
-        files = {key: request.files.get(key) or _recorded(key + "_rec") for key in ("logo", "photo", "name_audio")}
-        for key in ("logo", "photo", "name_audio"):
+        files = {}
+        for key in ("picto_image", "audio", "logo", "photo", "name_audio"):
+            files[key] = _recorded(key + "_rec") or request.files.get(key)
             files[f"clear_{key}"] = bool(form.get(f"clear_{key}"))
         try:
-            new_id = carta_manager.save_point(point_id, type_id, values, files)
+            new_id = carta_manager.save_place(place_id, values, files, question_ids=_ids("questions"))
         except ValueError as exc:
             flash(str(exc))
             return redirect(request.url)
         _reload()
-        flash("Lieu enregistré.")
-        if form.get("next") == "map":
-            return redirect(url_for("admin.carta_map", point=new_id))
-        return redirect(url_for("admin.carta_points"))
-    preset_type = _int(request.args.get("type_id"))
-    return render_template("admin/carta_point_form.html", tab="locs", point=point, types=types,
-                           preset_type=preset_type, points_json=_points_json(carta_manager.list_points()), **ctx)
+        if values.get("placed"):
+            flash("Lieu enregistré.")
+            return redirect(url_for("admin.carta_points"))
+        flash("Lieu enregistré : il reste à le placer sur la carte.")
+        return redirect(url_for("admin.carta_map", point=new_id))
+    models = carta_manager.list_models()
+    return render_template("admin/carta_point_form.html", tab="locs", point=place,
+                           questions=carta_manager.list_questions(),
+                           chosen=set(carta_manager.place_questions(place_id)) if place else set(),
+                           models=models, models_json=json.dumps(models, ensure_ascii=False).replace("</", "<\\/"),
+                           picto_choices=carta_manager.PICTO_CHOICES,
+                           points_json=_points_json(carta_manager.list_places()), **ctx)
 
 
 @admin_bp.route("/carta/loc/new", methods=["GET", "POST"])
 @login_required
 def carta_point_new():
-    return _point_form(None)
+    return _place_form(None)
 
 
 @admin_bp.route("/carta/loc/<int:point_id>", methods=["GET", "POST"])
 @login_required
 def carta_point_edit(point_id):
-    return _point_form(point_id)
+    return _place_form(point_id)
 
 
 @admin_bp.route("/carta/loc/<int:point_id>/<action>", methods=["POST"])
 @login_required
 def carta_point_action(point_id, action):
-    point = carta_manager.get_point(point_id)
-    if point is None:
+    place = carta_manager.get_place(point_id)
+    if place is None:
         abort(404)
     if action == "delete":
-        carta_manager.delete_point(point_id)
+        carta_manager.delete_place(point_id)
         flash("Lieu supprimé.")
     elif action == "toggle":
-        carta_manager.set_point_active(point_id, not point["active"])
+        carta_manager.set_place_active(point_id, not place["active"])
     elif action == "duplicate":
-        new_id = carta_manager.duplicate_point(point_id)
-        flash("Lieu dupliqué : place la copie sur la carte.")
+        new_id = carta_manager.duplicate_place(point_id)
+        flash("Lieu dupliqué (inactif) : place la copie sur la carte.")
         _reload()
         return redirect(url_for("admin.carta_map", point=new_id))
     elif action == "partner":
-        carta_manager.save_point(point_id, point["type_id"], {
-            **{k: point[k] for k in ("label", "address", "x", "y", "partner_from", "partner_to")},
-            "partner": not point["partner"], "active": bool(point["active"])})
+        carta_manager.save_place(point_id, {"partner": not place["partner"]})
     else:
         abort(404)
     _reload()
@@ -135,7 +227,7 @@ def carta_point_action(point_id, action):
 @login_required
 def carta_map():
     ctx = _common()
-    points = [dict(p) for p in carta_manager.list_points()]
+    points = carta_manager.list_places()
     return render_template("admin/carta_map.html", tab="carta", points=points,
                            points_json=_points_json(points),
                            selected=_int(request.args.get("point")), **ctx)
@@ -146,7 +238,7 @@ def carta_map():
 def carta_map_move():
     data = request.get_json(silent=True) or {}
     try:
-        carta_manager.move_point(_int(data.get("id"), -1), _float(data.get("x")), _float(data.get("y")),
+        carta_manager.move_place(_int(data.get("id"), -1), _float(data.get("x")), _float(data.get("y")),
                                  door=bool(data.get("door")))
     except ValueError as exc:
         return jsonify({"ok": False, "error": str(exc)}), 400
@@ -236,7 +328,7 @@ def carta_osm_import():
     candidates = carta_manager.osm_candidates(data, frame)
     return render_template("admin/carta_osm.html", tab="carta", frame=frame, candidates=candidates,
                            candidates_json=json.dumps(candidates, ensure_ascii=False),
-                           types=carta_manager.list_types(), **ctx)
+                           models=carta_manager.list_models(), **ctx)
 
 
 @admin_bp.route("/carta/osm/add", methods=["POST"])
@@ -250,111 +342,12 @@ def carta_osm_add():
     picked = []
     for c in candidates:
         if c.get("osm_ref") in chosen:
-            type_id = _int(request.form.get("type_" + c["osm_ref"]), c.get("type_id"))
-            if type_id and carta_manager.get_type(type_id) is not None:
-                c["type_id"] = type_id
-                picked.append(c)
-    n = carta_manager.import_osm_points(picked)
+            c["model"] = _int(request.form.get("model_" + c["osm_ref"]), c.get("model"))
+            picked.append(c)
+    n = carta_manager.import_osm_places(picked)
     _reload()
     flash(f"{n} lieu(x) ajouté(s) depuis OpenStreetMap (pictos écartés automatiquement).")
     return redirect(url_for("admin.carta_map"))
-
-
-# --- Tipes de lòcs ----------------------------------------------------------------
-
-@admin_bp.route("/carta/tipes")
-@login_required
-def carta_types():
-    ctx = _common()
-    playable = {t["id"] for t in carta_manager.playable_types()}
-    return render_template("admin/carta_types.html", tab="tipes", types=carta_manager.list_types(),
-                           playable=playable, **ctx)
-
-
-def _type_form(type_id):
-    ctx = _common()
-    t = carta_manager.get_type(type_id) if type_id else None
-    if type_id and t is None:
-        abort(404)
-    if request.method == "POST":
-        form = request.form
-        try:
-            new_id = carta_manager.save_type(
-                type_id, form.get("name_oc"), form.get("name_fr"), form.get("picto"), form.get("multi_text"),
-                bool(form.get("active")), audio=request.files.get("audio") or _recorded("audio_rec"),
-                picto_image=request.files.get("picto_image"), clear_audio=bool(form.get("clear_audio")),
-                clear_picto_image=bool(form.get("clear_picto_image")))
-        except ValueError as exc:
-            flash(str(exc))
-            return redirect(request.url)
-        # Premiere phrase saisie avec un nouveau type
-        if not type_id and (form.get("first_phrase") or "").strip():
-            carta_manager.save_phrase(new_id, None, form.get("first_phrase"), form.get("first_phrase_fr"))
-        _reload()
-        flash("Type de lieu enregistré.")
-        return redirect(url_for("admin.carta_type_edit", type_id=new_id))
-    return render_template("admin/carta_type_form.html", tab="tipes", t=t,
-                           phrases=carta_manager.list_phrases(type_id) if t else [],
-                           points=carta_manager.list_points(type_id=type_id) if t else [],
-                           picto_choices=carta_manager.PICTO_CHOICES, **ctx)
-
-
-def _recorded(field):
-    """Son enregistre dans le navigateur (MediaRecorder), envoye comme fichier."""
-    upload = request.files.get(field)
-    return upload if upload and upload.filename else None
-
-
-@admin_bp.route("/carta/tipes/new", methods=["GET", "POST"])
-@login_required
-def carta_type_new():
-    return _type_form(None)
-
-
-@admin_bp.route("/carta/tipes/<int:type_id>", methods=["GET", "POST"])
-@login_required
-def carta_type_edit(type_id):
-    return _type_form(type_id)
-
-
-@admin_bp.route("/carta/tipes/<int:type_id>/<action>", methods=["POST"])
-@login_required
-def carta_type_action(type_id, action):
-    t = carta_manager.get_type(type_id)
-    if t is None:
-        abort(404)
-    if action == "delete":
-        carta_manager.delete_type(type_id)
-        flash(f"Type « {t['name_oc']} » supprimé, avec ses phrases et ses lieux.")
-        _reload()
-        return redirect(url_for("admin.carta_types"))
-    if action == "toggle":
-        carta_manager.set_type_active(type_id, not t["active"])
-    elif action == "duplicate":
-        new_id = carta_manager.duplicate_type(type_id)
-        flash("Type dupliqué (inactif) : renomme-le puis ajoute ses lieux.")
-        _reload()
-        return redirect(url_for("admin.carta_type_edit", type_id=new_id))
-    elif action == "phrase":
-        try:
-            carta_manager.save_phrase(type_id, _int(request.form.get("phrase_id")), request.form.get("text_oc"),
-                                      request.form.get("text_fr"),
-                                      audio=request.files.get("audio") or _recorded("audio_rec"),
-                                      clear_audio=bool(request.form.get("clear_audio")))
-            flash("Phrase enregistrée.")
-        except ValueError as exc:
-            flash(str(exc))
-        _reload()
-        return redirect(url_for("admin.carta_type_edit", type_id=type_id) + "#frasas")
-    elif action == "phrase_delete":
-        carta_manager.delete_phrase(_int(request.form.get("phrase_id"), -1))
-        flash("Phrase supprimée.")
-        _reload()
-        return redirect(url_for("admin.carta_type_edit", type_id=type_id) + "#frasas")
-    else:
-        abort(404)
-    _reload()
-    return redirect(request.form.get("next") or url_for("admin.carta_types"))
 
 
 # --- Partenaris ---------------------------------------------------------------------
@@ -370,7 +363,7 @@ def carta_partners():
         flash("Réglages des partenaires enregistrés.")
         return redirect(url_for("admin.carta_partners"))
     today = carta_manager._now_date()
-    shops = [p for p in carta_manager.list_points() if p["label"]]
+    shops = [p for p in carta_manager.list_places() if p["label"]]
     return render_template("admin/carta_partners.html", tab="partenaris", shops=shops, today=today,
                            partner_now=carta_manager.partner_now,
                            settings=settings_manager.get_game_settings("carta"), **ctx)

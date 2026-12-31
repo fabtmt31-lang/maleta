@@ -25,7 +25,7 @@ def _count(n, one, many):
 def games(controller):
     """Les jeux, dans l'ordre du menu : {id, label, enabled, count, playable,
     need, endpoint}. `need` : ce qu'il manque pour jouer."""
-    from managers.game_controller import CARTA_MIN_TYPES, GOLUT_MIN_DRAWINGS, MENU_ACTIVITIES, QA_CHOICES
+    from managers.game_controller import GOLUT_MIN_DRAWINGS, MENU_ACTIVITIES, QA_CHOICES
     ui = settings_manager.get_ui_settings()
     settings = settings_manager.get_game_settings()
 
@@ -51,7 +51,7 @@ def games(controller):
               if o["audio_filename"] and (nfc or o["image_filename"])])
     qa_need = 2 if nfc else QA_CHOICES
     carta_manager.ensure_seeded()
-    carta = len(carta_manager.playable_types())
+    carta = len(carta_manager.playable_questions())
     escota = len(escota_manager.kiosk_items())
     ressorsas = len(ressorsas_manager.kiosk_items())
 
@@ -69,8 +69,8 @@ def games(controller):
         "que_ausisses": (_count(qa, "objet avec son", "objets avec son"), qa >= qa_need,
                          f"au moins {qa_need} objets avec un son et " + ("un tag NFC" if nfc else "une image"),
                          "admin.objects_list"),
-        "carta": (_count(carta, "type de lieu jouable", "types de lieux jouables"), carta >= CARTA_MIN_TYPES,
-                  f"au moins {CARTA_MIN_TYPES} types de lieux placés, avec une phrase", "admin.carta_points"),
+        "carta": (_count(carta, "phrase jouable", "phrases jouables"), carta_manager.is_playable(),
+                  f"au moins {carta_manager.MIN_PLAYABLE} phrases, et autant de lieux placés", "admin.carta_questions"),
         "escota_occitan": (_count(escota, "son ou vidéo", "sons et vidéos"), escota >= 1,
                            "au moins 1 son ou 1 vidéo", "admin.escota_list"),
         "anar_mai_luenh": (_count(ressorsas, "ressource", "ressources"), ressorsas >= 1,
@@ -131,11 +131,11 @@ def report(game_rows, nfc, demo=False, now=None):
             add("warn", game["label"], f"dans le menu, mais pas jouable : il faut {game['need']}", "Compléter",
                 game["endpoint"])
     if any(g["id"] == "carta" and g["enabled"] and g["playable"] for g in game_rows):
-        silent = len(carta_manager.silent_phrases())
+        silent = len(carta_manager.silent_questions())
         if silent:
             add("warn", "Ont es ?", _count(silent, "phrase sans enregistrement : elle s'affiche à l'écrit, sans voix",
                                            "phrases sans enregistrement : elles s'affichent à l'écrit, sans voix"),
-                "Enregistrer", "admin.carta_types")
+                "Enregistrer", "admin.carta_questions")
     for title, names, endpoint in missing_files():
         add("warn", title, f"fichier introuvable sur le disque : {_names(names)}", "Corriger", endpoint)
     if not demo and not config.WEB_MODE:  # le site a ses comptes et sa mise a jour

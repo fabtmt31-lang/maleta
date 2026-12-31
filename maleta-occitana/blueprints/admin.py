@@ -883,7 +883,7 @@ def _save_escota_form(item=None):
     return True
 
 
-# --- v1.99 : Anar mai luènh (ressources pour aller plus loin) ------------------------
+# --- Anar mai luènh (ressources pour aller plus loin) ------------------------
 
 @admin_bp.route("/ressorsas")
 @login_required
@@ -1277,7 +1277,7 @@ GAME_PAGES = {
     "anar_mai_luenh": {"content": ("admin.ressorsas_list", "Ressources (sites, médias, jeux…)"), "buttons": None},
     "calandreta_golut": {"content": ("admin.objects_list", "Objets avec un dessin pour les jeux"), "buttons": None},
     "que_ausisses": {"content": ("admin.objects_list", "Objets avec un son"), "buttons": None},
-    "carta": {"content": ("admin.carta_points", "Lieux de la carte"), "buttons": None},
+    "carta": {"content": ("admin.carta_questions", "Phrases et lieux"), "buttons": None},
 }
 
 
@@ -1293,8 +1293,8 @@ def _game_summaries():
     carta_manager.ensure_seeded()
     carta = carta_manager.summary()
     return {
-        "carta": "{} lieu(x) sur la carte · {} type(s) jouable(s){}".format(
-            carta["placed"], carta["playable"], f" · {carta['to_place']} à placer" if carta["to_place"] else ""),
+        "carta": "{} phrase(s) jouable(s) · {} lieu(x) sur la carte{}".format(
+            carta["playable"], carta["live"], f" · {carta['to_place']} à placer" if carta["to_place"] else ""),
         "troba_objecte": f"{tagged} objet(s) avec tag",
         "vertadier": f"{words} mot(s)",
         "quiz_calandreta": f"{questions} question(s)",
@@ -2059,7 +2059,7 @@ def transfer_import():
     if request.form.get("section_carta"):
         sections.append("carta")  # v1.94
     if request.form.get("section_ressorsas"):
-        sections.append("ressorsas")  # v1.99
+        sections.append("ressorsas")
     if not sections and not request.form.get("settings"):
         flash("Coche au moins une section à importer.")
         return redirect(url_for("admin.transfer"))
