@@ -1150,7 +1150,7 @@ GAME_PAGES = {
     "escota_occitan": {"content": ("admin.escota_list", "Sons et vidéos"), "buttons": None},
     "calandreta_golut": {"content": ("admin.objects_list", "Objets avec un dessin pour les jeux"), "buttons": None},
     "que_ausisses": {"content": ("admin.objects_list", "Objets avec un son"), "buttons": None},
-    "carta": {"content": ("admin.carta_points", "Lieux de la carte"), "buttons": None},
+    "carta": {"content": ("admin.carta_questions", "Phrases et lieux"), "buttons": None},
 }
 
 
@@ -1166,8 +1166,8 @@ def _game_summaries():
     carta_manager.ensure_seeded()
     carta = carta_manager.summary()
     return {
-        "carta": "{} lieu(x) sur la carte · {} type(s) jouable(s){}".format(
-            carta["placed"], carta["playable"], f" · {carta['to_place']} à placer" if carta["to_place"] else ""),
+        "carta": "{} phrase(s) jouable(s) · {} lieu(x) sur la carte{}".format(
+            carta["playable"], carta["live"], f" · {carta['to_place']} à placer" if carta["to_place"] else ""),
         "troba_objecte": f"{tagged} objet(s) avec tag",
         "vertadier": f"{words} mot(s)",
         "quiz_calandreta": f"{questions} question(s)",

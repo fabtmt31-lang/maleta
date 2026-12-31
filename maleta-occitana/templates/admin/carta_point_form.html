@@ -7,14 +7,29 @@
   <div class="carta-form-grid">
     <div class="carta-panel">
       <h2>{{ 'Modifier le lieu' if point else 'Nouveau lieu' }}</h2>
-      <label class="carta-field">Type de lieu
-        <select name="type_id" required>
-          {%- for t in types %}
-          <option value="{{ t.id }}" data-picto="{{ t.picto }}" {{ 'selected' if (point and point.type_id == t.id) or (not point and preset_type == t.id) }}>{{ t.picto }} {{ t.name_oc }}{{ ' (inactif)' if not t.active }}</option>
-          {%- endfor %}
+      {%- if not point %}
+      <label class="carta-field">Partir d'un modèle (facultatif)
+        <select id="cf-model">
+          <option value="">— lieu tout neuf —</option>
+          {%- for m in models %}<option value="{{ m.index }}">{{ m.picto }} {{ m.name_oc }}{{ ' (déjà sur la carte)' if m.place_id }}</option>{% endfor %}
         </select>
-        <small class="muted">Le type donne le picto, le nom dit en occitan et les phrases. <a href="{{ url_for('admin.carta_type_new') }}">Nouveau type →</a></small>
-      </label>
+        <small class="muted">Remplit le picto, les noms et les phrases. Un second coiffeur devient ainsi une bonne réponse des mêmes phrases.</small></label>
+      <input type="hidden" name="key" value="">
+      {%- endif %}
+      <label class="carta-field">Nom occitan (affiché quand on vise le lieu, dit quand on le trouve)
+        <input type="text" name="name_oc" value="{{ point.name_oc if point else '' }}" required placeholder="ex. « La bolangeriá »"></label>
+      <label class="carta-field">Nom français
+        <input type="text" name="name_fr" value="{{ point.name_fr or '' if point else '' }}" placeholder="ex. « la boulangerie »"></label>
+      {{ rec.sound('audio', point.audio_filename if point else None, 'Nom occitan dit') }}
+      <details class="carta-picto-box" {{ 'open' if not point }}><summary>Picto : <b id="cf-picto">{{ point.picto if point else '📍' }}</b> <span class="muted">changer</span></summary>
+        <div class="carta-picker">{% for e in picto_choices %}<button type="button" data-picto-pick class="{{ 'on' if point and point.picto == e }}">{{ e }}</button>{% endfor %}</div>
+        <label class="carta-field">… ou un autre emoji <input type="text" name="picto" value="{{ point.picto if point else '📍' }}" maxlength="8" class="carta-picto-input"></label>
+        <div><span class="field-label">… ou une image (remplace l'emoji)</span>
+          {%- if point and point.picto_filename %}<img class="carta-thumb" src="/media/carta/imatges/{{ point.picto_filename }}" alt="">
+          <label class="checkbox-label"><input type="checkbox" name="clear_picto_image"> retirer l'image</label>{% endif %}
+          <input type="file" name="picto_image" accept="image/*"></div>
+      </details>
+      <h3>Le commerce</h3>
       <label class="carta-field">Nom du commerce ou du lieu
         <input type="text" name="label" value="{{ point.label or '' if point else '' }}" placeholder="ex. « Boucherie Alex »">
         <small class="muted">Affiché quand on trouve le lieu.</small></label>
@@ -41,16 +56,27 @@
           <input type="file" name="photo" accept="image/*"></div>
       </div>
     </div>
+    <div>
     <div class="carta-panel">
       <h2>Sur la carte</h2>
       <p class="muted" id="cf-hint">{{ 'Glisse le picto, et le point rouge pour la vraie porte.' if point and point.placed else 'Clique sur la carte à l\'endroit du lieu.' }}</p>
-      <div class="carta-editor" id="cf-map"><img src="{{ map_info.url }}" alt=""></div>
+      <div class="carta-editor" id="cf-map" data-ratio="{{ map_info.ratio }}"><img src="{{ map_info.url }}" alt=""></div>
       <p><button type="button" class="button btn-secondary" id="cf-place">Reposer d'un clic</button></p>
       <input type="hidden" name="x" value="{{ point.x if point and point.x is not none else '' }}">
       <input type="hidden" name="y" value="{{ point.y if point and point.y is not none else '' }}">
       <input type="hidden" name="door_x" value="{{ point.door_x if point and point.door_x is not none else '' }}">
       <input type="hidden" name="door_y" value="{{ point.door_y if point and point.door_y is not none else '' }}">
       <input type="hidden" name="placed" value="{{ point.placed if point else 0 }}">
+    </div>
+    <div class="carta-panel" id="frasas">
+      <h2>Phrases dont ce lieu est une bonne réponse</h2>
+      <div class="carta-pick is-wide">
+        {%- for q in questions | selectattr('id', 'in', chosen) | list + questions | rejectattr('id', 'in', chosen) | list %}
+        <label><input type="checkbox" name="questions" value="{{ q.id }}" {{ 'checked' if q.id in chosen }}><span>{{ q.text_oc }}{% if q.text_fr %}<small>{{ q.text_fr }}</small>{% endif %}</span></label>
+        {%- else %}<p class="muted">Aucune phrase pour l'instant.</p>{% endfor %}
+      </div>
+      <p><a href="{{ url_for('admin.carta_question_new', place=point.id) if point else url_for('admin.carta_question_new') }}">+ Nouvelle phrase{{ ' pour ce lieu' if point }}</a> <small class="muted">(enregistre d'abord le lieu)</small></p>
+    </div>
     </div>
   </div>
   <div class="form-actions">
@@ -60,6 +86,6 @@
 </form>
 <script src="{{ url_for('static', filename='js/admin-carta.js') }}"></script>
 <script>
-  cartaFormMap(document.getElementById("cf-map"), {{ points_json | safe }}, {{ point.id if point else -1 }});
+  cartaFormMap(document.getElementById("cf-map"), {{ points_json | safe }}, {{ point.id if point else -1 }}, {{ models_json | safe }});
 </script>
 {% endblock %}

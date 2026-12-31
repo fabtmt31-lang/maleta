@@ -71,44 +71,44 @@ def test_carta_merge_keeps_the_kiosk_places(tmp_path):
     record_all_phrases(app)
     cm = manager(app)
     with app.app_context():
-        new_type = cm.save_type(None, "Lo cinèma", "le cinéma", "🎬", "", True)
-        cm.save_phrase(new_type, None, "Aquí agachi un filme.", "")
-        cm.save_point(None, new_type, {"label": "Lo Rex", "x": .4, "y": .4, "active": True})
+        rex = cm.save_place(None, {"name_oc": "Lo cinèma", "name_fr": "le cinéma", "picto": "🎬", "label": "Lo Rex",
+                                   "x": .4, "y": .4, "active": True})
+        cm.save_question(None, "Aquí agachi un filme.", "", place_ids=[rex])
     payload = export(client)
 
     app, client, _ = setup(tmp_path / "b")
     cm = manager(app)
     with app.app_context():
         cm.ensure_seeded()
-        baker = [t for t in cm.list_types() if t["key"] == "bolangeria"] or cm.list_types()[:1]
-        cm.save_point(None, baker[0]["id"], {"label": "Ma botiga", "x": .1, "y": .1, "active": True})
-        n_types, n_phrases = len(cm.list_types()), len(cm.export_rows()["phrases"])
+        mine = cm.save_place(None, {"name_oc": "La botiga", "label": "Ma botiga", "x": .1, "y": .1, "active": True})
+        bread = next(q for q in cm.list_questions() if q["text_oc"] == "Aquí crompi lo pan.")
+        cm.save_question(bread["id"], bread["text_oc"], bread["text_fr"], place_ids=[mine])
+        n_questions = len(cm.list_questions())
     page = carta_import(client, payload, "merge")
     assert "complétés" in page
     with app.app_context():
-        labels = [p["label"] for p in cm.list_points()]
+        labels = [p["label"] for p in cm.list_places()]
         assert "Ma botiga" in labels and "Lo Rex" in labels and len(labels) == 19
-        rows = cm.export_rows()
-        assert len(rows["types"]) == n_types + 1 and len(rows["phrases"]) == n_phrases + 1
-        assert cm.silent_phrases() == [f for f in cm.silent_phrases() if f["text_oc"] == "Aquí agachi un filme."]
+        assert len(cm.list_questions()) == n_questions + 1
+        assert [q["text_oc"] for q in cm.silent_questions()] == ["Aquí agachi un filme."]
+        assert cm.get_question(bread["id"])["places"] == [mine]             # reponses choisies ici : gardees
         before = cm.export_rows()
     carta_import(client, payload, "merge")                                # deux fois : rien en double
     with app.app_context():
         after = cm.export_rows()
-        assert [len(after[k]) for k in ("types", "phrases", "points")] == [
-            len(before[k]) for k in ("types", "phrases", "points")]
+        assert [len(after[k]) for k in ("places", "questions")] == [len(before[k]) for k in ("places", "questions")]
     assert not os.path.exists(tmp_path / "b" / "sauvegardes")
 
     # « Remplacer » : la carte du fichier, apres une sauvegarde qui permet de revenir
     page = carta_import(client, payload, "replace")
     assert "maleta-sauvegarde-" in page
     with app.app_context():
-        labels = [p["label"] for p in cm.list_points()]
+        labels = [p["label"] for p in cm.list_places()]
         assert "Ma botiga" not in labels and len(labels) == 18
     folder = tmp_path / "b" / "sauvegardes"
     carta_import(client, (folder / os.listdir(folder)[0]).read_bytes(), "replace")
     with app.app_context():
-        assert "Ma botiga" in [p["label"] for p in cm.list_points()]
+        assert "Ma botiga" in [p["label"] for p in cm.list_places()]
 
 
 # --- 5 : Escota occitan --------------------------------------------------------

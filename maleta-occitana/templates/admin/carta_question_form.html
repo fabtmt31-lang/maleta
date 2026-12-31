@@ -1,0 +1,32 @@
+{% extends "admin/base.html" %}
+{% import 'admin/_carta_rec.html' as rec %}
+{% block title %}Ont es ? — {{ 'Modifier' if q else 'Nouvelle' }} phrase{% endblock %}
+{% block content %}
+{% include 'admin/_carta_tabs.html' %}
+<form method="post" enctype="multipart/form-data" class="carta-form-grid carta-question-grid">
+  <div class="carta-panel">
+    <h2>{{ 'La phrase' if q else 'Nouvelle phrase' }}</h2>
+    <label class="carta-field">Occitan <input type="text" name="text_oc" value="{{ q.text_oc if q else '' }}" required placeholder="ex. « Aquí crompi lo pan. »"></label>
+    <label class="carta-field">Français <input type="text" name="text_fr" value="{{ q.text_fr or '' if q else '' }}" placeholder="ex. « C'est là que j'achète le pain. »"></label>
+    <div id="son">{{ rec.sound('audio', q.audio_filename if q else None, 'Son de la phrase') }}</div>
+    <small class="muted">Avec un son, la phrase s'écoute et son texte arrive à la moitié du temps. Sans son, le texte s'affiche tout de suite.</small>
+    <label class="carta-field">Message s'il y a plusieurs bonnes réponses <input type="text" name="multi_text" value="{{ q.multi_text or '' if q else '' }}" placeholder="{n} responsas possiblas : totas son bonas !">
+      <small class="muted">{n} = nombre de lieux. Vide : le message ci-dessus.</small></label>
+    <label class="checkbox-label"><input type="checkbox" name="active" {{ 'checked' if not q or q.active }}> Active (proposée dans le jeu)</label>
+    <div class="form-actions"><button type="submit" class="button">Enregistrer</button> <a href="{{ url_for('admin.carta_questions') }}">Annuler</a></div>
+  </div>
+  <div class="carta-panel" id="respostas">
+    <h2>Bonnes réponses : <span id="cq-count"></span></h2>
+    <p class="muted">Clique les lieux sur la carte, ou coche-les dans la liste.</p>
+    <div class="carta-editor" id="cq-map" data-ratio="{{ map_info.ratio }}"><img src="{{ map_info.url }}" alt=""></div>
+    <div class="carta-pick">
+      {%- for p in places %}
+      <label><input type="checkbox" name="places" value="{{ p.id }}" {{ 'checked' if p.id in chosen }}><span>{% if p.picto_filename %}<img class="carta-pic-mini" src="/media/carta/imatges/{{ p.picto_filename }}" alt="">{% else %}{{ p.picto }}{% endif %} {{ p.name_oc }}{% if p.label %}<small>{{ p.label }}</small>{% endif %}{% if not p.placed %}<small class="is-warn">à placer</small>{% elif not p.active %}<small class="is-warn">inactif</small>{% endif %}</span></label>
+      {%- else %}<p class="muted">Aucun lieu pour l'instant.</p>{% endfor %}
+    </div>
+    <p><a href="{{ url_for('admin.carta_point_new') }}">+ Ajouter un nouveau lieu</a> <small class="muted">(enregistre d'abord la phrase)</small></p>
+  </div>
+</form>
+<script src="{{ url_for('static', filename='js/admin-carta.js') }}"></script>
+<script>cartaPickMap(document.getElementById("cq-map"), {{ points_json | safe }});</script>
+{% endblock %}

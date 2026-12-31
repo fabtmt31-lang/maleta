@@ -3,13 +3,18 @@
 La borne dit une phrase en occitan (« Aquí crompi lo pan. ») ; le joueur
 deplace le viseur de picto en picto sur la carte et valide le bon lieu.
 
-- un TYPE de lieu (la bolangeriá) : nom oc/fr, pictogramme, son du nom,
-  phrases (une tiree au hasard), message quand il y a plusieurs points ;
-- un POINT : un lieu reel sur la carte (boutique, ecole...), avec son nom,
-  son adresse, son logo, sa photo, le son de son nom, et s'il est
-  « comerçant partenari ». x, y = picto ; door_x, door_y = vraie porte (un
-  trait relie les deux quand le centre est trop dense). De 0 a 1 dans
-  l'image de la carte. Un point « a placer » (placed = 0) n'est pas joue.
+v1.99 : on part des phrases, plus des types de lieux.
+- une PHRASE (carta_questions) : texte oc/fr, son, message s'il y a plusieurs
+  bonnes reponses, et la liste des LIEUX qui repondent (carta_answers) ;
+- un LIEU (carta_places) : pictogramme, nom oc/fr et son de ce nom ; nom du
+  commerce, adresse, logo, photo, « comerçant partenari ». x, y = picto ;
+  door_x, door_y = vraie porte (un trait relie les deux quand le centre est
+  trop dense). De 0 a 1 dans l'image de la carte. Un lieu « a placer »
+  (placed = 0) n'est pas joue.
+- un MODELE (« bolangier ») : nom, picto et phrase tout prets pour un nouveau
+  lieu (static/carta/senta-gabela.json) ; aucun modele n'est obligatoire.
+Un meme fichier (son du nom de deux coiffeurs) peut servir a plusieurs lieux :
+il n'est efface que quand plus rien ne l'utilise (_drop_file).
 
 Fichiers : media/carta/sons (sons), media/carta/imatges (logos, photos,
 pictos dessines), media/carta/mapa (fond de carte envoye). Carte et lieux
@@ -28,6 +33,8 @@ from managers.upload_utils import safe_upload_name
 
 KEY_MAP = "carta_map"
 KEY_SEEDED = "carta_seeded"
+KEY_V2 = "carta_v2"            # v1.99 : contenu repris dans carta_places / carta_questions
+MIN_PLAYABLE = 3               # phrases jouables et lieux sur la carte, au moins
 AUDIO_EXTENSIONS = set(config.ALLOWED_AUDIO_EXTENSIONS) | {"webm"}
 IMAGE_EXTENSIONS = set(config.ALLOWED_IMAGE_EXTENSIONS) | {"svg"}
 PICTO_CHOICES = ["🥖", "🥩", "💅", "🏛️", "🧸", "✏️", "🎒", "🐦", "📰", "🏦", "🍕", "☕", "🍽️", "✂️", "💐",
@@ -129,209 +136,243 @@ def _image_size(path):
         return img.size
 
 
-# --- Depart : lieux de Senta Gabèla ---------------------------------------------------
+# --- Depart, et reprise du contenu d'avant la v1.99 --------------------------------------
+
+def _legacy_default():
+    """Contenu de depart au format « types, phrases, lieux »."""
+    data = _load_default_data()
+    types = [dict(t, id=t["key"], sort_order=i) for i, t in enumerate(data["types"], 1)]
+    phrases = [dict(ph, type_id=t["key"]) for t in data["types"] for ph in t["phrases"]]
+    points = [dict(p, type_id=p["type"], sort_order=i) for i, p in enumerate(data["points"], 1)]
+    return {"types": types, "phrases": phrases, "points": points}
+
+
+def convert_legacy(data):
+    """v1.98 et avant (type -> phrases, type -> lieux) vers la v1.99 (phrase ->
+    lieux) : chaque lieu recoit le nom et le picto de son type, chaque phrase
+    tous les lieux de son type. Le jeu ne change donc pas. Rien n'est perdu :
+    une phrase sans lieu et un lieu sans phrase sont gardes."""
+    types = {t.get("id"): t for t in data.get("types") or [] if t.get("name_oc")}
+    order = {tid: i for i, tid in enumerate(sorted(types, key=lambda k: (types[k].get("sort_order") or 0)))}
+    places, by_type = [], {}
+    points = [p for p in data.get("points") or [] if p.get("type_id") in types]
+    points.sort(key=lambda p: (order[p["type_id"]], p.get("sort_order") or 0))
+    for n, p in enumerate(points, 1):
+        t = types[p["type_id"]]
+        place = {c: p.get(c) for c in _PLACE_COLS}
+        place.update({c: t.get(c) for c in ("key", "name_oc", "name_fr", "picto", "picto_filename", "audio_filename")})
+        place.update(id=n, sort_order=n, placed=1 if p.get("placed", 1) else 0,
+                     active=1 if p.get("active", 1) and t.get("active", 1) else 0)
+        places.append(place)
+        by_type.setdefault(p["type_id"], []).append(n)
+    questions = []
+    phrases = [f for f in data.get("phrases") or [] if f.get("type_id") in types and f.get("text_oc")]
+    phrases.sort(key=lambda f: (order[f["type_id"]], f.get("sort_order") or 0))
+    for n, f in enumerate(phrases, 1):
+        t = types[f["type_id"]]
+        questions.append({"id": n, "text_oc": f["text_oc"], "text_fr": f.get("text_fr"),
+                          "audio_filename": f.get("audio_filename"), "multi_text": t.get("multi_text"),
+                          "active": 1 if t.get("active", 1) else 0, "sort_order": n,
+                          "places": list(by_type.get(f["type_id"], []))})
+    return {"version": 2, "places": places, "questions": questions, "map": data.get("map")}
+
+
+def normalize_data(data):
+    """Contenu d'un export, ancien ou nouveau, au format v1.99."""
+    data = data or {}
+    return data if "questions" in data or "places" in data else convert_legacy(data)
+
+
+def _insert(table, row, cols):
+    fields = {c: row.get(c) if row.get(c) != "" else None for c in cols}
+    for c in ("active", "sort_order", "placed", "partner"):
+        if c in fields:
+            fields[c] = int(fields[c] or 0)
+    for c in ("x", "y"):
+        if c in fields:
+            fields[c] = _clamp(fields[c], 0.5)
+    return get_db().execute(f"INSERT INTO {table} ({', '.join(fields)}) VALUES ({', '.join('?' * len(fields))})",
+                            tuple(fields.values())).lastrowid
+
+
+def _link(question_id, place_id):
+    get_db().execute("INSERT OR IGNORE INTO carta_answers (question_id, place_id) VALUES (?, ?)", (question_id, place_id))
+
+
+def _insert_all(data):
+    ids = {p.get("id"): _insert("carta_places", p, _PLACE_COLS) for p in data.get("places") or [] if p.get("name_oc")}
+    for q in data.get("questions") or []:
+        if not q.get("text_oc"):
+            continue
+        question_id = _insert("carta_questions", q, _QUESTION_COLS)
+        for place_id in q.get("places") or []:
+            if place_id in ids:
+                _link(question_id, ids[place_id])
+    return ids
+
 
 def ensure_seeded():
-    """Installe une seule fois les lieux de depart (types, phrases, points)."""
-    if _setting(KEY_SEEDED):
+    """Une seule fois : reprend le contenu de la v1.98, ou installe les lieux
+    de depart sur une borne neuve."""
+    if _setting(KEY_V2):
         return False
     db = get_db()
-    if db.execute("SELECT COUNT(*) AS n FROM carta_types").fetchone()["n"]:
-        _set_setting(KEY_SEEDED, "1")
-        return False
-    install_default(commit=False)
+    # Verrou d'ecriture d'abord : l'admin et la borne peuvent arriver ensemble.
+    if not db.in_transaction:
+        db.execute("BEGIN IMMEDIATE")
+        if _setting(KEY_V2):
+            db.rollback()
+            return False
+    legacy = {name: [dict(r) for r in db.execute(f"SELECT * FROM {table} ORDER BY id")]
+              for name, table in (("types", "carta_types"), ("phrases", "carta_phrases"), ("points", "carta_points"))}
+    if legacy["types"]:
+        _insert_all(convert_legacy(legacy))
+    elif not _setting(KEY_SEEDED):
+        _insert_all(convert_legacy(_legacy_default()))
     _set_setting(KEY_SEEDED, "1", commit=False)
+    _set_setting(KEY_V2, "1", commit=False)
     db.commit()
     return True
 
 
-def install_default(commit=True):
-    """Ajoute les types et lieux de depart qui manquent (rien n'est efface)."""
-    data = _load_default_data()
-    db = get_db()
-    existing = {row["key"]: row["id"] for row in db.execute("SELECT id, key FROM carta_types") if row["key"]}
-    added = 0
-    for i, t in enumerate(data["types"], 1):
-        if t["key"] in existing:
-            continue
-        cur = db.execute(
-            "INSERT INTO carta_types (key, name_oc, name_fr, picto, multi_text, active, sort_order) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (t["key"], t["name_oc"], t["name_fr"], t["picto"], t.get("multi_text") or None,
-             1 if t.get("active", 1) else 0, i))
-        existing[t["key"]] = cur.lastrowid
-        for j, ph in enumerate(t["phrases"], 1):
-            db.execute("INSERT INTO carta_phrases (type_id, text_oc, text_fr, sort_order) VALUES (?, ?, ?, ?)",
-                       (cur.lastrowid, ph["text_oc"], ph.get("text_fr"), j))
-        added += 1
-    refs = {row["osm_ref"] for row in db.execute("SELECT osm_ref FROM carta_points WHERE osm_ref IS NOT NULL")}
-    has_points = {row["type_id"] for row in db.execute("SELECT DISTINCT type_id FROM carta_points")}
-    for i, p in enumerate(data["points"], 1):
-        type_id = existing.get(p["type"])
-        if type_id is None or (p.get("osm_ref") and p["osm_ref"] in refs):
-            continue
-        if not p.get("osm_ref") and type_id in has_points:
-            continue
-        db.execute(
-            "INSERT INTO carta_points (type_id, label, address, x, y, door_x, door_y, placed, osm_ref, sort_order) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (type_id, p.get("label") or None, p.get("address") or None, p["x"], p["y"], p.get("door_x"),
-             p.get("door_y"), 1 if p.get("placed", 1) else 0, p.get("osm_ref"), i))
-    if commit:
-        db.commit()
-    return added
+# --- Modeles de lieux -----------------------------------------------------------------
+
+def _norm(text):
+    from managers.label_manager import normalize
+    return normalize(text or "")
 
 
-# --- Types de lieux ---------------------------------------------------------------
-
-def list_types(only_active=False):
-    query = ("SELECT t.*, "
-             "(SELECT COUNT(*) FROM carta_points p WHERE p.type_id = t.id) AS n_points, "
-             "(SELECT COUNT(*) FROM carta_points p WHERE p.type_id = t.id AND p.active = 1 AND p.placed = 1) AS n_live, "
-             "(SELECT COUNT(*) FROM carta_phrases f WHERE f.type_id = t.id) AS n_phrases, "
-             "(SELECT COUNT(*) FROM carta_phrases f WHERE f.type_id = t.id AND f.audio_filename IS NOT NULL) AS n_phrase_audio "
-             "FROM carta_types t ")
-    if only_active:
-        query += "WHERE t.active = 1 "
-    return get_db().execute(query + "ORDER BY t.sort_order, t.id").fetchall()
+def _same_kind(a, b):
+    """Deux boulangeries : meme modele, ou meme nom occitan."""
+    return bool(a["key"] and a["key"] == b["key"]) or _norm(a["name_oc"]) == _norm(b["name_oc"])
 
 
-def get_type(type_id):
-    return get_db().execute("SELECT * FROM carta_types WHERE id = ?", (type_id,)).fetchone()
-
-
-def save_type(type_id, name_oc, name_fr, picto, multi_text, active, audio=None, picto_image=None,
-              clear_audio=False, clear_picto_image=False):
-    name_oc = (name_oc or "").strip()
-    if not name_oc:
-        raise ValueError("Le nom en occitan est obligatoire.")
-    fields = {"name_oc": name_oc, "name_fr": (name_fr or "").strip() or None,
-              "picto": (picto or "").strip()[:8] or "📍", "multi_text": (multi_text or "").strip() or None,
-              "active": 1 if active else 0}
-    old = get_type(type_id) if type_id else None
-    audio_name = save_audio(audio)
-    image_name = save_image(picto_image)
-    if audio_name or clear_audio:
-        fields["audio_filename"] = audio_name
-        if old:
-            _remove(config.CARTA_AUDIO_DIR, old["audio_filename"])
-    if image_name or clear_picto_image:
-        fields["picto_filename"] = image_name
-        if old:
-            _remove(config.CARTA_IMAGES_DIR, old["picto_filename"])
-    db = get_db()
-    if old:
-        db.execute("UPDATE carta_types SET " + ", ".join(f"{k} = ?" for k in fields) + " WHERE id = ?",
-                   (*fields.values(), type_id))
-    else:
-        order = db.execute("SELECT COALESCE(MAX(sort_order), 0) + 1 AS n FROM carta_types").fetchone()["n"]
-        fields["sort_order"] = order
-        cur = db.execute(f"INSERT INTO carta_types ({', '.join(fields)}) VALUES ({', '.join('?' * len(fields))})",
-                         tuple(fields.values()))
-        type_id = cur.lastrowid
-    db.commit()
-    return type_id
-
-
-def duplicate_type(type_id):
-    t = get_type(type_id)
-    if t is None:
-        return None
-    new_id = save_type(None, t["name_oc"] + " (còpia)", t["name_fr"], t["picto"], t["multi_text"], False)
-    db = get_db()
-    for ph in list_phrases(type_id):
-        db.execute("INSERT INTO carta_phrases (type_id, text_oc, text_fr, sort_order) VALUES (?, ?, ?, ?)",
-                   (new_id, ph["text_oc"], ph["text_fr"], ph["sort_order"]))
-    db.commit()
-    return new_id
-
-
-def delete_type(type_id):
-    t = get_type(type_id)
-    if t is None:
-        return
-    phrases, points = list_phrases(type_id), list_points(type_id=type_id)
-    db = get_db()
-    db.execute("DELETE FROM carta_points WHERE type_id = ?", (type_id,))
-    db.execute("DELETE FROM carta_phrases WHERE type_id = ?", (type_id,))
-    db.execute("DELETE FROM carta_types WHERE id = ?", (type_id,))
-    db.commit()
-    _remove(config.CARTA_AUDIO_DIR, t["audio_filename"])
-    _remove(config.CARTA_IMAGES_DIR, t["picto_filename"])
-    for ph in phrases:
-        _remove(config.CARTA_AUDIO_DIR, ph["audio_filename"])
-    for p in points:
-        _remove_point_files(p)
-
-
-def set_type_active(type_id, active):
-    db = get_db()
-    db.execute("UPDATE carta_types SET active = ? WHERE id = ?", (1 if active else 0, type_id))
-    db.commit()
+def list_models():
+    """Pour un nouveau lieu : d'abord les lieux deja sur la borne (un par
+    sorte, avec leur nom corrige et leur son), puis les modeles livres."""
+    out = []
+    for p in list_places():
+        if not any(_same_kind(p, m) for m in out):
+            out.append({"key": p["key"], "name_oc": p["name_oc"], "name_fr": p["name_fr"], "picto": p["picto"] or "📍",
+                        "place_id": p["id"], "phrases": []})
+    for t in _load_default_data()["types"]:
+        model = {"key": t["key"], "name_oc": t["name_oc"], "name_fr": t["name_fr"], "picto": t["picto"],
+                 "place_id": None, "phrases": [ph["text_oc"] for ph in t["phrases"]]}
+        same = next((m for m in out if _same_kind(model, m)), None)
+        if same:
+            same["phrases"] = model["phrases"]
+        else:
+            out.append(model)
+    questions = list_questions()
+    places = {p["id"]: p for p in list_places()}
+    for i, m in enumerate(out):
+        texts = {_norm(t) for t in m["phrases"]}
+        m["index"] = i
+        # Phrases deja reliees a un lieu de cette sorte (ou phrase du modele)
+        m["questions"] = [q["id"] for q in questions
+                          if any(_same_kind(places[pid], m) for pid in q["places"]) or _norm(q["text_oc"]) in texts]
+    return out
 
 
 # --- Phrases ----------------------------------------------------------------------
 
-def list_phrases(type_id):
-    return get_db().execute("SELECT * FROM carta_phrases WHERE type_id = ? ORDER BY sort_order, id",
-                            (type_id,)).fetchall()
+def list_questions():
+    """Toutes les phrases, avec « places » (lieux des bonnes reponses), « live »
+    (ceux qui sont sur la carte de la borne) et « audio » (None si absent)."""
+    db = get_db()
+    answers = {}
+    for row in db.execute("SELECT a.question_id, a.place_id, p.active, p.placed FROM carta_answers a "
+                          "JOIN carta_places p ON p.id = a.place_id ORDER BY p.sort_order, p.id"):
+        answers.setdefault(row["question_id"], []).append(row)
+    out = []
+    for row in db.execute("SELECT * FROM carta_questions ORDER BY sort_order, id"):
+        q = dict(row)
+        links = answers.get(q["id"], [])
+        q["places"] = [a["place_id"] for a in links]
+        q["live"] = [a["place_id"] for a in links if a["active"] and a["placed"]]
+        q["audio"] = _phrase_audio_url(q["audio_filename"])
+        out.append(q)
+    return out
 
 
-def get_phrase(phrase_id):
-    return get_db().execute("SELECT * FROM carta_phrases WHERE id = ?", (phrase_id,)).fetchone()
+def get_question(question_id):
+    return next((q for q in list_questions() if q["id"] == question_id), None)
 
 
-def save_phrase(type_id, phrase_id, text_oc, text_fr, audio=None, clear_audio=False):
+def save_question(question_id, text_oc, text_fr, multi_text=None, active=True, place_ids=None, audio=None,
+                  clear_audio=False):
+    """place_ids : lieux des bonnes reponses (None : ne pas y toucher)."""
     text_oc = (text_oc or "").strip()
     if not text_oc:
         raise ValueError("La phrase en occitan est vide.")
-    db = get_db()
-    old = get_phrase(phrase_id) if phrase_id else None
+    old = get_question(question_id) if question_id else None
+    fields = {"text_oc": text_oc, "text_fr": (text_fr or "").strip() or None,
+              "multi_text": (multi_text or "").strip() or None, "active": 1 if active else 0}
     audio_name = save_audio(audio)
-    if old and old["type_id"] == type_id:
-        fields = {"text_oc": text_oc, "text_fr": (text_fr or "").strip() or None}
-        if audio_name or clear_audio:
-            fields["audio_filename"] = audio_name
-            _remove(config.CARTA_AUDIO_DIR, old["audio_filename"])
-        db.execute("UPDATE carta_phrases SET " + ", ".join(f"{k} = ?" for k in fields) + " WHERE id = ?",
-                   (*fields.values(), phrase_id))
-    else:
-        order = db.execute("SELECT COALESCE(MAX(sort_order), 0) + 1 AS n FROM carta_phrases WHERE type_id = ?",
-                           (type_id,)).fetchone()["n"]
-        cur = db.execute("INSERT INTO carta_phrases (type_id, text_oc, text_fr, audio_filename, sort_order) "
-                         "VALUES (?, ?, ?, ?, ?)", (type_id, text_oc, (text_fr or "").strip() or None, audio_name, order))
-        phrase_id = cur.lastrowid
-    db.commit()
-    return phrase_id
-
-
-def delete_phrase(phrase_id):
-    ph = get_phrase(phrase_id)
-    if ph is None:
-        return None
+    if audio_name or clear_audio:
+        fields["audio_filename"] = audio_name
     db = get_db()
-    db.execute("DELETE FROM carta_phrases WHERE id = ?", (phrase_id,))
+    if old:
+        db.execute("UPDATE carta_questions SET " + ", ".join(f"{k} = ?" for k in fields) + " WHERE id = ?",
+                   (*fields.values(), question_id))
+    else:
+        fields["sort_order"] = db.execute("SELECT COALESCE(MAX(sort_order), 0) + 1 AS n FROM carta_questions").fetchone()["n"]
+        question_id = db.execute(
+            f"INSERT INTO carta_questions ({', '.join(fields)}) VALUES ({', '.join('?' * len(fields))})",
+            tuple(fields.values())).lastrowid
+    if place_ids is not None:
+        known = {r["id"] for r in db.execute("SELECT id FROM carta_places")}
+        db.execute("DELETE FROM carta_answers WHERE question_id = ?", (question_id,))
+        for place_id in place_ids:
+            if place_id in known:
+                _link(question_id, place_id)
     db.commit()
-    _remove(config.CARTA_AUDIO_DIR, ph["audio_filename"])
-    return ph["type_id"]
+    if old and "audio_filename" in fields:
+        _drop_file(config.CARTA_AUDIO_DIR, old["audio_filename"])
+    return question_id
 
 
-# --- Points -----------------------------------------------------------------------
+def set_question_active(question_id, active):
+    """Activer une phrase dont tous les lieux sont inactifs (la farmàcia, au
+    depart) active aussi ses lieux : renvoie leurs noms."""
+    db = get_db()
+    db.execute("UPDATE carta_questions SET active = ? WHERE id = ?", (1 if active else 0, question_id))
+    woken = []
+    if active:
+        places = [p for p in list_places() if p["id"] in get_question(question_id)["places"]]
+        if places and not any(p["active"] for p in places):
+            woken = [p["name_oc"] for p in places]
+            db.executemany("UPDATE carta_places SET active = 1 WHERE id = ?", [(p["id"],) for p in places])
+    db.commit()
+    return woken
 
-_POINT_SELECT = ("SELECT p.*, t.name_oc AS type_name_oc, t.name_fr AS type_name_fr, t.picto AS picto, "
-                 "t.picto_filename AS picto_filename, t.active AS type_active, t.key AS type_key "
-                 "FROM carta_points p JOIN carta_types t ON t.id = p.type_id ")
+
+def delete_question(question_id):
+    q = get_question(question_id)
+    if q is None:
+        return
+    db = get_db()
+    db.execute("DELETE FROM carta_answers WHERE question_id = ?", (question_id,))
+    db.execute("DELETE FROM carta_questions WHERE id = ?", (question_id,))
+    db.commit()
+    _drop_file(config.CARTA_AUDIO_DIR, q["audio_filename"])
 
 
-def list_points(type_id=None):
-    if type_id:
-        return get_db().execute(_POINT_SELECT + "WHERE p.type_id = ? ORDER BY p.sort_order, p.id",
-                                (type_id,)).fetchall()
-    return get_db().execute(_POINT_SELECT + "ORDER BY t.sort_order, t.id, p.sort_order, p.id").fetchall()
+# --- Lieux ------------------------------------------------------------------------
+
+def list_places():
+    return get_db().execute(
+        "SELECT p.*, (SELECT COUNT(*) FROM carta_answers a WHERE a.place_id = p.id) AS n_questions "
+        "FROM carta_places p ORDER BY p.sort_order, p.id").fetchall()
 
 
-def get_point(point_id):
-    return get_db().execute(_POINT_SELECT + "WHERE p.id = ?", (point_id,)).fetchone()
+def get_place(place_id):
+    return get_db().execute("SELECT * FROM carta_places WHERE id = ?", (place_id,)).fetchone()
+
+
+def place_questions(place_id):
+    return [r["question_id"] for r in
+            get_db().execute("SELECT question_id FROM carta_answers WHERE place_id = ?", (place_id,))]
 
 
 def _clamp(value, default=None):
@@ -352,93 +393,111 @@ def _clean_date(value):
         return None
 
 
-def save_point(point_id, type_id, values, files=None):
-    """values : label, address, x, y, door_x, door_y, partner, partner_from,
-    partner_to, active, placed ; files : logo, photo, name_audio (+ clear_*)."""
+_PLACE_FILES = (("picto_image", "picto_filename", "image"), ("audio", "audio_filename", "audio"),
+                ("logo", "logo_filename", "image"), ("photo", "photo_filename", "image"),
+                ("name_audio", "name_audio_filename", "audio"))
+
+
+def save_place(place_id, values, files=None, question_ids=None):
+    """values : name_oc, name_fr, picto, key, label, address, x, y, door_x,
+    door_y, partner, partner_from, partner_to, active, placed (ce qui manque
+    garde sa valeur) ; files : picto_image, audio, logo, photo, name_audio
+    (+ clear_*) ; question_ids : phrases auxquelles ce lieu repond."""
     files = files or {}
-    if get_type(type_id) is None:
-        raise ValueError("Type de lieu inconnu.")
-    old = get_point(point_id) if point_id else None
-    fields = {"type_id": type_id, "label": (values.get("label") or "").strip() or None,
-              "address": (values.get("address") or "").strip() or None,
-              "partner": 1 if values.get("partner") else 0,
-              "partner_from": _clean_date(values.get("partner_from")),
-              "partner_to": _clean_date(values.get("partner_to")),
-              "active": 1 if values.get("active", True) else 0}
+    old = get_place(place_id) if place_id else None
+    fields = {}
+    for key in ("name_oc", "name_fr", "picto", "key", "label", "address"):
+        if key in values or old is None:
+            fields[key] = (values.get(key) or "").strip() or None
+    if "name_oc" in fields and not fields["name_oc"]:
+        raise ValueError("Le nom en occitan est obligatoire.")
+    if "picto" in fields:
+        fields["picto"] = (fields["picto"] or "📍")[:8]
+    for key in ("partner_from", "partner_to"):
+        if key in values:
+            fields[key] = _clean_date(values.get(key))
+    for key in ("partner", "active", "placed"):
+        if key in values:
+            fields[key] = 1 if values.get(key) else 0
     for key in ("x", "y"):
         fields[key] = _clamp(values.get(key), old[key] if old else 0.5)
     for key in ("door_x", "door_y"):
         if key in values:
             fields[key] = _clamp(values.get(key))
-    if "placed" in values:
-        fields["placed"] = 1 if values.get("placed") else 0
-    for key, saver, directory in (("logo", save_image, config.CARTA_IMAGES_DIR),
-                                  ("photo", save_image, config.CARTA_IMAGES_DIR),
-                                  ("name_audio", save_audio, config.CARTA_AUDIO_DIR)):
-        column = f"{key}_filename"
-        name = saver(files.get(key))
+    replaced = []
+    for key, column, kind in _PLACE_FILES:
+        name = (save_audio if kind == "audio" else save_image)(files.get(key))
         if name or files.get(f"clear_{key}"):
             fields[column] = name
             if old:
-                _remove(directory, old[column])
+                replaced.append((config.CARTA_AUDIO_DIR if kind == "audio" else config.CARTA_IMAGES_DIR, old[column]))
     db = get_db()
     if old:
-        db.execute("UPDATE carta_points SET " + ", ".join(f"{k} = ?" for k in fields) + " WHERE id = ?",
-                   (*fields.values(), point_id))
+        db.execute("UPDATE carta_places SET " + ", ".join(f"{k} = ?" for k in fields) + " WHERE id = ?",
+                   (*fields.values(), place_id))
     else:
-        order = db.execute("SELECT COALESCE(MAX(sort_order), 0) + 1 AS n FROM carta_points").fetchone()["n"]
-        fields["sort_order"] = order
-        fields.setdefault("placed", 1)
-        cur = db.execute(f"INSERT INTO carta_points ({', '.join(fields)}) VALUES ({', '.join('?' * len(fields))})",
-                         tuple(fields.values()))
-        point_id = cur.lastrowid
+        # Second coiffeur : meme son du nom et meme picto dessine que le premier
+        twin = [p for p in list_places() if _same_kind(p, fields)]
+        for column in ("audio_filename", "picto_filename"):
+            if not fields.get(column):
+                fields[column] = next((p[column] for p in twin if p[column]), None)
+        fields["sort_order"] = db.execute("SELECT COALESCE(MAX(sort_order), 0) + 1 AS n FROM carta_places").fetchone()["n"]
+        place_id = db.execute(
+            f"INSERT INTO carta_places ({', '.join(fields)}) VALUES ({', '.join('?' * len(fields))})",
+            tuple(fields.values())).lastrowid
+    if question_ids is not None:
+        known = {r["id"] for r in db.execute("SELECT id FROM carta_questions")}
+        db.execute("DELETE FROM carta_answers WHERE place_id = ?", (place_id,))
+        for question_id in question_ids:
+            if question_id in known:
+                _link(question_id, place_id)
     db.commit()
-    return point_id
+    for directory, name in replaced:
+        _drop_file(directory, name)
+    return place_id
 
 
-def move_point(point_id, x, y, door=False):
+def move_place(place_id, x, y, door=False):
     """Glisser sur la carte (admin) : deplace le picto, ou la vraie porte.
-    Un point « a placer » devient place."""
+    Un lieu « a placer » devient place."""
     x, y = _clamp(x), _clamp(y)
     if x is None or y is None:
         raise ValueError("Position invalide.")
     db = get_db()
     if door:
-        db.execute("UPDATE carta_points SET door_x = ?, door_y = ? WHERE id = ?", (x, y, point_id))
+        db.execute("UPDATE carta_places SET door_x = ?, door_y = ? WHERE id = ?", (x, y, place_id))
     else:
-        db.execute("UPDATE carta_points SET x = ?, y = ?, placed = 1 WHERE id = ?", (x, y, point_id))
+        db.execute("UPDATE carta_places SET x = ?, y = ?, placed = 1 WHERE id = ?", (x, y, place_id))
     db.commit()
 
 
-def duplicate_point(point_id):
-    p = get_point(point_id)
+def duplicate_place(place_id):
+    """Copie inactive, a cote, qui repond aux memes phrases."""
+    p = get_place(place_id)
     if p is None:
         return None
-    return save_point(None, p["type_id"], {
-        "label": (p["label"] or "") + " (còpia)" if p["label"] else "", "address": p["address"],
-        "x": min(1, p["x"] + 0.03), "y": min(1, p["y"] + 0.03), "partner": False, "active": False, "placed": p["placed"]})
+    return save_place(None, {
+        **{k: p[k] for k in ("key", "name_oc", "name_fr", "picto", "address", "placed")},
+        "label": p["label"] + " (còpia)" if p["label"] else "", "active": False,
+        "x": min(1, p["x"] + 0.03), "y": min(1, p["y"] + 0.03)}, question_ids=place_questions(place_id))
 
 
-def delete_point(point_id):
-    p = get_point(point_id)
+def delete_place(place_id):
+    p = get_place(place_id)
     if p is None:
         return
     db = get_db()
-    db.execute("DELETE FROM carta_points WHERE id = ?", (point_id,))
+    db.execute("DELETE FROM carta_answers WHERE place_id = ?", (place_id,))
+    db.execute("DELETE FROM carta_places WHERE id = ?", (place_id,))
     db.commit()
-    _remove_point_files(p)
+    for _, column, kind in _PLACE_FILES:
+        _drop_file(config.CARTA_AUDIO_DIR if kind == "audio" else config.CARTA_IMAGES_DIR, p[column])
 
 
-def set_point_active(point_id, active):
+def set_place_active(place_id, active):
     db = get_db()
-    db.execute("UPDATE carta_points SET active = ? WHERE id = ?", (1 if active else 0, point_id))
+    db.execute("UPDATE carta_places SET active = ? WHERE id = ?", (1 if active else 0, place_id))
     db.commit()
-
-
-def _remove_point_files(p):
-    _remove(config.CARTA_IMAGES_DIR, p["logo_filename"])
-    _remove(config.CARTA_IMAGES_DIR, p["photo_filename"])
-    _remove(config.CARTA_AUDIO_DIR, p["name_audio_filename"])
 
 
 def partner_now(point, today=None):
@@ -454,15 +513,11 @@ def partner_now(point, today=None):
 
 
 def summary():
-    db = get_db()
-    row = db.execute(
-        "SELECT COUNT(*) AS n, COALESCE(SUM(p.placed), 0) AS placed, COALESCE(SUM(p.partner), 0) AS partners, "
-        "COALESCE(SUM(CASE WHEN p.osm_ref IS NOT NULL THEN 1 ELSE 0 END), 0) AS osm "
-        "FROM carta_points p JOIN carta_types t ON t.id = p.type_id").fetchone()
-    types = db.execute("SELECT COUNT(*) AS n, COALESCE(SUM(active), 0) AS a FROM carta_types").fetchone()
-    return {"points": row["n"], "placed": row["placed"], "to_place": row["n"] - row["placed"],
-            "partners": row["partners"], "osm": row["osm"], "types": types["n"], "types_active": types["a"],
-            "playable": len(playable_types())}
+    places, questions = list_places(), list_questions()
+    placed = sum(1 for p in places if p["placed"])
+    return {"points": len(places), "placed": placed, "to_place": len(places) - placed,
+            "partners": sum(1 for p in places if p["partner"]), "osm": sum(1 for p in places if p["osm_ref"]),
+            "questions": len(questions), "playable": len(playable_questions(questions)), "live": len(live_places())}
 
 
 # --- Ecartement automatique des pictos (« en eventail ») -----------------------------
@@ -510,7 +565,7 @@ def spread(points, ratio, min_distance=MIN_DISTANCE, iterations=80):
 def auto_spread():
     """Admin : ecarte tous les pictos places (le trait garde la vraie porte)."""
     ratio = get_map()["ratio"]
-    rows = [dict(r) for r in list_points() if r["placed"]]
+    rows = [dict(r) for r in list_places() if r["placed"]]
     for r in rows:
         if r["door_x"] is None:
             r["door_x"], r["door_y"] = r["x"], r["y"]
@@ -518,7 +573,7 @@ def auto_spread():
     spread(rows, ratio)
     db = get_db()
     for r in rows:
-        db.execute("UPDATE carta_points SET x = ?, y = ?, door_x = ?, door_y = ? WHERE id = ?",
+        db.execute("UPDATE carta_places SET x = ?, y = ?, door_x = ?, door_y = ? WHERE id = ?",
                    (round(r["x"], 5), round(r["y"], 5), r["door_x"], r["door_y"], r["id"]))
     db.commit()
     return len(rows)
@@ -527,36 +582,38 @@ def auto_spread():
 # --- Import OpenStreetMap -------------------------------------------------------------
 
 def osm_candidates(osm_bytes, frame=None):
-    """Lieux d'OSM qui correspondent a un type du jeu et ne sont pas encore
-    dans le jeu (meme reference OSM)."""
+    """Lieux d'OSM qui correspondent a un modele et ne sont pas encore dans le
+    jeu (meme reference OSM). « model » : son rang dans list_models()."""
     from managers import carta_osm
-    keys = {row["key"]: row for row in list_types() if row["key"]}
-    known = {row["osm_ref"] for row in get_db().execute("SELECT osm_ref FROM carta_points WHERE osm_ref IS NOT NULL")}
+    models = {m["key"]: m for m in list_models() if m["key"]}
+    known = {row["osm_ref"] for row in get_db().execute("SELECT osm_ref FROM carta_places WHERE osm_ref IS NOT NULL")}
     out = []
     for poi in carta_osm.extract_pois(osm_bytes, frame):
         key = carta_osm.game_type_for(poi)
         if not key or poi["osm_ref"] in known:
             continue
-        t = keys.get(key)
+        m = models.get(key)
         out.append({"osm_ref": poi["osm_ref"], "name": poi["name"], "street": poi["street"], "x": poi["x"],
-                    "y": poi["y"], "type_key": key, "type_id": t["id"] if t else None,
-                    "type_name": t["name_oc"] if t else key, "picto": t["picto"] if t else "📍"})
+                    "y": poi["y"], "model": m["index"] if m else None, "picto": m["picto"] if m else "📍"})
     return out
 
 
-def import_osm_points(candidates):
-    """Ajoute les lieux choisis (puis ecartement automatique)."""
-    db = get_db()
+def import_osm_places(candidates):
+    """Ajoute les lieux choisis, relies aux phrases de leur modele, puis
+    ecarte les pictos."""
+    models = list_models()
     added = 0
     for c in candidates:
-        if not c.get("type_id"):
+        if not isinstance(c.get("model"), int) or not 0 <= c["model"] < len(models):
             continue
-        db.execute("INSERT INTO carta_points (type_id, label, address, x, y, door_x, door_y, placed, osm_ref, sort_order) "
-                   "VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, 999)",
-                   (c["type_id"], c.get("name") or None, c.get("street") or None, c["x"], c["y"], c["x"], c["y"],
-                    c["osm_ref"]))
+        m = models[c["model"]]
+        place_id = save_place(None, {
+            "key": m["key"], "name_oc": m["name_oc"], "name_fr": m["name_fr"], "picto": m["picto"],
+            "label": c.get("name"), "address": c.get("street"), "x": c["x"], "y": c["y"], "door_x": c["x"],
+            "door_y": c["y"], "placed": True, "active": True}, question_ids=m["questions"])
+        get_db().execute("UPDATE carta_places SET osm_ref = ? WHERE id = ?", (c["osm_ref"], place_id))
         added += 1
-    db.commit()
+    get_db().commit()
     if added:
         auto_spread()
     return added
@@ -574,59 +631,73 @@ def _phrase_audio_url(name):
     return _audio_url(name) if name and os.path.isfile(os.path.join(config.CARTA_AUDIO_DIR, name)) else None
 
 
-def silent_phrases():
-    """Phrases des types jouables qui n'ont pas d'enregistrement."""
-    return [f for t in playable_types() for f in list_phrases(t["id"]) if not _phrase_audio_url(f["audio_filename"])]
+def silent_questions():
+    """Phrases jouables qui n'ont pas d'enregistrement."""
+    return [q for q in playable_questions() if not q["audio"]]
 
 
 def _image_url(name):
     return "/media/carta/imatges/" + name if name else None
 
 
-def playable_types():
-    """Types actifs avec au moins une phrase et un point place et actif."""
-    db = get_db()
-    rows = db.execute(
-        "SELECT t.* FROM carta_types t WHERE t.active = 1 "
-        "AND EXISTS (SELECT 1 FROM carta_phrases f WHERE f.type_id = t.id) "
-        "AND EXISTS (SELECT 1 FROM carta_points p WHERE p.type_id = t.id AND p.active = 1 AND p.placed = 1) "
-        "ORDER BY t.sort_order, t.id").fetchall()
-    return rows
+def live_places():
+    """Lieux sur la carte de la borne : actifs et places."""
+    return [p for p in list_places() if p["active"] and p["placed"]]
+
+
+def playable_questions(questions=None):
+    """Phrases actives avec au moins un lieu sur la carte."""
+    return [q for q in (list_questions() if questions is None else questions) if q["active"] and q["live"]]
+
+
+def is_playable():
+    return len(playable_questions()) >= MIN_PLAYABLE and len(live_places()) >= MIN_PLAYABLE
 
 
 def kiosk_data():
-    """Carte, pictos (tous les points places et actifs) et types jouables."""
+    """Carte, pictos (tous les lieux places et actifs) et phrases jouables."""
     today = _now_date()
-    types = {t["id"]: t for t in playable_types()}
-    points = []
-    for p in list_points():
-        if not (p["active"] and p["placed"] and p["type_active"]):
-            continue
-        points.append({
-            "id": p["id"], "type_id": p["type_id"], "x": p["x"], "y": p["y"],
-            "door_x": p["door_x"], "door_y": p["door_y"], "picto": p["picto"] or "📍",
-            "picto_image": _image_url(p["picto_filename"]), "label": p["label"] or "",
-            "address": p["address"] or "", "partner": partner_now(p, today),
-            "logo": _image_url(p["logo_filename"]), "photo": _image_url(p["photo_filename"]),
-            "name_audio": _audio_url(p["name_audio_filename"]),
-            "name_oc": p["type_name_oc"], "name_fr": p["type_name_fr"] or "",
-        })
-    rounds = []
-    for t in types.values():
-        phrases = [{"text_oc": f["text_oc"], "text_fr": f["text_fr"] or "", "audio": _phrase_audio_url(f["audio_filename"])}
-                   for f in list_phrases(t["id"])]
-        rounds.append({"type_id": t["id"], "name_oc": t["name_oc"], "name_fr": t["name_fr"] or "",
-                       "picto": t["picto"] or "📍", "audio": _audio_url(t["audio_filename"]),
-                       "multi_text": t["multi_text"] or "", "phrases": phrases})
-    return {"map": get_map(), "points": points, "types": rounds}
+    points = [{
+        "id": p["id"], "x": p["x"], "y": p["y"], "door_x": p["door_x"], "door_y": p["door_y"],
+        "picto": p["picto"] or "📍", "picto_image": _image_url(p["picto_filename"]),
+        "name_oc": p["name_oc"], "name_fr": p["name_fr"] or "", "audio": _audio_url(p["audio_filename"]),
+        "label": p["label"] or "", "address": p["address"] or "", "partner": partner_now(p, today),
+        "logo": _image_url(p["logo_filename"]), "photo": _image_url(p["photo_filename"]),
+        "name_audio": _audio_url(p["name_audio_filename"]),
+    } for p in live_places()]
+    questions = [{"id": q["id"], "text_oc": q["text_oc"], "text_fr": q["text_fr"] or "", "audio": q["audio"],
+                  "multi_text": q["multi_text"] or "", "places": q["live"]} for q in playable_questions()]
+    return {"map": get_map(), "points": points, "questions": questions}
+
+
+def draw_questions(questions, count):
+    """Phrases d'une partie : jamais deux phrases avec les memes reponses
+    (« Aquí crompi lo pan » et « Aquí crompi una cocha »), et tant que
+    possible des lieux qui n'ont pas encore servi. count <= 0 : toutes."""
+    groups = {}
+    for q in questions:
+        groups.setdefault(frozenset(q["places"]), []).append(q)
+    answers = list(groups)
+    random.shuffle(answers)
+    chosen, used = [], set()
+    for places in answers:
+        if not places & used:
+            chosen.append(places)
+            used |= places
+    chosen += [places for places in answers if places not in chosen]
+    if count > 0:
+        chosen = chosen[:count]
+    random.shuffle(chosen)
+    return [random.choice(groups[places]) for places in chosen]
 
 
 def partners():
     """Partenaires du moment (diapositive de remerciement de la veille)."""
+    ensure_seeded()
     today = _now_date()
-    return [{"label": p["label"] or p["type_name_oc"], "logo": _image_url(p["logo_filename"]),
+    return [{"label": p["label"] or p["name_oc"], "logo": _image_url(p["logo_filename"]),
              "picto": p["picto"] or "📍", "address": p["address"] or ""}
-            for p in list_points() if p["active"] and partner_now(p, today)]
+            for p in list_places() if p["active"] and partner_now(p, today)]
 
 
 # --- Fichiers ---------------------------------------------------------------------
@@ -662,15 +733,33 @@ def _remove(directory, filename):
         pass
 
 
+def _drop_file(directory, filename):
+    """Efface un fichier que plus aucun lieu ni aucune phrase n'utilise."""
+    if filename and filename not in {f for _, f in export_files()}:
+        _remove(directory, filename)
+
+
 # --- Export / import du contenu (Transfert) --------------------------------------------
 
+_PLACE_COLS = ("key", "name_oc", "name_fr", "picto", "picto_filename", "audio_filename", "label", "address", "x", "y",
+               "door_x", "door_y", "placed", "logo_filename", "photo_filename", "name_audio_filename", "partner",
+               "partner_from", "partner_to", "osm_ref", "active", "sort_order")
+_QUESTION_COLS = ("text_oc", "text_fr", "audio_filename", "multi_text", "active", "sort_order")
+_FILE_KINDS = {"audio_filename": "carta_audio", "picto_filename": "carta_image", "logo_filename": "carta_image",
+               "photo_filename": "carta_image", "name_audio_filename": "carta_audio"}
+
+
 def export_rows():
-    """Types, phrases, points (avec les noms de fichiers) et fond de carte."""
+    """Lieux, phrases (avec leurs lieux), noms de fichiers et fond de carte."""
     db = get_db()
+    answers = {}
+    for row in db.execute("SELECT question_id, place_id FROM carta_answers ORDER BY place_id"):
+        answers.setdefault(row["question_id"], []).append(row["place_id"])
     return {
-        "types": [dict(r) for r in db.execute("SELECT * FROM carta_types ORDER BY id")],
-        "phrases": [dict(r) for r in db.execute("SELECT * FROM carta_phrases ORDER BY id")],
-        "points": [dict(r) for r in db.execute("SELECT * FROM carta_points ORDER BY id")],
+        "version": 2,
+        "places": [dict(r) for r in db.execute("SELECT * FROM carta_places ORDER BY id")],
+        "questions": [dict(r, places=answers.get(r["id"], []))
+                      for r in db.execute("SELECT * FROM carta_questions ORDER BY id")],
         "map": json.loads(_setting(KEY_MAP) or "{}"),
     }
 
@@ -678,17 +767,12 @@ def export_rows():
 def export_files():
     """[(dossier, nom)] des fichiers utilises."""
     data = export_rows()
-    files = []
-    for t in data["types"]:
-        files += [(config.CARTA_AUDIO_DIR, t["audio_filename"]), (config.CARTA_IMAGES_DIR, t["picto_filename"])]
-    for ph in data["phrases"]:
-        files.append((config.CARTA_AUDIO_DIR, ph["audio_filename"]))
-    for p in data["points"]:
-        files += [(config.CARTA_IMAGES_DIR, p["logo_filename"]), (config.CARTA_IMAGES_DIR, p["photo_filename"]),
-                  (config.CARTA_AUDIO_DIR, p["name_audio_filename"])]
+    folders = {"carta_audio": config.CARTA_AUDIO_DIR, "carta_image": config.CARTA_IMAGES_DIR}
+    files = {(folders[kind], row[col]): True for row in data["places"] + data["questions"]
+             for col, kind in _FILE_KINDS.items() if row.get(col)}
     if data["map"].get("filename"):
-        files.append((config.CARTA_MAP_DIR, data["map"]["filename"]))
-    return [(d, f) for d, f in files if f]
+        files[(config.CARTA_MAP_DIR, data["map"]["filename"])] = True
+    return list(files)
 
 
 def export_file_kinds():
@@ -698,76 +782,53 @@ def export_file_kinds():
     return [(kinds[d], f) for d, f in export_files()]
 
 
-_FILE_KINDS = {"audio_filename": "carta_audio", "picto_filename": "carta_image", "logo_filename": "carta_image",
-               "photo_filename": "carta_image", "name_audio_filename": "carta_audio"}
-
-
-_TYPE_COLS = ("key", "name_oc", "name_fr", "picto", "picto_filename", "audio_filename", "multi_text", "active",
-              "sort_order")
-_PHRASE_COLS = ("text_oc", "text_fr", "audio_filename", "sort_order")
-_POINT_COLS = ("label", "address", "x", "y", "door_x", "door_y", "placed", "logo_filename", "photo_filename",
-               "name_audio_filename", "partner", "partner_from", "partner_to", "osm_ref", "active", "sort_order")
-
-
-def import_rows_nocommit(data, replace=True, import_file=None):
-    """Remplace le contenu du jeu par celui d'un export. import_file(kind,
-    nom) copie un fichier de l'archive et renvoie son nom local (ou None)."""
-    if import_file is not None:
-        def remap(rows):
-            out = []
-            for row in rows or []:
-                row = dict(row)
-                for col, kind in _FILE_KINDS.items():
-                    if row.get(col):
-                        row[col] = import_file(kind, row[col])
-                out.append(row)
-            return out
-        data = dict(data, types=remap(data.get("types")), phrases=remap(data.get("phrases")),
-                    points=remap(data.get("points")))
-        if isinstance(data.get("map"), dict) and data["map"].get("filename"):
-            local = import_file("carta_map", data["map"]["filename"])
-            data["map"] = dict(data["map"], filename=local) if local else {"title": data["map"].get("title")}
-    db = get_db()
-    if replace:
-        db.execute("DELETE FROM carta_points")
-        db.execute("DELETE FROM carta_phrases")
-        db.execute("DELETE FROM carta_types")
-    type_cols, phrase_cols, point_cols = _TYPE_COLS, _PHRASE_COLS, _POINT_COLS
-    ids = {}
-    for t in data.get("types") or []:
-        if not t.get("name_oc"):
-            continue
-        cur = db.execute(f"INSERT INTO carta_types ({', '.join(type_cols)}) VALUES ({', '.join('?' * len(type_cols))})",
-                         tuple(t.get(c) if c not in ("active", "sort_order") else int(t.get(c) or 0) for c in type_cols))
-        ids[t.get("id")] = cur.lastrowid
-    for ph in data.get("phrases") or []:
-        if ph.get("type_id") in ids and ph.get("text_oc"):
-            db.execute(f"INSERT INTO carta_phrases (type_id, {', '.join(phrase_cols)}) VALUES (?, {', '.join('?' * len(phrase_cols))})",
-                       (ids[ph["type_id"]], *(ph.get(c) for c in phrase_cols)))
-    for p in data.get("points") or []:
-        if p.get("type_id") in ids:
-            db.execute(f"INSERT INTO carta_points (type_id, {', '.join(point_cols)}) VALUES (?, {', '.join('?' * len(point_cols))})",
-                       (ids[p["type_id"]], *(p.get(c) for c in point_cols)))
-    if isinstance(data.get("map"), dict):
-        _set_setting(KEY_MAP, json.dumps(data["map"], ensure_ascii=False), commit=False)
-    _set_setting(KEY_SEEDED, "1", commit=False)
-    return len(ids)
-
-
-def merge_rows_nocommit(data, import_file=None):
-    """v1.98 : import « Ajouter » -- garde les types, phrases, lieux et la carte
-    de la borne ; ajoute ce qui manque et complete les cases vides (son, logo,
-    traduction...). Renvoie (ajoutes, deja_presents, completes, avertissements)."""
-    from managers.label_manager import normalize
-    db = get_db()
-    added = known = completed = 0
-    warnings = []
+def _importer(import_file):
+    """import_file(kind, nom) copie un fichier de l'archive ; un son partage
+    par plusieurs lieux n'est copie qu'une fois."""
+    done = {}
 
     def value(row, col):
         got = row.get(col)
         if got and col in _FILE_KINDS and import_file is not None:
-            got = import_file(_FILE_KINDS[col], got)
+            key = (_FILE_KINDS[col], got)
+            if key not in done:
+                done[key] = import_file(*key)
+            got = done[key]
         return got if got != "" else None
+    return value
+
+
+def import_rows_nocommit(data, import_file=None):
+    """« Remplacer » : le contenu du jeu devient celui de l'export (v1.94 a
+    v1.98 compris)."""
+    data = normalize_data(data)
+    value = _importer(import_file)
+    data = dict(data, places=[{c: value(p, c) for c in ("id", *_PLACE_COLS)} for p in data.get("places") or []],
+                questions=[dict({c: value(q, c) for c in ("id", *_QUESTION_COLS)}, places=q.get("places"))
+                           for q in data.get("questions") or []])
+    if isinstance(data.get("map"), dict) and data["map"].get("filename") and import_file is not None:
+        local = import_file("carta_map", data["map"]["filename"])
+        data["map"] = dict(data["map"], filename=local) if local else {"title": data["map"].get("title")}
+    db = get_db()
+    for table in ("carta_answers", "carta_questions", "carta_places"):
+        db.execute(f"DELETE FROM {table}")
+    ids = _insert_all(data)
+    if isinstance(data.get("map"), dict):
+        _set_setting(KEY_MAP, json.dumps(data["map"], ensure_ascii=False), commit=False)
+    for key in (KEY_SEEDED, KEY_V2):
+        _set_setting(key, "1", commit=False)
+    return len(ids)
+
+
+def merge_rows_nocommit(data, import_file=None):
+    """v1.98 : import « Ajouter » -- garde les phrases, les lieux et la carte de
+    la borne ; ajoute ce qui manque et complete les cases vides (son, logo,
+    traduction...). Renvoie (ajoutes, deja_presents, completes, avertissements)."""
+    data = normalize_data(data)
+    value = _importer(import_file)
+    db = get_db()
+    added = known = completed = 0
+    warnings = []
 
     def complete(table, current, row, cols):
         """Remplit les seules cases vides. Renvoie 1 si quelque chose a change."""
@@ -783,89 +844,72 @@ def merge_rows_nocommit(data, import_file=None):
                    (*fields.values(), current["id"]))
         return 1
 
-    def insert(table, row, cols, **extra):
-        fields = {c: value(row, c) for c in cols}
-        for c in ("active", "sort_order", "placed", "partner"):
-            if c in fields:
-                fields[c] = int(fields[c] or 0)
-        fields.update(extra)
-        return db.execute(f"INSERT INTO {table} ({', '.join(fields)}) VALUES ({', '.join('?' * len(fields))})",
-                          tuple(fields.values())).lastrowid
-
-    ids = {}
-    types = [dict(r) for r in db.execute("SELECT * FROM carta_types ORDER BY id")]
-    for t in data.get("types") or []:
-        if not t.get("name_oc"):
-            continue
-        current = next((c for c in types if (t.get("key") and c["key"] == t["key"])
-                        or normalize(c["name_oc"]) == normalize(t["name_oc"])), None)
-        if current is None:
-            ids[t.get("id")] = insert("carta_types", t, _TYPE_COLS)
-            added += 1
-        else:
-            ids[t.get("id")] = current["id"]
-            known += 1
-            completed += complete("carta_types", current, t, ("name_fr", "picto_filename", "audio_filename", "multi_text"))
-
-    phrases = [dict(r) for r in db.execute("SELECT * FROM carta_phrases ORDER BY id")]
-    for ph in data.get("phrases") or []:
-        type_id = ids.get(ph.get("type_id"))
-        if type_id is None or not ph.get("text_oc"):
-            continue
-        current = next((c for c in phrases if c["type_id"] == type_id
-                        and normalize(c["text_oc"]) == normalize(ph["text_oc"])), None)
-        if current is None:
-            insert("carta_phrases", ph, _PHRASE_COLS, type_id=type_id)
-            added += 1
-        else:
-            known += 1
-            completed += complete("carta_phrases", current, ph, ("text_fr", "audio_filename"))
-
     # Les positions n'ont de sens que sur la meme carte.
     try:
         here = json.loads(_setting(KEY_MAP) or "{}")
     except ValueError:
         here = {}
     same_map = (here.get("filename") or None) == ((data.get("map") or {}).get("filename") or None)
-    points = [dict(r) for r in db.execute("SELECT * FROM carta_points ORDER BY id")]
-    unplaced = 0
+    places = [dict(r) for r in db.execute("SELECT * FROM carta_places ORDER BY id")]
+    ids, new_ids, unplaced = {}, set(), 0
 
-    def is_same(c, p, type_id):
-        if c["type_id"] != type_id:
+    def is_same(c, p):
+        if not _same_kind(c, {"key": p.get("key"), "name_oc": p["name_oc"]}):
             return False
         if c["osm_ref"] and p.get("osm_ref"):
             return c["osm_ref"] == p["osm_ref"]
         if c["label"] and p.get("label"):
-            return normalize(c["label"]) == normalize(p["label"])
+            return _norm(c["label"]) == _norm(p["label"])
         if not c["placed"] or not p.get("placed"):
             return True  # un des deux n'est pas encore place : le meme lieu a completer
         return same_map and abs(c["x"] - p["x"]) < 0.02 and abs(c["y"] - p["y"]) < 0.02
 
-    for p in data.get("points") or []:
-        type_id = ids.get(p.get("type_id"))
-        if type_id is None:
+    for p in data.get("places") or []:
+        if not p.get("name_oc"):
             continue
-        current = next((c for c in points if is_same(c, p, type_id)), None)
+        current = next((c for c in places if is_same(c, p)), None)
         if current is None:
-            extra = {"type_id": type_id}
+            row = {c: value(p, c) for c in _PLACE_COLS}
             if not same_map and p.get("placed"):
-                extra["placed"] = 0
+                row["placed"] = 0
                 unplaced += 1
-            insert("carta_points", p, _POINT_COLS, **extra)
+            ids[p.get("id")] = _insert("carta_places", row, _PLACE_COLS)
+            new_ids.add(ids[p.get("id")])
             added += 1
             continue
-        points.remove(current)  # un lieu de la borne ne correspond qu'a un seul lieu du fichier
+        places.remove(current)  # un lieu de la borne ne correspond qu'a un seul lieu du fichier
+        ids[p.get("id")] = current["id"]
         known += 1
-        done = complete("carta_points", current, p, ("label", "address", "logo_filename", "photo_filename",
-                                                      "name_audio_filename", "osm_ref"))
+        done = complete("carta_places", current, p, ("name_fr", "picto_filename", "audio_filename", "label", "address",
+                                                     "logo_filename", "photo_filename", "name_audio_filename", "osm_ref"))
         if same_map and not current["placed"] and p.get("placed"):
-            db.execute("UPDATE carta_points SET x = ?, y = ?, door_x = ?, door_y = ?, placed = 1 WHERE id = ?",
+            db.execute("UPDATE carta_places SET x = ?, y = ?, door_x = ?, door_y = ?, placed = 1 WHERE id = ?",
                        (p.get("x"), p.get("y"), p.get("door_x"), p.get("door_y"), current["id"]))
             done = 1
         completed += done
+
+    questions = [dict(r) for r in db.execute("SELECT * FROM carta_questions ORDER BY id")]
+    linked = {r["question_id"] for r in db.execute("SELECT DISTINCT question_id FROM carta_answers")}
+    for q in data.get("questions") or []:
+        if not q.get("text_oc"):
+            continue
+        answers = [ids[pid] for pid in q.get("places") or [] if pid in ids]
+        current = next((c for c in questions if _norm(c["text_oc"]) == _norm(q["text_oc"])), None)
+        if current is None:
+            question_id = _insert("carta_questions", {c: value(q, c) for c in _QUESTION_COLS}, _QUESTION_COLS)
+            added += 1
+        else:
+            question_id = current["id"]
+            known += 1
+            completed += complete("carta_questions", current, q, ("text_fr", "audio_filename", "multi_text"))
+            if question_id in linked:  # reponses choisies sur la borne : on n'y ajoute que les nouveaux lieux
+                answers = [pid for pid in answers if pid in new_ids]
+        for place_id in answers:
+            _link(question_id, place_id)
     if completed:
         warnings.append(f"Ont es ? : {completed} élément(s) déjà présents complétés (son, logo, position…)")
     if unplaced:
         warnings.append(f"Ont es ? : {unplaced} lieu(x) ajouté(s) à placer — le fichier utilise une autre carte que la borne")
-    _set_setting(KEY_SEEDED, "1", commit=False)
+    for key in (KEY_SEEDED, KEY_V2):
+        _set_setting(key, "1", commit=False)
     return added, known - completed if known > completed else 0, completed, warnings

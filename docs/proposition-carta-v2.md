@@ -1,6 +1,7 @@
 # Proposition : « Ont es ? » v2
 
-Proposition avant développement. Maquettes : `docs/maquettes/carta-v2/` (les vraies pages
+**Développée dans la v1.99** (pictos A ; nom en occitan, français quand la phrase est
+écrite). Texte d'origine, avant développement. Maquettes : `docs/maquettes/carta-v2/` (les vraies pages
 de la v1.98, retouchées ; source `src/maquettes.js`). Les phrases « Aquí manjam amb los
 amics. », « Aquí apreni. » et « Aquí espèri lo tren. » sont des exemples à faire relire.
 

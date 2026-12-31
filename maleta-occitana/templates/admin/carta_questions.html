@@ -1,0 +1,39 @@
+{% extends "admin/base.html" %}
+{% import 'admin/_list_tools.html' as lt %}
+{% block title %}Ont es ? — Frasas{% endblock %}
+{% block content %}
+{% include 'admin/_carta_tabs.html' %}
+<div class="carta-toolbar">
+  <p class="muted">Une phrase = une question du jeu. À chaque phrase, un ou plusieurs lieux qui sont de bonnes réponses. Un lieu peut servir à plusieurs phrases.</p>
+  <a class="button" href="{{ url_for('admin.carta_question_new') }}">+ Nouvelle phrase</a>
+</div>
+{{ lt.bar('carta-frasas', 'Rechercher une phrase, un lieu…', [[('', 'Toutes'), ('active', 'Actives'), ('inactive', 'Inactives')], [('nosound', 'Sans son ' ~ counts.nosound)], [('noplace', 'Sans lieu ' ~ counts.noplace)], [('many', 'Plusieurs réponses ' ~ counts.many)]], None, 'phrase(s)') }}
+<table class="admin-table carta-questions" data-lf-table="carta-frasas">
+  <thead><tr><th>Actif</th><th>Phrase</th><th>Son</th><th>Bonnes réponses</th><th>Jeu</th><th></th></tr></thead>
+  <tbody>
+  {%- for q in questions %}
+    {%- set names = [] %}{% for pid in q.places %}{% set _ = names.append(places[pid].name_oc ~ ' ' ~ (places[pid].name_fr or '') ~ ' ' ~ (places[pid].label or '')) %}{% endfor %}
+    {%- set edit = url_for('admin.carta_question_edit', question_id=q.id) %}
+    <tr class="{{ 'inactive' if not q.active }}" {{ lt.row(q.id, q.text_oc ~ ' ' ~ (q.text_fr or '') ~ ' ' ~ names | join(' '), ['active' if q.active else 'inactive', 'nosound' if not q.audio else '', 'noplace' if not q.live else '', 'many' if q.places | length > 1 else ''] | join(' '), q.text_oc) }}>
+      <td><form method="post" action="{{ url_for('admin.carta_question_action', question_id=q.id, action='toggle') }}">
+        <button type="submit" class="toggle {{ 'on' if q.active else 'off' }}">{{ 'actif' if q.active else 'inactif' }}</button></form></td>
+      <td><strong data-hl>{{ q.text_oc }}</strong><span class="carta-sub-fr" data-hl>{{ q.text_fr or '' }}</span></td>
+      <td>{% if q.audio %}<button type="button" class="carta-play" data-play="{{ q.audio }}">▶ écouter</button>{% else %}<a class="carta-play is-missing" href="{{ edit }}#son">🎙️ enregistrer</a>{% endif %}</td>
+      <td><div class="carta-chips">
+        {%- for pid in q.places %}{% set p = places[pid] %}
+        <a class="carta-chip {{ 'is-off' if pid not in q.live }}" href="{{ url_for('admin.carta_point_edit', point_id=pid) }}" title="{{ (p.label or p.name_fr or '') ~ (' — à placer sur la carte' if not p.placed else ' — inactif' if not p.active else '') }}">{% if p.picto_filename %}<img class="carta-pic-mini" src="/media/carta/imatges/{{ p.picto_filename }}" alt="">{% else %}{{ p.picto }}{% endif %} {{ p.name_oc }}{% if q.places | length > 1 and p.label %} <small>{{ p.label }}</small>{% endif %}</a>
+        {%- endfor %}
+        <a class="carta-chip is-add" href="{{ edit }}#respostas">+ lieu</a></div></td>
+      <td>{% if not q.active %}<span class="pill-mini pill-neutral">inactive</span>{% elif q.live %}<span class="pill-mini pill-ok">jouable</span>{% elif not q.places %}<span class="pill-mini pill-warn">sans lieu</span>{% elif places[q.places[0]].placed %}<span class="pill-mini pill-warn">lieu inactif</span>{% else %}<a class="pill-mini pill-warn" href="{{ url_for('admin.carta_map', point=q.places[0]) }}">lieu à placer</a>{% endif %}</td>
+      <td class="row-actions"><a href="{{ edit }}">Modifier</a>
+        <form method="post" action="{{ url_for('admin.carta_question_action', question_id=q.id, action='delete') }}" onsubmit="return confirm('Supprimer cette phrase et son enregistrement ?');">
+          <button type="submit" class="link-danger">Supprimer</button></form></td>
+    </tr>
+  {%- else %}
+    <tr><td colspan="6" class="muted">Aucune phrase : ajoute la première.</td></tr>
+  {%- endfor %}
+  </tbody>
+</table>
+<script src="{{ url_for('static', filename='js/list-tools.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin-carta.js') }}"></script>
+{% endblock %}

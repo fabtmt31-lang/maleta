@@ -1,6 +1,7 @@
 // v1.94 : « Ont es ? » -- la carte du village. Tout le deroulement est decide
 // par le serveur (game_controller.py) : cette page affiche la carte, les
-// pictos, le viseur (qui saute de picto en picto), la bulle du lieu trouve et
+// pictos, le viseur (qui saute de picto en picto), le nom du lieu vise avant
+// de valider (v1.99), la bulle du lieu trouve et
 // joue les sons (phrase, puis nom du lieu et nom du commerce).
 "use strict";
 
@@ -68,6 +69,7 @@ function cartaBuildMap(payload) {
       line.setAttribute("x1", p.x); line.setAttribute("y1", p.y);
       line.setAttribute("x2", p.door_x); line.setAttribute("y2", p.door_y);
       line.setAttribute("vector-effect", "non-scaling-stroke");
+      line.dataset.id = p.id;
       stalks.appendChild(line);
     }
     const pin = document.createElement("button");
@@ -84,10 +86,7 @@ function cartaBuildMap(payload) {
     } else {
       pin.textContent = p.picto;
     }
-    pin.addEventListener("click", () => {
-      fetch("/carta/select", { method: "POST", headers: { "Content-Type": "application/json" },
-                               body: JSON.stringify({ point_id: p.id }) });
-    });
+    pin.addEventListener("click", () => cartaSelect(p.id, false));
     pins.appendChild(pin);
   });
   // Points rouges des vraies portes (dans des div, pour rester ronds)
@@ -95,10 +94,42 @@ function cartaBuildMap(payload) {
     if (p.door_x == null || Math.hypot(p.door_x - p.x, p.door_y - p.y) <= 0.006) return;
     const dot = document.createElement("span");
     dot.className = "carta-door";
+    dot.dataset.id = p.id;
     dot.style.left = (p.door_x * 100) + "%";
     dot.style.top = (p.door_y * 100) + "%";
     pins.insertBefore(dot, pins.firstChild);
   });
+}
+
+// 1er toucher : le lieu s'affiche ; 2e toucher (ou « Aquí ! ») : on valide.
+function cartaSelect(id, confirm) {
+  fetch("/carta/select", { method: "POST", headers: { "Content-Type": "application/json" },
+                           body: JSON.stringify({ point_id: id, confirm }) });
+}
+
+// Pose une etiquette a cote d'un lieu, du cote ou elle cache le moins de
+// pictos et d'etiquettes deja posees, sans sortir de la carte.
+function cartaPlaceBox(el, p, size, points, taken, gap) {
+  const w = el.offsetWidth, h = el.offsetHeight;
+  const px = p.x * size.w, py = p.y * size.h;
+  const spots = [[px + gap, py - h / 2], [px - gap - w, py - h / 2], [px - w / 2, py - gap - h], [px - w / 2, py + gap],
+                 [px + gap * .7, py - gap * .7 - h], [px + gap * .7, py + gap * .7],
+                 [px - gap * .7 - w, py - gap * .7 - h], [px - gap * .7 - w, py + gap * .7]];
+  let best = null;
+  spots.forEach(([x0, y0], i) => {
+    const x = Math.max(6, Math.min(size.w - w - 6, x0)), y = Math.max(6, Math.min(size.h - h - 6, y0));
+    let cost = i * .1 + (Math.abs(x - x0) + Math.abs(y - y0)) * .05;
+    points.forEach((q) => {
+      const dx = Math.max(x - q.x * size.w, 0, q.x * size.w - x - w);
+      const dy = Math.max(y - q.y * size.h, 0, q.y * size.h - y - h);
+      if (Math.hypot(dx, dy) < (q.id === p.id ? gap - 8 : 16)) cost += q.id === p.id ? 40 : 6;
+    });
+    taken.forEach((r) => { if (x < r.x + r.w + 6 && r.x < x + w + 6 && y < r.y + r.h + 6 && r.y < y + h + 6) cost += 30; });
+    if (!best || cost < best.cost) best = { x, y, cost };
+  });
+  el.style.left = best.x + "px";
+  el.style.top = best.y + "px";
+  taken.push({ x: best.x, y: best.y, w, h });
 }
 
 function cartaPlace(el, p) {
@@ -144,6 +175,10 @@ function showCarta(payload) {
 
   // Pictos
   const good = new Set(payload.correct_ids || []);
+  document.querySelectorAll("#carta-stalks line, #carta-pins .carta-door").forEach((el) => {
+    const id = Number(el.dataset.id);
+    el.classList.toggle("is-on", payload.feedback ? good.has(id) || id === payload.answered_id : id === payload.cursor);
+  });
   document.querySelectorAll("#carta-pins .carta-pin").forEach((pin) => {
     const id = Number(pin.dataset.id);
     pin.classList.toggle("is-near", !payload.feedback && id === payload.cursor);
@@ -157,14 +192,23 @@ function showCarta(payload) {
   const cur = byId[payload.cursor];
   cursor.classList.toggle("hidden", !cur || !!payload.feedback);
   if (cur) cartaPlace(cursor, cur);
-  const hover = $("carta-hover");
-  hover.classList.toggle("hidden", !(payload.petits && cur && !payload.feedback));
-  if (payload.petits && cur) { hover.textContent = cur.name_oc; cartaPlace(hover, cur); }
+  // Son nom, avant de valider : en occitan ; en francais avec la phrase ecrite
+  const taken = [];
+  const name = $("carta-name");
+  name.classList.toggle("hidden", !cur || !!payload.feedback);
+  if (cur && !payload.feedback) {
+    $("carta-name-oc").textContent = cur.name_oc;
+    $("carta-name-fr").textContent = payload.text_oc ? cur.name_fr : "";
+    $("carta-ok").dataset.id = cur.id;
+    cartaPlaceBox(name, cur, size, payload.points, taken, 42);
+  }
 
   // Bulle du lieu (trouve, ou bonne reponse montree)
   const bubble = $("carta-bubble");
   const wrong = $("carta-wrong");
   const shown = payload.feedback ? byId[payload.shown_id] : null;
+  const others = $("carta-others");
+  others.innerHTML = "";
   bubble.classList.toggle("hidden", !shown);
   wrong.classList.add("hidden");
   if (shown) {
@@ -194,27 +238,21 @@ function showCarta(payload) {
     } else if (bubble.querySelector(".carta-label")) {
       bubble.querySelector(".carta-label").textContent = payload.label;
     }
-    // Au-dessus du picto, ou en dessous s'il est trop haut ; jamais hors de la carte
-    const below = shown.y < 0.42;
-    bubble.classList.toggle("is-below", below);
-    bubble.style.left = (shown.x * 100) + "%";
-    bubble.style.top = (shown.y * 100) + "%";
-    bubble.style.setProperty("--shift", "0px");
-    requestAnimationFrame(() => {
-      const half = bubble.offsetWidth / 2;
-      const px = shown.x * size.w;
-      let shift = 0;
-      if (px - half < 8) shift = 8 - (px - half);
-      if (px + half > size.w - 8) shift = (size.w - 8) - (px + half);
-      bubble.style.setProperty("--shift", shift + "px");
+    const correct = payload.points.filter((p) => good.has(p.id));
+    cartaPlaceBox(bubble, shown, size, correct, taken, 44);
+    // Les autres bonnes reponses, avec leur nom
+    correct.filter((p) => p.id !== shown.id).forEach((p) => {
+      const tag = document.createElement("div");
+      tag.className = "carta-tag";
+      tag.textContent = p.name_oc;
+      others.appendChild(tag);
+      cartaPlaceBox(tag, p, size, correct, taken, 38);
     });
-    if (payload.answered_name) {
-      const bad = byId[payload.answered_id];
-      if (bad) {
-        wrong.textContent = "✗ as causit : " + payload.answered_name;
-        cartaPlace(wrong, bad);
-        wrong.classList.remove("hidden");
-      }
+    const bad = payload.answered_name && byId[payload.answered_id];
+    if (bad) {
+      wrong.textContent = "✗ as causit : " + payload.answered_name;
+      wrong.classList.remove("hidden");
+      cartaPlaceBox(wrong, bad, size, correct.concat(bad), taken, 26);
     }
   }
 
@@ -284,4 +322,6 @@ document.addEventListener("DOMContentLoaded", () => {
   if (speaker) speaker.addEventListener("click", () => {
     if (cartaAudio().src) cartaPlayList([cartaAudio().src]);
   });
+  const ok = document.getElementById("carta-ok");
+  if (ok) ok.addEventListener("click", () => cartaSelect(Number(ok.dataset.id), true));
 });

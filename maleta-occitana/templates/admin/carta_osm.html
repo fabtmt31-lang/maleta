@@ -26,13 +26,13 @@
   <p class="muted">Seuls les lieux qui ne sont pas déjà dans le jeu sont listés. Coche ceux à ajouter ; tu pourras ensuite les déplacer sur la carte.</p>
   <input type="hidden" name="candidates" value="{{ candidates_json }}">
   <table class="admin-table">
-    <thead><tr><th></th><th>Nom dans OSM</th><th>Rue</th><th>Type dans le jeu</th></tr></thead>
+    <thead><tr><th></th><th>Nom dans OSM</th><th>Rue</th><th>Lieu dans le jeu</th></tr></thead>
     <tbody>
     {%- for c in candidates %}
-      <tr><td><input type="checkbox" name="pick" value="{{ c.osm_ref }}" {{ 'checked' if c.type_id }}></td>
+      <tr><td><input type="checkbox" name="pick" value="{{ c.osm_ref }}" {{ 'checked' if c.model is not none }}></td>
         <td>{{ c.picto }} {{ c.name or '(sans nom)' }} <small class="muted">{{ c.osm_ref }}</small></td>
         <td>{{ c.street or '—' }}</td>
-        <td><select name="type_{{ c.osm_ref }}">{% for t in types %}<option value="{{ t.id }}" {{ 'selected' if t.id == c.type_id }}>{{ t.picto }} {{ t.name_oc }}</option>{% endfor %}</select></td></tr>
+        <td><select name="model_{{ c.osm_ref }}">{% for m in models %}<option value="{{ m.index }}" {{ 'selected' if m.index == c.model }}>{{ m.picto }} {{ m.name_oc }}</option>{% endfor %}</select></td></tr>
     {%- else %}<tr><td colspan="4" class="muted">Rien de nouveau : tous les lieux reconnus sont déjà dans le jeu.</td></tr>{% endfor %}
     </tbody>
   </table>

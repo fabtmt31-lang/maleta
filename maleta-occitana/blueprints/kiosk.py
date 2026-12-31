@@ -126,9 +126,11 @@ def qa_select():
 
 @kiosk_bp.route("/carta/select", methods=["POST"])
 def carta_select():
-    """v1.94 : Ont es ? -- toucher / clic sur un picto de la carte."""
+    """v1.94 : Ont es ? -- toucher / clic sur un picto (1er : son nom,
+    2e : valider) ou sur « Aquí ! » (confirm)."""
     data = request.get_json(silent=True) or {}
-    ok = current_app.extensions["game_controller"].select_carta(_int(data.get("point_id"), -1))
+    ok = current_app.extensions["game_controller"].select_carta(_int(data.get("point_id"), -1),
+                                                                 confirm=bool(data.get("confirm")))
     return jsonify({"ok": bool(ok)})
 
 

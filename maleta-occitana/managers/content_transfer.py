@@ -434,7 +434,7 @@ def _csv_readme():
 def _readme(data):
     counts = "\n".join(f"  - {s['label']} : {len(data[s['name']])}" for s in SECTIONS)
     counts += f"\n  - Eveniments : {len(data.get('events') or [])} (sans leurs scores)"
-    counts += f"\n  - Ont es ? : {len((data.get('carta') or {}).get('points') or [])} lieu(x)"
+    counts += f"\n  - Ont es ? : {len((data.get('carta') or {}).get('places') or [])} lieu(x), {len((data.get('carta') or {}).get('questions') or [])} phrase(s)"
     return (
         "La Maleta Occitana - export du contenu\n"
         f"Version de l'appli : {data['app_version']} ({data['source']})\n"
@@ -688,7 +688,8 @@ def import_bundles(bundles, sections, mode="merge", import_settings=False, impor
 
 
 def _has_carta(data):
-    return isinstance(data.get("carta"), dict) and bool(data["carta"].get("types"))
+    return isinstance(data.get("carta"), dict) and bool(
+        data["carta"].get("types") or data["carta"].get("places") or data["carta"].get("questions"))
 
 
 def _import_one(data, archive, sections, import_settings, import_tags, replace_carta=False):
@@ -810,16 +811,16 @@ def _import_one(data, archive, sections, import_settings, import_tags, replace_c
 
     carta = data.get("carta")
     if "carta" in sections and _has_carta(data):
-        # v1.94 : Ont es ? (types, phrases, lieux, carte)
+        # v1.94 : Ont es ? (phrases, lieux, carte) ; v1.99 : les anciens exports sont convertis
         from managers import carta_manager
         carta_manager.ensure_seeded()
         if replace_carta:
             old = carta_manager.export_rows()
-            deleted = sum(len(old[k]) for k in ("types", "phrases", "points"))
+            deleted = sum(len(old[k]) for k in ("places", "questions"))
             carta_manager.import_rows_nocommit(carta, import_file=import_file)
             new = carta_manager.export_rows()
             report["sections"]["carta"] = {"label": "Ont es ?", "skipped": 0, "deleted": deleted,
-                                           "added": sum(len(new[k]) for k in ("types", "phrases", "points"))}
+                                           "added": sum(len(new[k]) for k in ("places", "questions"))}
         else:
             added, skipped, _, notes = carta_manager.merge_rows_nocommit(carta, import_file=import_file)
             report["sections"]["carta"] = {"label": "Ont es ?", "added": added, "skipped": skipped}

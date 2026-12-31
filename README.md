@@ -49,6 +49,27 @@ une des deux mauvaises, tirée au hasard. Les questions propres au Duèl des
 anciens exports sont ignorées à l'import, sans erreur. Les boutons de la
 manette restent propres à chaque jeu.
 
+## « Ont es ? » : partir des phrases (v1.99)
+
+![Le nom du lieu avant de valider](docs/captures/v1.99/1-nom-du-lieu.png)
+
+- **Sur la borne** : pictos plus petits, plus de petite calandreta autour du
+  curseur. On voit d'abord le **nom du lieu** en occitan (en français aussi
+  quand la phrase est écrite), puis on valide avec le bouton 1, « Aquí ! » ou un
+  second toucher. Toutes les bonnes réponses s'allument avec leur nom.
+- **Admin > Ont es ? > Frasas** : la liste des phrases, avec leur son et leurs
+  lieux. Pour chaque phrase, on choisit une ou plusieurs bonnes réponses sur la
+  carte ou dans une liste. Un lieu peut servir à plusieurs phrases.
+- **Carte agrandissable** (×1 à ×8) : molette, pincement ou boutons ; on glisse
+  le fond pour se déplacer, et les flèches du clavier ajustent le lieu choisi.
+- L'onglet « Tipes de lòcs » disparaît : picto, noms et son sont dans la fiche
+  du lieu, avec des modèles tout prêts.
+- Le contenu de la v1.98 est repris au premier démarrage : chaque phrase reçoit
+  tous les lieux de son ancien type. Les anciens exports restent importables.
+  Une borne en v1.98 ou avant ne lit pas la partie carte d'un export v1.99.
+
+![Liste des phrases](docs/captures/v1.99/4-frasas.png)
+
 ## Corrections et « Santat de la borna » (v1.98)
 
 ![Tableau de bord](docs/captures/v1.98/1-tableau-de-bord.png)
@@ -102,25 +123,30 @@ manette restent propres à chaque jeu.
 Nouvelle tuile **Ont es ?** : la carte de Senta Gabèla (tirée d'OpenStreetMap)
 avec un picto par lieu. La borne dit une phrase (« Aquí crompi lo pan. ») ;
 avec les flèches, le viseur saute de picto en picto, et **Valider** répond.
-On peut aussi toucher un picto sur l'écran. Bouton 2 : réécouter.
+Le nom du lieu visé s'affiche avant de valider. On peut aussi toucher un picto
+sur l'écran : une fois pour voir son nom, une seconde fois pour valider.
+Bouton 2 : réécouter.
 
 - La phrase s'écrit à la moitié du temps (indice). Avant l'indice, une bonne
   réponse vaut 2 points, après elle vaut 1.
-- S'il y a plusieurs lieux du même type (deux coiffeurs), tous sont bons :
-  ils s'allument tous et un message le dit.
+- Une phrase peut avoir plusieurs bonnes réponses (deux coiffeurs) : elles
+  s'allument toutes, avec leur nom, et un message le dit.
 - Si c'est trouvé, la borne écrit et dit le nom du lieu, puis le nom du
   commerce. Pour un **partenaire**, elle montre aussi son logo et son adresse.
   Si c'est faux, elle montre le bon lieu et ce qui a été choisi.
-- Il faut au moins 3 types de lieux jouables : actifs, avec une phrase et un
-  lieu placé sur la carte.
+- Il faut au moins 3 phrases jouables (actives, avec un lieu actif placé sur la
+  carte) et 3 lieux.
 
 **Admin > Ont es ? (carta)** :
 
-- **Lòcs** : la liste des lieux, avec recherche et filtres (à placer,
-  partenaires, OSM). Pour chaque lieu : son type, le nom du commerce,
+- **Frasas** : la liste des phrases, avec filtres (sans son, sans lieu, plusieurs
+  réponses). Pour chaque phrase : textes, son (fichier ou micro), message et
+  bonnes réponses.
+- **Lòcs** : la liste des lieux, avec recherche et filtres (à placer, sans
+  phrase, partenaires, OSM). Pour chaque lieu : picto, noms, nom du commerce,
   l'adresse, le nom dit (fichier ou micro), le logo, la photo et la période de
   partenariat.
-- **Carta** : on glisse les pictos, et leur point rouge pour la vraie porte.
+- **Carta** : on agrandit la carte, on glisse les pictos, et leur point rouge pour la vraie porte.
   Un lieu « à placer » se pose d'un clic. On peut aussi écarter les pictos
   trop proches, changer le fond de carte (SVG, PNG, JPG ou WEBP) ou remettre
   celui d'origine.
@@ -128,15 +154,12 @@ On peut aussi toucher un picto sur l'écran. Bouton 2 : réécouter.
   largeur), par internet ou depuis un fichier `.osm` exporté du site. Le même
   écran peut redessiner le fond de carte. La mention « © les contributeurs
   d'OpenStreetMap » (licence ODbL) reste sur la carte.
-- **Tipes de lòcs** : le picto (emoji ou image), le nom occitan et français,
-  le son du nom, le message quand il y a plusieurs lieux (`{n}`) et les
-  phrases. Chaque phrase peut avoir un son, enregistré au micro si besoin.
 - **Partenaris** : qui est partenaire, et la diapositive « Mercé a nòstres
   partenaris » dans la veille. Au départ, aucun commerce n'est partenaire :
   il faut d'abord l'accord de chacun.
 - Les réglages sont dans *Configuracion > Jòcs > Ont es ?* : nombre de lieux,
-  temps, indice, points doublés, mode petits (phrase écrite et nom sous le
-  viseur), bandeau des partenaires et recòrds.
+  temps, indice, points doublés, mode petits (phrase écrite dès le
+  début), bandeau des partenaires et recòrds.
 - *Exportar / Importar* emporte toute la carte avec ses sons et images. À
   l'import, elle remplace celle de la borne.
 

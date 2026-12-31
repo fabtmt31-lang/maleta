@@ -27,7 +27,7 @@ CREDIT = "© les contributeurs d'OpenStreetMap"
 OSM_API = "https://api.openstreetmap.org/api/0.6/map?bbox={w:.5f},{s:.5f},{e:.5f},{n:.5f}"
 USER_AGENT = "maleta-occitana/1.94 (borne educative)"
 
-# Lieux d'OpenStreetMap -> type de lieu du jeu (cle de carta_types)
+# Lieux d'OpenStreetMap -> modele de lieu du jeu (cle de carta_places)
 OSM_TYPES = [
     ("amenity", "townhall", "comuna"),
     ("shop", "bakery", "bolangier"),
@@ -191,7 +191,7 @@ def extract_pois(osm_bytes, frame=None):
 
 
 def game_type_for(poi):
-    """Cle du type de lieu du jeu pour un lieu OSM, ou None."""
+    """Cle du modele de lieu du jeu pour un lieu OSM, ou None."""
     tags = poi.get("tags") or {}
     if tags.get("amenity") == "school":
         name = (tags.get("name") or "").lower()

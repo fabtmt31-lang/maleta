@@ -712,9 +712,13 @@
         <img class="carta-map-img" id="carta-map-img" alt="">
         <svg class="carta-stalks" id="carta-stalks" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"></svg>
         <div class="carta-pins" id="carta-pins"></div>
-        <div class="carta-cursor hidden" id="carta-cursor"><span class="carta-bird">{{ m.icon('calandreta_golut', sw=2.2) }}</span></div>
-        <div class="carta-hover hidden" id="carta-hover"></div>
+        <div class="carta-cursor hidden" id="carta-cursor"></div>
+        <div class="carta-name hidden" id="carta-name">
+          <span><b id="carta-name-oc"></b><i id="carta-name-fr"></i></span>
+          <button type="button" class="carta-ok" id="carta-ok">{{ m.key(action_labels.select) }}Aquí !</button>
+        </div>
         <div class="carta-bubble hidden" id="carta-bubble"></div>
+        <div id="carta-others"></div>
         <div class="carta-wrong hidden" id="carta-wrong"></div>
         <div class="carta-credit" id="carta-credit"></div>
       </div>
